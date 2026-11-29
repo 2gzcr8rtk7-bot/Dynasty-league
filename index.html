@@ -16700,19 +16700,28 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
  const a1=[["TS%",pc(a.ts)],["EFG%",pc(a.efg)],["3PAR",rt(a.tpar)],["FTAR",rt(a.ftar)],["NBA 3P%",pc(a.nba3)],["USG%",n1(a.usg)],["AST/USG",n2(a.astusg)],["AST/TO",n2(a.astto)]];
  const a2=[["PER",n1(a.per)],["OWS/40",n2(a.ows)],["DWS/40",n2(a.dws)],["WS/40",n2(a.ws)],["ORTG",n1(a.ortg)],["DRTG",n1(a.drtg)],["OBPM",n1(a.obpm)],["DBPM",n1(a.dbpm)],["BPM",n1(a.bpm)]];
  const grid=(t,rows)=>'<div class="cpsec"><div class="cpst">'+t+'</div><div class="cpg">'+rows.map(([l,v])=>'<div class="cpc"><span>'+l+'</span><b>'+v+'</b></div>').join("")+'</div></div>';
- const meta=[x.pos,x.sc,x.yr].filter(Boolean).map(chE).join(" · "),bio=[x.h?chE(x.h):"",x.w?x.w+" lb":"",x.age?chF(x.age,1).replace(/,0$/,"")+" anni":""].filter(Boolean).join(" · ");
+ const cc=[x.sc,x.yr].filter(Boolean).map(chE).join(" · ");
+ const rcol={G:"#34d399",F:"#60a5fa",C:"#fbbf24"}[chRl(x.pos)]||"#c4b5fd";
+ const vit='<div class="cpvit">'+
+  '<div class="cpvc" style="border-color:'+rcol+'"><span>Ruolo</span><b style="color:'+rcol+'">'+chE(x.pos||"—")+'</b></div>'+
+  '<div class="cpvc"><span>Età</span><b>'+(x.age?chF(x.age,1).replace(/,0$/,""):"—")+'</b></div>'+
+  '<div class="cpvc"><span>Altezza</span><b>'+(x.h?chE(x.h):"—")+'</b></div></div>';
+ const fk="col:"+x.slug,fon=typeof segHas==="function"&&segHas(fk);
+ const follow='<button class="cpfollow'+(fon?" on":"")+'" data-chfollow="'+chE(fk)+'" aria-pressed="'+(!!fon)+'">'+(fon?"✓ Seguito":"+ Segui questo giocatore")+'</button>';
  /* in evidenza: impatto per 36 minuti, numeri grandi colorati verde/rosso come nei box score */
  const H36=[["PTS",s[14],8,24],["RIMB",s[8],2,9],["AST",s[9],1,6],["STOP",s[10],.3,2.2],["RUB",s[11],.4,2.2],["PERSE",s[12],4,1.2]];
  const hero=f?'<div class="cpherl">Per 36 minuti · impatto</div><div class="cphero">'+H36.map(([l,v,lo,hi])=>{const vv=v*f;return '<div class="cphc"><span>'+l+'</span><b style="color:'+chHeat(vv,lo,hi)+'">'+chF(vv,1)+'</b></div>'}).join("")+'</div>':"";
  return '<div class="chwrap cpwrap"><button class="gback" id="chpbk">‹ College History</button>'+
-  '<div class="cphd"><div class="cpnm">'+chE(x.n)+(x.md?'<small>'+chE(x.md)+'</small>':"")+'</div>'+(meta?'<div class="cpmeta">'+meta+'</div>':"")+(bio?'<div class="cpbio">'+bio+'</div>':"")+
+  '<div class="cphd"><div class="cphrow"><div class="cphnm"><div class="cpnm">'+chE(x.n)+(x.md?'<small>'+chE(x.md)+'</small>':"")+'</div>'+(cc?'<div class="cpmeta">'+cc+'</div>':"")+(x.w?'<div class="cpbio">'+x.w+' lb</div>':"")+'</div>'+vit+'</div>'+
+  follow+
   '<div class="cpkp"><div class="cpk"><span>POT</span><b style="background:'+chPotCol(pot)+';color:#0c0618">'+chF(pot,2)+'</b></div><div class="cpk"><span>EFF</span><b>'+chF(eff,2)+'</b></div><div class="cpk"><span>P36/USG</span><b>'+chF(usg?eff*36/usg:eff*36,2)+'</b></div><div class="cpk"><span>USG</span><b>'+(usg?chF(usg,1)+"%":"—")+'</b></div></div></div>'+
   hero+grid("Per Game Averages",pg)+grid("Per 36 Minutes",p36)+grid("Advanced Stats I",a1)+grid("Advanced Stats II",a2)+
   '<p class="chft">Dati college da Tankathon (big board Draft 2027) ed ESPN. POT, EFF e USG con le nostre formule; le statistiche sono nell’ordine e con le etichette di Tankathon.</p></div>';
 }
 VIEWS.colnewp=vColProf;
 document.addEventListener("click",function(e){
- if(cur==="colnewp"){if(e.target.closest("#chpbk")){cur="colnew";render();scrollTo(0,0)}return}
+ if(cur==="colnewp"){if(e.target.closest("#chpbk")){cur="colnew";render();scrollTo(0,0);return}
+  var fl=e.target.closest("[data-chfollow]");if(fl){var fk=fl.dataset.chfollow;if(typeof segTog==="function"){segTog(fk);try{segBadge&&segBadge()}catch(_){}try{segToast&&segToast(segHas(fk)?"✓ Aggiunto ai Seguiti":"Tolto dai Seguiti")}catch(_){}}var y=scrollY;render();scrollTo(0,y)}return}
  if(cur!=="colnew")return;
  if(e.target.closest("#chback")){cur="sala";render();scrollTo(0,0);return}
  var mk=e.target.closest("[data-chmock]");if(mk){CHSEL=mk.dataset.chmock;cur="colnewp";render();scrollTo(0,0);return}
@@ -16764,6 +16773,15 @@ document.addEventListener("input",function(e){if(cur==="colnew"&&e.target.id==="
 .chmk26{font-style:normal;font-size:10px;font-weight:900;letter-spacing:.04em;color:#fecdd3;background:rgba(244,63,94,.35);border-radius:5px;padding:2px 6px;margin-left:8px;vertical-align:1px}
 .cpwrap{max-width:860px;margin:0 auto}
 .cphd{margin:6px 2px 16px}
+.cphrow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.cphnm{flex:1 1 170px;min-width:0}
+.cpvit{display:flex;gap:8px;flex-wrap:wrap}
+.cpvc{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 13px;text-align:center;min-width:70px}
+.cpvc span{display:block;color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.cpvc b{display:block;margin-top:4px;font-size:21px;font-weight:900;color:var(--fg);white-space:nowrap;line-height:1}
+.cpfollow{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:12px 22px;border-radius:12px;border:1.5px solid #a78bfa;background:linear-gradient(180deg,#8b5cf6,#6d28d9);color:#fff;font:800 17px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.03em;cursor:pointer}
+.cpfollow.on{background:rgba(52,211,153,.16);border-color:#34d399;color:#6ee7b7}
+.cpfollow:active{filter:brightness(1.1)}
 .cpnm{font:italic 900 30px "Barlow Condensed",system-ui,sans-serif;line-height:1;color:var(--fg)}
 .cpnm small{display:block;font:700 13px system-ui;color:var(--muted);letter-spacing:.03em;margin-top:4px}
 .cpmeta{color:var(--red2,#c4b5fd);font-weight:800;font-size:15px;margin-top:7px;letter-spacing:.02em}
