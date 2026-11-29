@@ -16660,11 +16660,12 @@ function chRook(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.p)return[];
  const L=COLDRAFT.p.map(r=>{const s=r[10]||[],slug=r[11]||r[0],gl=r[12]||[];
    const gp=gl.length||s[0]||0,mp=gl.length?gl.reduce((a,g)=>a+(g[3]||0),0)/gl.length:(s[1]||0);
    const pdk=gl.length?gl.reduce((a,g)=>a+chPdkG(g),0)/gl.length:(s[0]?chPdkS(s):null),eff=pdk!=null&&mp?pdk/mp:null;
-   return{n:r[0],pos:r[1],sc:r[2],yr:r[3],age:r[4],h:r[5],w:r[6],md:r[9]?r[8]+"° giro · "+r[9]+"ª":"",s:s,slug:slug,gp:gp,mp:mp,pdk:pdk,eff:eff}});
+   return{n:r[0],pos:r[1],sc:r[2],yr:r[3],age:r[4],h:r[5],w:r[6],rnd:r[8],md:r[9]?r[8]+"° giro · "+r[9]+"ª":"",s:s,slug:slug,gp:gp,mp:mp,pdk:pdk,eff:eff}});
  chRook._s=COLDRAFT.p;chRook._L=L;return L}
 /* prospetti Mock 2027: stesse formule della tabella storica */
+/* in tabella solo il 1° giro del mock (prime 30 scelte) e solo 1°/2° anno di college (fuori Junior/Senior; gli internazionali non sono al college, restano) */
 function chMock(){const R=chRook();if(!R.length)return[];const adv=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{};
- return R.map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg!=null&&a.usg>0?a.usg:0;
+ return R.filter(x=>x.rnd===1&&x.yr!=="Junior"&&x.yr!=="Senior").map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg!=null&&a.usg>0?a.usg:0;
    const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
    return{n:x.n,pot:pot,pm:eff,p36:p36,usg:usg,r:chRl(x.pos),mock:1,slug:x.slug}}).filter(Boolean)}
 /* la storica è l'ultimo anno di college di TUTTI (anche di chi ora è in NBA): si tiene per intero; i prospetti del Draft 2027 (ancora al college) si aggiungono in rosso. Niente accorpamenti per cognome: stesso cognome non vuol dire stessa persona. */
@@ -16678,13 +16679,13 @@ function vColHist(){if(!COL.d){cur="campo";return vCampo()}
  const chips=CH_ROLES.map(([k,l])=>{const n=k==="T"?ALL.length:ALL.filter(x=>x.r===k).length;return'<button class="chchip" data-chrole="'+k+'" aria-pressed="'+(CHROLE===k)+'">'+l+'<span>'+n+'</span></button>'}).join("");
  const th=(k,l,cl)=>'<th'+(cl?' class="'+cl+'"':'')+' data-chsort="'+k+'">'+l+(CHSORT===k?' <i>'+(CHDIR<0?"▾":"▴")+'</i>':'')+'</th>';
  const nm=x=>x.mock?'<span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+'<i class="chmk26">2027</i>':'<span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n);
- const rows=L.map((x,i)=>'<tr'+(x.mock?' class="chmk" data-chmock="'+chE(x.slug)+'"':"")+'><td class="chrk">'+(i+1)+'</td><td class="chpl">'+nm(x)+'</td><td><span class="chpot" style="background:'+chPotCol(x.pot)+'">'+chF(x.pot,2)+'</span></td><td>'+chF(x.pm,2)+'</td><td class="chmut">'+chF(x.p36,2)+'</td><td class="'+(x.usg&&x.usg<27?"chlo":"chmut")+'">'+(x.usg?chF(x.usg,1)+'%':"—")+'</td></tr>').join("");
+ const rows=L.map((x,i)=>'<tr'+(x.mock?' class="chmk" data-chmock="'+chE(x.slug)+'"':"")+'><td class="chrk">'+(i+1)+'</td><td class="chpl">'+nm(x)+'</td><td><span class="chpot" style="background:'+chPotCol(x.pot)+'">'+chF(x.pot,2)+'</span></td><td>'+chF(x.pm,2)+'</td><td class="'+(x.p36>0.94?"chlo":"chmut")+'">'+chF(x.p36,2)+'</td><td class="'+(x.usg&&x.usg<=25?"chlo":"chmut")+'">'+(x.usg?chF(x.usg,1)+'%':"—")+'</td></tr>').join("");
  const nMock=chMock().length;
  return '<div class="chwrap"><button class="gback" id="chback">‹ Hall of Fame Ducks</button>'+
   '<div class="chhd"><div><div class="chttl">College History</div><div class="chsub">'+L.length+' giocatori'+(q?" trovati":"")+(nMock?' · '+nMock+' nel Mock 2027':"")+'</div></div><div class="chchips">'+chips+'</div></div>'+
   '<input id="chq" class="chq" type="search" placeholder="Cerca giocatore" value="'+CHQ.replace(/"/g,"&quot;")+'" aria-label="Cerca giocatore">'+
   '<div class="chtw"><table class="chtb"><thead><tr><th class="chl">#</th>'+th("n","Giocatore","chl")+th("pot","POT")+th("pm","EFF")+th("p36","P36/USG")+th("usg","USG%")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-  '<p class="chft"><b class="chmkdot">In rosso</b> i prospetti del Mock 2027 (big board Tankathon): tocca un nome rosso per la scheda. EFF = PDK ÷ minuti · P36/USG = (EFF×36) ÷ USG% · POT = EFF×27/USG% quando l’usage è sotto il 27% (efficienza proiettata a usage pieno), altrimenti = EFF. In verde l’usage sotto il 27%. Ruoli provvisori, da rivedere.</p></div>';
+  '<p class="chft"><b class="chmkdot">In rosso</b> i prospetti del Mock 2027 (big board Tankathon): tocca un nome rosso per la scheda. EFF = PDK ÷ minuti · P36/USG = (EFF×36) ÷ USG% · POT = EFF×27/USG% quando l’usage è sotto il 27% (efficienza proiettata a usage pieno), altrimenti = EFF. In verde il P36/USG da 0,95 in su e l’usage fino a 25: i prospetti migliori hanno tutte e due le cose. Ruoli provvisori, da rivedere.</p></div>';
 }
 VIEWS.colnew=vColHist;
 /* scheda prospetto in stile Tankathon (nostri dati e formule) */
