@@ -16796,6 +16796,8 @@ const CH_ASTA={3:{"Caleb Wilson":242,"Cameron Boozer":242,"AJ Dybantsa":242,"Dar
 const CH_PX=(function(){const a=[];for(const y in CH_ASTA)for(const n in CH_ASTA[y])a.push(CH_ASTA[y][n]);a.sort((x,y)=>x-y);const q=p=>a[Math.min(a.length-1,Math.max(0,Math.round(p*(a.length-1))))];return{lo:Math.max(5,q(.05)),hi:q(.9)}})();
 const chCred=sc=>Math.round(CH_PX.lo*Math.pow(CH_PX.hi/CH_PX.lo,Math.max(0,Math.min(100,sc))/100));
 const VALID=62;
+/* fattore età: 18 è il massimo, 19-20 ottimi, a 21 inizia a calare, 22-23 peggio, 23-24 quasi nessuno lo vuole */
+function chAgeF(a){if(!a)return 1;if(a<=20)return Math.min(1.08,1+(20-a)*.03);if(a<=21)return 1-(a-20)*.07;if(a<=22)return .93-(a-21)*.10;if(a<=23)return .83-(a-22)*.13;if(a<=24)return .70-(a-23)*.15;return .5}
 function chValModel(P){
  const Apot=P.map(x=>x.pot),Aconv=P.map(x=>x.p36),Apdk=P.map(x=>x.pdk),Ag=P.filter(x=>x.g&&x.g.pot!=null).map(x=>x.g.pot);
  /* passo 1: valore (quanto vale per noi) e hype (come lo vedono gli altri: scelta al draft + PDK puri) */
@@ -16804,18 +16806,19 @@ function chValModel(P){
   const gv=x.g&&x.g.pot!=null?x.g.pot:null,pGrow=gv!=null?chPctl(gv,Ag):.5;
   const runway=x.usg?Math.max(0,Math.min(1,(27-x.usg)/12)):.5;
   let val=100*(.5*pPot+.18*pConv+.14*pGrow+.18*runway);
+  val*=chAgeF(x.age);/* l'età pesa sul valore: più giovane, più vale (upside e più voluto) */
   const elite=!!(x.pick&&x.pick<=4),raw=val;if(elite)val=Math.max(val,80);x.raw=Math.round(raw);
   const hype=100*(.6*(x.pick?(61-x.pick)/60:0)+.4*pPdk);/* come ragiona il mercato: soprattutto la scelta al draft, più i PDK puri */
   const d=val-hype;
   x.val=Math.round(val);x.hype=Math.round(hype);x.elite=elite;x.pPdk=pPdk;
-  x.hidden=!elite&&x.usg>0&&x.usg<=25&&x.p36>=.95&&(val-hype)>=15&&(!x.pick||x.pick>8);
+  x.hidden=!elite&&x.usg>0&&x.usg<=25&&x.p36>=.95&&(val-hype)>=15&&(!x.pick||x.pick>8)&&(!x.age||x.age<=21.5);/* una gemma dev'essere anche giovane: a 23-24 non è upside */
   x.verdict=elite?"Fenomeno":(d>=16?"Affare":(d<=-16?"Caro":"Giusto"));
   x.prio=val>=70||(x.verdict==="Affare"&&val>=55)?"Alta":(val>=50?"Media":"Bassa");
  });
  /* passo 2: crediti con curva per posizione (solo i primi ~12 valgono crediti veri), prezzo del top in base alla forza dell'annata, premio di scarsità per ruolo */
  const RLS=["G","F","C"],validi={};RLS.forEach(r=>validi[r]=P.filter(x=>x.r===r&&x.val>=VALID).length);
  /* ordine di mercato: i fenomeni (prime 4) seguono la scelta al draft (si pagano a prescindere dai numeri); gli altri partono dalla scelta ma i PDK li spostano (gemme deboli di numeri scendono, forti salgono) */
- P.forEach(x=>{x.mkey=x.elite?x.pick:((x.pick||61)+(0.5-x.pPdk)*5)});
+ P.forEach(x=>{x.mkey=x.elite?x.pick:((x.pick||61)+(0.5-x.pPdk)*5+(x.age&&x.age>21?(x.age-21)*1.5:0))});/* anche il mercato scansa i più vecchi */
  const byH=P.slice().sort((a,b)=>a.mkey-b.mkey),byV=P.slice().sort((a,b)=>b.val-a.val);
  /* forza dell'annata = quanto sono forti le vere prime scelte (pick 1-4), coi numeri grezzi senza il "pavimento" dei fenomeni */
  const eli=P.filter(x=>x.elite);const topStrength=eli.length?Math.max(0,Math.min(1,(eli.reduce((s,x)=>s+x.raw,0)/eli.length-55)/25)):.4;
@@ -16841,7 +16844,7 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
  const scarce=RMAP.filter(([k])=>rverd(cnt[k])[0]==="povera").map(([,l])=>l);
  const advRole=(scarce.length?'Annata povera di <b>'+scarce.join(" e ")+'</b>: in quei ruoli si pagheranno di più, conviene tenere i tuoi e muoverti con gli scambi durante l’anno.':'Discreta copertura in tutti i ruoli.')+' Al draft ne partono davvero circa 10-12 (5 slot rookie fissi più qualche sostituzione), più o meno 3 per ruolo: oltre quelli, i prezzi crollano.';
  const card=x=>'<div class="crcard'+(x.hidden?" gem":x.elite?" eli":"")+'" data-chmock="'+chE(x.slug)+'"><div class="crct"><span class="chrl '+x.r+'">'+x.r+'</span><b>'+chE(x.n)+'</b>'+(x.pick?'<i class="crpk">scelta #'+x.pick+'</i>':'<i class="crpk gr">fuori dai 60</i>')+'</div>'+
-   '<div class="crcm">'+chAnno(x.yr)+' · usage '+(x.usg?chF(x.usg,1)+"%":"—")+' · conv. '+chF(x.p36,2)+' · POT '+chF(x.pot,2)+'</div>'+
+   '<div class="crcm">'+chAnno(x.yr)+(x.age?' · '+chF(x.age,1).replace(/,0$/,"")+' anni':"")+' · usage '+(x.usg?chF(x.usg,1)+"%":"—")+' · conv. '+chF(x.p36,2)+' · POT '+chF(x.pot,2)+'</div>'+
    '<div class="crbars"><div class="crb"><span>Valore</span><i><u style="width:'+x.val+'%;background:'+chValCol(x.val)+'"></u></i><em>'+x.val+'</em></div><div class="crb"><span>Mercato</span><i><u style="width:'+x.hype+'%;background:#64748b"></u></i><em>'+x.hype+'</em></div></div>'+
    '<div class="crcr">💰 Andrà a <b>~'+x.mkt+' cr</b> · per noi vale <b class="crbid">'+x.maxbid+' cr</b></div>'+
    '<div class="crcf"><span class="crv '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.verdict+'</span> '+(x.hidden?'<span class="crgem">💎 gemma nascosta</span>':x.elite?'<span class="crgem eli">⭐ fenomeno</span>':'')+'<span class="crpr">priorità '+x.prio+'</span></div></div>';
@@ -16859,7 +16862,7 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
   (gems.length?'<div class="crlist">'+gems.slice(0,8).map(card).join("")+'</div>'+(gems.length>8?'<p class="crnote">…e altre '+(gems.length-8)+' più in basso in classifica.</p>':""):'<p class="crnote">Nessuna gemma evidente al momento con queste soglie.</p>')+
   '<div class="crsec">Classifica valore</div><div class="chchips casel">'+chips+'</div>'+
   '<div class="chtw"><table class="chtb catb crtb"><thead><tr><th class="chl">#</th><th class="chl">Giocatore</th><th>Valore</th><th>POT</th><th>Pick</th><th>Vale cr</th></tr></thead><tbody>'+L.map(trow).join("")+'</tbody></table></div>'+
-  '<p class="chft"><b>Come leggo il valore:</b> metà POT (la resa proiettata a usage pieno), più conversione P36/usage, margine di crescita (quanto usage ha ancora libero) e trend nel tempo. Il <b>Mercato</b> invece segue la scelta al draft e i PDK puri, cioè come ragionano gli altri. Quando il Valore supera il Mercato è un <b>Affare</b>; quando è il contrario, <b>Caro</b>. Le prime 4 scelte restano «Fenomeni» (valore minimo garantito). <b>Crediti:</b> il prezzo del top dell’annata (~'+(P._topPrice||250)+' cr) sale se i migliori sono forti e cala se è un’annata piatta (un #1 può essere un Wembanyama o uno Risacher). Da lì i prezzi scendono in fretta: solo i primi ~12 valgono crediti veri, poi si crolla a pochi crediti. Chi gioca un ruolo scarso costa di più. «Andrà a» = quanto lo pagheranno gli altri; «per noi vale» = quanto vale davvero per noi. Regola pratica: paga intorno al prezzo di mercato quando è un affare, e non superare mai il «vale». Tarato sui vostri draft 2 e 3 (top ~242-250, Lendeborg/Mara 50-64, Acuff 100, occasioni come Burries/Flemings 7). Si aggiorna da solo ogni mattina.</p></div>';
+  '<p class="chft"><b>Come leggo il valore:</b> metà POT (la resa proiettata a usage pieno), più conversione P36/usage, margine di crescita (quanto usage ha ancora libero) e trend nel tempo, il tutto pesato per l’<b>età</b> (18-20 è l’ideale, dai 21 in su il valore cala, a 23-24 crolla perché quasi nessuno li vuole). Il <b>Mercato</b> invece segue la scelta al draft e i PDK puri, cioè come ragionano gli altri. Quando il Valore supera il Mercato è un <b>Affare</b>; quando è il contrario, <b>Caro</b>. Le prime 4 scelte restano «Fenomeni» (valore minimo garantito). <b>Crediti:</b> il prezzo del top dell’annata (~'+(P._topPrice||250)+' cr) sale se i migliori sono forti e cala se è un’annata piatta (un #1 può essere un Wembanyama o uno Risacher). Da lì i prezzi scendono in fretta: solo i primi ~12 valgono crediti veri, poi si crolla a pochi crediti. Chi gioca un ruolo scarso costa di più. «Andrà a» = quanto lo pagheranno gli altri; «per noi vale» = quanto vale davvero per noi. Regola pratica: paga intorno al prezzo di mercato quando è un affare, e non superare mai il «vale». Tarato sui vostri draft 2 e 3 (top ~242-250, Lendeborg/Mara 50-64, Acuff 100, occasioni come Burries/Flemings 7). Si aggiorna da solo ogni mattina.</p></div>';
 }
 VIEWS.colrep=vColReport;
 document.addEventListener("click",function(e){
