@@ -16791,6 +16791,10 @@ VIEWS.colasst=vColAsst;
 /* REPORT DRAFT: modello di valore intelligente (POT + conversione P36/usage + margine di crescita dell'usage + trend) contro l'hype di mercato (scelta al draft + PDK puri). Trova gemme nascoste e dà un consiglio prezzo. */
 const chValCol=v=>"hsl("+Math.round(Math.max(0,Math.min(1,v/100))*125)+" 70% 55%)";
 function chAnno(y){return{Freshman:"1° anno",Sophomore:"2° anno",Junior:"3° anno",Senior:"4° anno",International:"Estero"}[y]||y||""}
+/* PREZZI VERI dei draft 2 e 3 (crediti d'asta rookie, il formato normale di ogni anno). Servono a calibrare il consiglio crediti. */
+const CH_ASTA={3:{"Caleb Wilson":242,"Cameron Boozer":242,"AJ Dybantsa":242,"Darryn Peterson":242,"Darius Acuff Jr.":100,"Yaxel Lendeborg":64,"Morez Johnson Jr.":54,"Aday Mara":50,"Hannes Steinbach":40,"Keaton Wagler":36,"Mikel Brown Jr.":30,"Sergio De Larrea":15,"Trevon Brazile":14,"Allen Graves":14,"Kingston Flemings":7,"Brayden Burries":7},2:{"Cooper Flagg":600,"Dylan Harper":250,"Ace Bailey":250,"VJ Edgecombe":200,"Kon Knueppel":30}};
+const CH_PX=(function(){const a=[];for(const y in CH_ASTA)for(const n in CH_ASTA[y])a.push(CH_ASTA[y][n]);a.sort((x,y)=>x-y);const q=p=>a[Math.min(a.length-1,Math.max(0,Math.round(p*(a.length-1))))];return{lo:Math.max(5,q(.05)),hi:q(.9)}})();
+const chCred=sc=>Math.round(CH_PX.lo*Math.pow(CH_PX.hi/CH_PX.lo,Math.max(0,Math.min(100,sc))/100));
 function chValModel(P){
  const Apot=P.map(x=>x.pot),Aconv=P.map(x=>x.p36),Apdk=P.map(x=>x.pdk),Ag=P.filter(x=>x.g&&x.g.pot!=null).map(x=>x.g.pot);
  P.forEach(x=>{
@@ -16802,9 +16806,10 @@ function chValModel(P){
   const hype=100*(.6*(x.pick?(61-x.pick)/60:0)+.4*pPdk);
   const d=val-hype;
   x.val=Math.round(val);x.hype=Math.round(hype);x.elite=elite;
-  x.hidden=!elite&&x.usg>0&&x.usg<=22&&x.p36>=.95&&(val-hype)>=15&&(!x.pick||x.pick>8);
+  x.hidden=!elite&&x.usg>0&&x.usg<=25&&x.p36>=.95&&(val-hype)>=15&&(!x.pick||x.pick>8);
   x.verdict=elite?"Fenomeno":(d>=16?"Affare":(d<=-16?"Caro":"Giusto"));
   x.prio=val>=70||(x.verdict==="Affare"&&val>=55)?"Alta":(val>=50?"Media":"Bassa");
+  x.mkt=chCred(hype);x.vcr=chCred(val);x.maxbid=elite?Math.max(x.vcr,x.mkt):x.vcr;
  });
  return P}
 function vColReport(){if(!COL.d){cur="campo";return vCampo()}
@@ -16823,12 +16828,13 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
  const card=x=>'<div class="crcard'+(x.hidden?" gem":x.elite?" eli":"")+'" data-chmock="'+chE(x.slug)+'"><div class="crct"><span class="chrl '+x.r+'">'+x.r+'</span><b>'+chE(x.n)+'</b>'+(x.pick?'<i class="crpk">scelta #'+x.pick+'</i>':'<i class="crpk gr">fuori dai 60</i>')+'</div>'+
    '<div class="crcm">'+chAnno(x.yr)+' · usage '+(x.usg?chF(x.usg,1)+"%":"—")+' · conv. '+chF(x.p36,2)+' · POT '+chF(x.pot,2)+'</div>'+
    '<div class="crbars"><div class="crb"><span>Valore</span><i><u style="width:'+x.val+'%;background:'+chValCol(x.val)+'"></u></i><em>'+x.val+'</em></div><div class="crb"><span>Mercato</span><i><u style="width:'+x.hype+'%;background:#64748b"></u></i><em>'+x.hype+'</em></div></div>'+
+   '<div class="crcr">💰 Costo di mercato <b>~'+x.mkt+' cr</b> · offri fino a <b class="crbid">'+x.maxbid+' cr</b></div>'+
    '<div class="crcf"><span class="crv '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.verdict+'</span> '+(x.hidden?'<span class="crgem">💎 gemma nascosta</span>':x.elite?'<span class="crgem eli">⭐ fenomeno</span>':'')+'<span class="crpr">priorità '+x.prio+'</span></div></div>';
  const eli=P.filter(x=>x.elite).sort((a,b)=>a.pick-b.pick);
  const gems=P.filter(x=>x.hidden).sort((a,b)=>b.val-a.val);
  let L=CR_ROLE==="T"?P.slice():P.filter(x=>x.r===CR_ROLE);L.sort((a,b)=>b.val-a.val);
  const chips=[["T","Tutti"]].concat(RMAP).map(([k,l])=>'<button class="chchip" data-crrole="'+k+'" aria-pressed="'+(CR_ROLE===k)+'">'+l+'</button>').join("");
- const trow=(x,i)=>'<tr class="chmk carow" data-chmock="'+chE(x.slug)+'"><td class="chrk">'+(i+1)+'</td><td class="chpl"><span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+(x.hidden?' 💎':x.elite?' ⭐':'')+'</td><td><span class="chpot" style="background:'+chValCol(x.val)+';color:#0c0618">'+x.val+'</span></td><td class="chmut">'+chF(x.pot,2)+'</td><td class="chmut">'+(x.pick?"#"+x.pick:"—")+'</td><td><span class="crv sm '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.verdict+'</span></td></tr>';
+ const trow=(x,i)=>'<tr class="chmk carow" data-chmock="'+chE(x.slug)+'"><td class="chrk">'+(i+1)+'</td><td class="chpl"><span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+(x.hidden?' 💎':x.elite?' ⭐':'')+'</td><td><span class="chpot" style="background:'+chValCol(x.val)+';color:#0c0618">'+x.val+'</span></td><td class="chmut">'+chF(x.pot,2)+'</td><td class="chmut">'+(x.pick?"#"+x.pick:"—")+'</td><td><b class="crbidtb '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.maxbid+'</b></td></tr>';
  return '<div class="chwrap"><button class="gback" id="crback">‹ College</button>'+
   '<div class="chttl" style="margin:8px 2px 2px">Report Draft</div>'+
   '<div class="chsub" style="margin:0 2px 14px">Prospetti 2027 · valore, gemme e prezzo</div>'+
@@ -16837,8 +16843,8 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
   '<div class="crsec">💎 Gemme nascoste</div><p class="crnote">Basso usage ma conversione alta (P36/usage): producono tanto con pochi palloni, quindi con più spazio in NBA possono esplodere. Il mercato le ignora perché i numeri "grezzi" non impressionano — per noi sono gli affari.</p>'+
   (gems.length?'<div class="crlist">'+gems.slice(0,8).map(card).join("")+'</div>'+(gems.length>8?'<p class="crnote">…e altre '+(gems.length-8)+' più in basso in classifica.</p>':""):'<p class="crnote">Nessuna gemma evidente al momento con queste soglie.</p>')+
   '<div class="crsec">Classifica valore</div><div class="chchips casel">'+chips+'</div>'+
-  '<div class="chtw"><table class="chtb catb crtb"><thead><tr><th class="chl">#</th><th class="chl">Giocatore</th><th>Valore</th><th>POT</th><th>Pick</th><th>Prezzo</th></tr></thead><tbody>'+L.map(trow).join("")+'</tbody></table></div>'+
-  '<p class="chft"><b>Come leggo il valore:</b> metà POT (la resa proiettata a usage pieno), più conversione P36/usage, margine di crescita (quanto usage ha ancora libero) e trend nel tempo. Il <b>Mercato</b> invece segue la scelta al draft e i PDK puri, cioè come ragionano gli altri. Quando il Valore supera il Mercato è un <b>Affare</b>; quando è il contrario, <b>Caro</b>. Le prime 4 scelte restano «Fenomeni» (valore minimo garantito). Valore e Mercato sono indici 0–100: dimmi il monte crediti tipico del vostro draft e te li traduco in crediti precisi. Si aggiorna da solo con i dati del college.</p></div>';
+  '<div class="chtw"><table class="chtb catb crtb"><thead><tr><th class="chl">#</th><th class="chl">Giocatore</th><th>Valore</th><th>POT</th><th>Pick</th><th>Offri cr</th></tr></thead><tbody>'+L.map(trow).join("")+'</tbody></table></div>'+
+  '<p class="chft"><b>Come leggo il valore:</b> metà POT (la resa proiettata a usage pieno), più conversione P36/usage, margine di crescita (quanto usage ha ancora libero) e trend nel tempo. Il <b>Mercato</b> invece segue la scelta al draft e i PDK puri, cioè come ragionano gli altri. Quando il Valore supera il Mercato è un <b>Affare</b>; quando è il contrario, <b>Caro</b>. Le prime 4 scelte restano «Fenomeni» (valore minimo garantito). <b>Crediti:</b> «Costo di mercato» = quanto servirà per prenderlo (tarato sui prezzi veri dei vostri draft 2 e 3); «offri fino a» = il massimo che vale per noi. Quando «offri fino a» supera il costo di mercato è un affare. Riferimenti reali: l’anno scorso i top sono andati a ~242 cr, i vari Lendeborg/Mara 50-64, le occasioni come Burries/Flemings a 7. Si aggiorna da solo ogni mattina con i dati del college.</p></div>';
 }
 VIEWS.colrep=vColReport;
 document.addEventListener("click",function(e){
@@ -16931,6 +16937,11 @@ document.addEventListener("input",function(e){if(cur==="colnewh"&&e.target.id===
 .crb i{flex:1;height:9px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
 .crb u{display:block;height:100%;border-radius:999px}
 .crb em{width:28px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+.crcr{margin-top:10px;font-size:13px;color:var(--muted);font-weight:600}
+.crcr b{color:var(--fg);font-weight:800}
+.crcr .crbid{color:#6ee7b7}
+.crbidtb{font-weight:800;font-variant-numeric:tabular-nums}
+.crbidtb.af{color:#6ee7b7}.crbidtb.ca{color:#fca5a5}.crbidtb.fe{color:#c4b5fd}.crbidtb.gi{color:var(--fg)}
 .crcf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
 .crv{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
 .crv.sm{font-size:11px;padding:2px 8px}
