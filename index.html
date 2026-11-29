@@ -16650,7 +16650,7 @@ function chAdvCol(k,v){const d=chAdvDist();if(!d||!d[k]||!d[k].length||v==null)r
  if(p>0.42&&p<0.58)return"";/* zona neutra: nessun colore */
  return"color:hsl("+Math.round(p*125)+" 72% 62%);font-weight:800"}
 const CH_ROLES=[["T","Tutti"],["G","Guardie"],["F","Ali"],["C","Centri"]];
-let CHSEL=null,CHFROM=0,CHBACK="colnewh",CA_ROLE="T",CA_SORT="pot";
+let CHSEL=null,CHFROM=0,CHBACK="colnewh",CA_ROLE="T",CA_SORT="pot",CR_ROLE="T";
 const chKey=s=>String(s).toLowerCase().replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/,"").trim().split(" ").slice(-1)[0];
 const chRl=p=>{p=String(p||"").toUpperCase().split(/[\/-]/)[0].trim();return p==="PG"||p==="SG"||p==="G"?"G":p==="C"?"C":"F"};
 /* college-data.js (COLDRAFT) sta in uno scope privato dell'app: lo carico e lo calcolo qui, con le stesse formule PDK */
@@ -16663,7 +16663,7 @@ function chPdkG(g){const ex=chEx(g);
 function chPdkS(s){return s[14]+1.075*s[8]+1.5*(s[9]+s[11]+s[10])-1.5*s[12]-(s[3]-s[2])-(s[7]-s[6])+(s[1]>=20?1:0)}
 function chLoad(){if(typeof COLDRAFT!=="undefined")return true;
  if(![].some.call(document.scripts,s=>/college-data\.js/.test(s.src||""))){var s=document.createElement("script");s.src="college-data.js";
-  s.onload=function(){if(cur==="colnewh"||cur==="colnewp"||cur==="colasst"){var y=scrollY;render();scrollTo(0,y)}};document.head.appendChild(s)}
+  s.onload=function(){if(cur==="colnewh"||cur==="colnewp"||cur==="colasst"||cur==="colrep"){var y=scrollY;render();scrollTo(0,y)}};document.head.appendChild(s)}
  return false}
 /* prospetti del big board (COLDRAFT.p): ricostruisco come fa l'app (game log con bonus, altrimenti medie) */
 function chRook(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.p)return[];
@@ -16671,7 +16671,7 @@ function chRook(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.p)return[];
  const L=COLDRAFT.p.map(r=>{const s=r[10]||[],slug=r[11]||r[0],gl=r[12]||[];
    const gp=gl.length||s[0]||0,mp=gl.length?gl.reduce((a,g)=>a+(g[3]||0),0)/gl.length:(s[1]||0);
    const pdk=gl.length?gl.reduce((a,g)=>a+chPdkG(g),0)/gl.length:(s[0]?chPdkS(s):null),eff=pdk!=null&&mp?pdk/mp:null;
-   return{n:r[0],pos:r[1],sc:r[2],yr:r[3],age:r[4],h:r[5],w:r[6],rnd:r[8],md:r[9]?r[8]+"° giro · "+r[9]+"ª":"",s:s,slug:slug,gp:gp,mp:mp,pdk:pdk,eff:eff}});
+   return{n:r[0],pos:r[1],sc:r[2],yr:r[3],age:r[4],h:r[5],w:r[6],rnd:r[8],pk:r[9],md:r[9]?r[8]+"° giro · "+r[9]+"ª":"",s:s,slug:slug,gp:gp,mp:mp,pdk:pdk,eff:eff}});
  chRook._s=COLDRAFT.p;chRook._L=L;return L}
 /* prospetti Mock 2027: stesse formule della tabella storica */
 /* in tabella solo il 1° giro del mock (prime 30 scelte) e solo 1°/2° anno di college (fuori Junior/Senior; gli internazionali non sono al college, restano) */
@@ -16691,6 +16691,13 @@ function chGrow(slug,curUsg){const A=chSnaps(slug);if(A.length<2)return null;
  const usgS=fac?A.map(z=>chUsgProxy(z.s)*fac):null;
  const potS=A.map(z=>{const e=z.a/z.MP,u=fac?chUsgProxy(z.s)*fac:(curUsg||99);return u&&u<27?e*27/u:e});
  return{min:chTrend(mins),pdk:chTrend(pdk),eff:chTrend(eff),usg:usgS?chTrend(usgS):null,pot:chTrend(potS)}}
+/* TUTTI i prospetti del big board (anche 2° giro: le gemme nascoste spesso slittano) con POT, conversione, scelta al draft e crescita */
+function chProspects(){const R=chRook();if(!R.length)return[];const adv=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{};
+ return R.map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg>0?a.usg:0;
+   const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
+   const pick=x.rnd===1?x.pk:(x.rnd===2?30+x.pk:null);
+   return{n:x.n,slug:x.slug,r:chRl(x.pos),pos:x.pos,yr:x.yr,age:x.age,pot:pot,eff:eff,p36:p36,usg:usg,pdk:x.pdk||0,pick:pick&&pick>0?pick:null,g:chGrow(x.slug,usg)}}).filter(Boolean)}
+const chPctl=(v,arr)=>{if(!arr.length||v==null)return .5;let c=0;for(const x of arr)if(x<=v)c++;return c/arr.length};
 function vColHist(){if(!COL.d){cur="campo";return vCampo()}
  if(typeof COLDRAFT==="undefined")chLoad();
  const q=CHQ.trim().toLowerCase(),ALL=chAll();
@@ -16718,6 +16725,7 @@ function vColLand(){if(!COL.d){cur="campo";return vCampo()}
    '<button class="chmbtn" data-chgo="h"><span class="chmi">🎓</span><span class="chmt"><b>College History</b><small>Tabella storica + prospetti Mock 2027 · POT, usage, profili</small></span><i>›</i></button>'+
    '<button class="chmbtn" data-chgo="m"><span class="chmi">🏀</span><span class="chmt"><b>Mock 2027</b><small>Prospetti del Draft 2027 come nell’app · PDK, big board, live e profili</small></span><i>›</i></button>'+
    '<button class="chmbtn" data-chgo="a"><span class="chmi">📈</span><span class="chmt"><b>Assistente College</b><small>Classifica POT dei prospetti 2027 con filtri e crescita nel tempo</small></span><i>›</i></button>'+
+   '<button class="chmbtn" data-chgo="r"><span class="chmi">💰</span><span class="chmt"><b>Report Draft</b><small>Valore, gemme nascoste, prospetti per ruolo e consiglio prezzo</small></span><i>›</i></button>'+
   '</div></div>';
 }
 VIEWS.colnew=vColLand;
@@ -16780,8 +16788,61 @@ function vColAsst(){if(!COL.d){cur="campo";return vCampo()}
   '<p class="chft">Classifica dei prospetti 2027 per POT. Con «Ordina» scegli una categoria di crescita e la lista mette in alto chi sta migliorando di più nel tempo. La crescita confronta le medie salvate a date diverse (minuti, usage stimato, efficienza, PDK, POT): ▲ verde se sale, ▼ rosso se cala, = se è stabile. Serve almeno un paio di rilevazioni; chi ha «—» ha ancora pochi dati. L’usage nel tempo è stimato dai possessi usati (tiri, liberi, palle perse) ancorato all’usage attuale di Tankathon.</p></div>';
 }
 VIEWS.colasst=vColAsst;
+/* REPORT DRAFT: modello di valore intelligente (POT + conversione P36/usage + margine di crescita dell'usage + trend) contro l'hype di mercato (scelta al draft + PDK puri). Trova gemme nascoste e dà un consiglio prezzo. */
+const chValCol=v=>"hsl("+Math.round(Math.max(0,Math.min(1,v/100))*125)+" 70% 55%)";
+function chAnno(y){return{Freshman:"1° anno",Sophomore:"2° anno",Junior:"3° anno",Senior:"4° anno",International:"Estero"}[y]||y||""}
+function chValModel(P){
+ const Apot=P.map(x=>x.pot),Aconv=P.map(x=>x.p36),Apdk=P.map(x=>x.pdk),Ag=P.filter(x=>x.g&&x.g.pot!=null).map(x=>x.g.pot);
+ P.forEach(x=>{
+  const pPot=chPctl(x.pot,Apot),pConv=chPctl(x.p36,Aconv),pPdk=chPctl(x.pdk,Apdk);
+  const gv=x.g&&x.g.pot!=null?x.g.pot:null,pGrow=gv!=null?chPctl(gv,Ag):.5;
+  const runway=x.usg?Math.max(0,Math.min(1,(27-x.usg)/12)):.5;
+  let val=100*(.5*pPot+.18*pConv+.14*pGrow+.18*runway);
+  const elite=!!(x.pick&&x.pick<=4);if(elite)val=Math.max(val,80);
+  const hype=100*(.6*(x.pick?(61-x.pick)/60:0)+.4*pPdk);
+  const d=val-hype;
+  x.val=Math.round(val);x.hype=Math.round(hype);x.elite=elite;
+  x.hidden=!elite&&x.usg>0&&x.usg<=22&&x.p36>=.98&&(val-hype)>=15&&(!x.pick||x.pick>8);
+  x.verdict=elite?"Fenomeno":(d>=16?"Affare":(d<=-16?"Caro":"Giusto"));
+  x.prio=val>=70||(x.verdict==="Affare"&&val>=55)?"Alta":(val>=50?"Media":"Bassa");
+ });
+ return P}
+function vColReport(){if(!COL.d){cur="campo";return vCampo()}
+ if(typeof COLDRAFT==="undefined"){chLoad();return '<div class="chwrap"><button class="gback" id="crback">‹ College</button><p class="chft">Caricamento dei prospetti…</p></div>'}
+ const P=chValModel(chProspects());
+ if(!P.length)return '<div class="chwrap"><button class="gback" id="crback">‹ College</button><p class="chft">Dati non ancora disponibili.</p></div>';
+ const RMAP=[["G","Guardie"],["F","Ali"],["C","Centri"]];
+ const VALID=62;
+ const cnt={},tot={};RMAP.forEach(([k])=>{cnt[k]=P.filter(x=>x.r===k&&x.val>=VALID).length;tot[k]=P.filter(x=>x.r===k).length});
+ const avg=(cnt.G+cnt.F+cnt.C)/3||1;
+ const rverd=c=>c<avg*.75?["povera","cr-lo"]:c>avg*1.25?["ricca","cr-hi"]:["media","cr-md"];
+ const roleCards=RMAP.map(([k,l])=>{const vd=rverd(cnt[k]);
+   return '<div class="crrc"><div class="crrh"><b>'+l+'</b><i class="'+vd[1]+'">'+vd[0]+'</i></div><div class="crrn">'+cnt[k]+'<small>/'+tot[k]+' validi</small></div></div>'}).join("");
+ const scarce=RMAP.filter(([k])=>rverd(cnt[k])[0]==="povera").map(([,l])=>l);
+ const advRole=scarce.length?'Annata povera di <b>'+scarce.join(" e ")+'</b>: conviene tenere i tuoi in quei ruoli e muoverti con gli scambi durante l’anno.':'Discreta copertura in tutti i ruoli.';
+ const card=x=>'<div class="crcard'+(x.hidden?" gem":x.elite?" eli":"")+'" data-chmock="'+chE(x.slug)+'"><div class="crct"><span class="chrl '+x.r+'">'+x.r+'</span><b>'+chE(x.n)+'</b>'+(x.pick?'<i class="crpk">scelta #'+x.pick+'</i>':'<i class="crpk gr">fuori dai 60</i>')+'</div>'+
+   '<div class="crcm">'+chAnno(x.yr)+' · usage '+(x.usg?chF(x.usg,1)+"%":"—")+' · conv. '+chF(x.p36,2)+' · POT '+chF(x.pot,2)+'</div>'+
+   '<div class="crbars"><div class="crb"><span>Valore</span><i><u style="width:'+x.val+'%;background:'+chValCol(x.val)+'"></u></i><em>'+x.val+'</em></div><div class="crb"><span>Mercato</span><i><u style="width:'+x.hype+'%;background:#64748b"></u></i><em>'+x.hype+'</em></div></div>'+
+   '<div class="crcf"><span class="crv '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.verdict+'</span> '+(x.hidden?'<span class="crgem">💎 gemma nascosta</span>':x.elite?'<span class="crgem eli">⭐ fenomeno</span>':'')+'<span class="crpr">priorità '+x.prio+'</span></div></div>';
+ const eli=P.filter(x=>x.elite).sort((a,b)=>a.pick-b.pick);
+ const gems=P.filter(x=>x.hidden).sort((a,b)=>b.val-a.val);
+ let L=CR_ROLE==="T"?P.slice():P.filter(x=>x.r===CR_ROLE);L.sort((a,b)=>b.val-a.val);
+ const chips=[["T","Tutti"]].concat(RMAP).map(([k,l])=>'<button class="chchip" data-crrole="'+k+'" aria-pressed="'+(CR_ROLE===k)+'">'+l+'</button>').join("");
+ const trow=(x,i)=>'<tr class="chmk carow" data-chmock="'+chE(x.slug)+'"><td class="chrk">'+(i+1)+'</td><td class="chpl"><span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+(x.hidden?' 💎':x.elite?' ⭐':'')+'</td><td><span class="chpot" style="background:'+chValCol(x.val)+';color:#0c0618">'+x.val+'</span></td><td class="chmut">'+chF(x.pot,2)+'</td><td class="chmut">'+(x.pick?"#"+x.pick:"—")+'</td><td><span class="crv sm '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.verdict+'</span></td></tr>';
+ return '<div class="chwrap"><button class="gback" id="crback">‹ College</button>'+
+  '<div class="chttl" style="margin:8px 2px 2px">Report Draft</div>'+
+  '<div class="chsub" style="margin:0 2px 14px">Prospetti 2027 · valore, gemme e prezzo</div>'+
+  '<div class="crsec">Quanti prospetti per ruolo</div><div class="crroles">'+roleCards+'</div><p class="crnote">'+advRole+'</p>'+
+  (eli.length?'<div class="crsec">Fenomeni · prime 4 scelte</div><p class="crnote">Élite vere: si pagano care a prescindere dai numeri (hanno doti tecniche e fisiche che le statistiche non mostrano). Qui fidati della scelta al draft.</p><div class="crlist">'+eli.map(card).join("")+'</div>':"")+
+  '<div class="crsec">💎 Gemme nascoste</div><p class="crnote">Basso usage ma conversione alta (P36/usage): producono tanto con pochi palloni, quindi con più spazio in NBA possono esplodere. Il mercato le ignora perché i numeri "grezzi" non impressionano — per noi sono gli affari.</p>'+
+  (gems.length?'<div class="crlist">'+gems.slice(0,8).map(card).join("")+'</div>'+(gems.length>8?'<p class="crnote">…e altre '+(gems.length-8)+' più in basso in classifica.</p>':""):'<p class="crnote">Nessuna gemma evidente al momento con queste soglie.</p>')+
+  '<div class="crsec">Classifica valore</div><div class="chchips casel">'+chips+'</div>'+
+  '<div class="chtw"><table class="chtb catb crtb"><thead><tr><th class="chl">#</th><th class="chl">Giocatore</th><th>Valore</th><th>POT</th><th>Pick</th><th>Prezzo</th></tr></thead><tbody>'+L.map(trow).join("")+'</tbody></table></div>'+
+  '<p class="chft"><b>Come leggo il valore:</b> metà POT (la resa proiettata a usage pieno), più conversione P36/usage, margine di crescita (quanto usage ha ancora libero) e trend nel tempo. Il <b>Mercato</b> invece segue la scelta al draft e i PDK puri, cioè come ragionano gli altri. Quando il Valore supera il Mercato è un <b>Affare</b>; quando è il contrario, <b>Caro</b>. Le prime 4 scelte restano «Fenomeni» (valore minimo garantito). Valore e Mercato sono indici 0–100: dimmi il monte crediti tipico del vostro draft e te li traduco in crediti precisi. Si aggiorna da solo con i dati del college.</p></div>';
+}
+VIEWS.colrep=vColReport;
 document.addEventListener("click",function(e){
- if(cur==="colnew"){var g=e.target.closest("[data-chgo]");if(g){var go=g.dataset.chgo;if(go==="m"){CHFROM=1;try{sessionStorage.setItem("dl_colok","1")}catch(_){}cur="colstat"}else cur=go==="a"?"colasst":"colnewh";render();scrollTo(0,0);return}
+ if(cur==="colnew"){var g=e.target.closest("[data-chgo]");if(g){var go=g.dataset.chgo;if(go==="m"){CHFROM=1;try{sessionStorage.setItem("dl_colok","1")}catch(_){}cur="colstat"}else cur=go==="a"?"colasst":go==="r"?"colrep":"colnewh";render();scrollTo(0,0);return}
   if(e.target.closest("#chback")){cur="sala";render();scrollTo(0,0)}return}
  if(cur==="colnewp"){if(e.target.closest("#chpbk")){cur=CHBACK||"colnewh";render();scrollTo(0,0);return}
   var fl=e.target.closest("[data-chfollow]");if(fl){var fk=fl.dataset.chfollow;if(typeof segTog==="function"){segTog(fk);try{segBadge&&segBadge()}catch(_){}try{segToast&&segToast(segHas(fk)?"✓ Aggiunto ai Seguiti":"Tolto dai Seguiti")}catch(_){}}var y=scrollY;render();scrollTo(0,y)}return}
@@ -16789,6 +16850,10 @@ document.addEventListener("click",function(e){
   var am=e.target.closest("[data-chmock]");if(am){CHSEL=am.dataset.chmock;CHBACK="colasst";cur="colnewp";render();scrollTo(0,0);return}
   var ar=e.target.closest("[data-carole]");if(ar){CA_ROLE=ar.dataset.carole;render();return}
   var as=e.target.closest("[data-casort]");if(as){CA_SORT=as.dataset.casort;render();return}
+  return}
+ if(cur==="colrep"){if(e.target.closest("#crback")){cur="colnew";render();scrollTo(0,0);return}
+  var rm=e.target.closest("[data-chmock]");if(rm){CHSEL=rm.dataset.chmock;CHBACK="colrep";cur="colnewp";render();scrollTo(0,0);return}
+  var rr=e.target.closest("[data-crrole]");if(rr){CR_ROLE=rr.dataset.crrole;render();return}
   return}
  if(cur!=="colnewh")return;
  if(e.target.closest("#chback")){cur="colnew";render();scrollTo(0,0);return}
@@ -16841,6 +16906,38 @@ document.addEventListener("input",function(e){if(cur==="colnewh"&&e.target.id===
 .chmt b{display:block;font:italic 900 22px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.02em}
 .chmt small{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-top:3px;line-height:1.3}
 .chmbtn i{font-style:normal;font-size:24px;color:var(--muted);flex:0 0 auto}
+.crsec{font:800 13px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--red2,#c4b5fd);margin:20px 2px 8px}
+.crnote{color:var(--muted);font-size:12.5px;line-height:1.5;margin:0 2px 12px}
+.crroles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.crrc{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center}
+.crrh{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.crrh b{font:800 15px system-ui}
+.crrh i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px}
+.cr-lo{background:rgba(248,113,113,.2);color:#fca5a5}.cr-md{background:rgba(251,191,36,.2);color:#fcd34d}.cr-hi{background:rgba(52,211,153,.2);color:#6ee7b7}
+.crrn{font:900 26px "Barlow Condensed",system-ui;margin-top:6px;font-variant-numeric:tabular-nums}
+.crrn small{font:700 12px system-ui;color:var(--muted);margin-left:3px}
+.crlist{display:flex;flex-direction:column;gap:10px}
+.crcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer}
+.crcard.gem{border-color:rgba(52,211,153,.5);box-shadow:inset 0 0 0 1px rgba(52,211,153,.18)}
+.crcard.eli{border-color:rgba(167,139,250,.5)}
+.crct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crct b{font:800 18px system-ui}
+.crpk{font-style:normal;font-size:11px;font-weight:800;color:var(--muted);margin-left:auto;background:var(--line);padding:2px 8px;border-radius:999px}
+.crpk.gr{opacity:.7}
+.crcm{color:var(--muted);font-size:12.5px;margin:7px 0 10px;font-variant-numeric:tabular-nums}
+.crbars{display:flex;flex-direction:column;gap:6px}
+.crb{display:flex;align-items:center;gap:8px}
+.crb span{width:60px;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.crb i{flex:1;height:9px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+.crb u{display:block;height:100%;border-radius:999px}
+.crb em{width:28px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+.crcf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.crv{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+.crv.sm{font-size:11px;padding:2px 8px}
+.crv.af{background:rgba(52,211,153,.18);color:#6ee7b7}.crv.ca{background:rgba(248,113,113,.18);color:#fca5a5}.crv.gi{background:var(--line);color:var(--fg)}.crv.fe{background:rgba(167,139,250,.22);color:#c4b5fd}
+.crgem{font-size:12px;font-weight:800;color:#6ee7b7}.crgem.eli{color:#c4b5fd}
+.crpr{font-size:11px;font-weight:700;color:var(--muted);margin-left:auto}
+.crtb th:nth-child(1),.crtb td:nth-child(1){width:9%}.crtb th:nth-child(2),.crtb td:nth-child(2){width:37%}.crtb th:nth-child(3),.crtb td:nth-child(3){width:15%}.crtb th:nth-child(4),.crtb td:nth-child(4){width:13%}.crtb th:nth-child(5),.crtb td:nth-child(5){width:10%}.crtb th:nth-child(6),.crtb td:nth-child(6){width:16%}
 .calab{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin:4px 2px 7px}
 .casel{margin-bottom:12px}
 .catb th:nth-child(1),.catb td:nth-child(1){width:12%}
