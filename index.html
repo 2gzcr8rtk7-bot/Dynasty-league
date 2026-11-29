@@ -15093,6 +15093,19 @@ const V2=vCampo;vCampo=function(){const h=V2.apply(this,arguments);try{if(typeof
 function upd(){let ch=false;for(const [s] of R){if(B[s])continue;const el=document.querySelector("html "+s);if(!el)continue;st.disabled=true;const v=getComputedStyle(el).scale;st.disabled=false;let b=[1,1];if(v&&v!=="none"){const q=v.split(" ").map(Number);b=[q[0]||1,q[1]||q[0]||1]}B[s]=b;ch=true}
  if(ch)st.textContent=R.filter(([s])=>B[s]).map(([s,x,y])=>`html:root:not(#ofz) ${s}{scale:${(B[s][0]*x).toFixed(3)} ${(B[s][1]*y).toFixed(3)}!important;transform-origin:center!important;transform-box:fill-box!important}`).join("\n")}
 let q=0;new MutationObserver(()=>{if(q||R.every(([s])=>B[s]))return;q=setTimeout(()=>{q=0;try{upd()}catch(e){st.disabled=false}},80)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-v"]});setTimeout(upd,500)})();</script>
+<script>/* (1398) Editor loghi: nuove grandezze ufficiali, moltiplicate sulla grandezza attuale come nell'editor; translate in px schermo (per gli SVG convertiti in unità locali) */
+(function(){const R=[
+ ['body[data-v="campo"][data-ct="DUC"] .court > .cbg > image',0.96,0.98,0,-1],
+ ['body[data-v="campo"] .view > .teamhead > img.hlogo[data-t="DUC"]',0.96,0.98,0,0],
+ ['body[data-v="home"] .hmrail > .hrl.navhl > .lg-DUC',0.98,1.00,0,0],
+ ['body[data-v="home"] .hmrail > .hrl > .lg-EAG',0.95,0.95,0,0],
+ ['body[data-v="home"] .hmrail > .hrl > .lg-DUC',1.00,1.02,0,0],
+ ['body[data-v="roster"] .view > .teamhead > img.hlogo[data-t="DUC"]',0.93,0.95,3,0]
+],B={};const st=document.createElement('style');st.id='ofl1398';document.head.appendChild(st);
+const loc=(el,dx,dy)=>{try{if(String(el.tagName).toLowerCase()==='image'&&el.getScreenCTM){const m=el.getScreenCTM();if(m&&m.a&&m.d)return[dx/m.a,dy/m.d]}}catch(e){}return[dx,dy]};
+function upd(){let ch=false;for(const r of R){const s=r[0];if(B[s])continue;const el=document.querySelector('html '+s);if(!el)continue;st.disabled=true;const v=getComputedStyle(el).scale;const t=loc(el,r[3],r[4]);st.disabled=false;let b=[1,1];if(v&&v!=='none'){const q=v.split(' ').map(Number);b=[q[0]||1,q[1]||q[0]||1]}B[s]={sx:b[0]*r[1],sy:b[1]*r[2],tx:t[0],ty:t[1]};ch=true}
+ if(ch)st.textContent=R.filter(r=>B[r[0]]).map(r=>{const b=B[r[0]],tr=(b.tx||b.ty)?('translate:'+b.tx.toFixed(2)+'px '+b.ty.toFixed(2)+'px!important;'):'';return 'html:root:not(#o1):not(#o2):not(#o3):not(#o4):not(#o5):not(#o6) '+r[0]+'{scale:'+b.sx.toFixed(3)+' '+b.sy.toFixed(3)+'!important;'+tr+'transform-origin:center!important;transform-box:fill-box!important}'}).join('\n')}
+let q=0;new MutationObserver(()=>{if(q||R.every(r=>B[r[0]]))return;q=setTimeout(()=>{q=0;try{upd()}catch(e){st.disabled=false}},80)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-v']});setTimeout(upd,900)})();</script>
 <script>/* (1381/1396) Area Ducks bloccata: QUALSIASI personalizzazione pubblica (Impostazioni) viene ignorata sul campo Ducks; si riattivano solo dall area segreta (dl_dxpers) */
 window.dxPersOn=()=>{try{return localStorage.getItem("dl_dxpers")==="1"}catch(e){return false}};
 (function(){const KEEP=new Set(["th","hand","ord","ns","nsb","autont","hnlg","hpre","hpreOn","hpreMoon","hpreBak","pvTeam","pvNight","pvHide","pvSz","bxM","ntp","plv","tick"]);/* (1493) palla live: scelta di ognuno anche sui Ducks *//* (1446) notti nei pallini: scelta libera anche sui Ducks */
