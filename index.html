@@ -5968,7 +5968,7 @@ function vHome0(){
 /* (349) HOME in modalità notte: colonna loghi a sinistra (+15%), a destra banner partite NBA che scorrono da destra a sinistra restando nel suo spazio, i miei giocatori live e i giocatori seguiti live. Fuori dalla notte resta la griglia di prima. */
 let HN_L="";try{HN_L=localStorage.getItem("dl_hnl")||""}catch(e){}if(!["5","6"].includes(HN_L)){HN_L="";try{localStorage.removeItem("dl_hnl")}catch(e){}}/* (home) tolta la «Griglia» (0): restano «Loghi a lato» e «Loghi in cima» */
 let HN_S="";try{HN_S=localStorage.getItem("dl_hns")||""}catch(e){}if(!["all","team"].includes(HN_S))HN_S="";
-const hnLay=()=>HN_L===""?"6":HN_L,hnScope=()=>"all";/* (413) solo Home ufficiale: niente più versioni personali per squadra */
+const hnLay=()=>HN_L===""?"5":HN_L,hnScope=()=>"all";/* (413) solo Home ufficiale: niente più versioni personali per squadra. Default: Loghi in cima (orizzontale) */
 function hnSet(k){const sc=hnScope();HN_L=["5","6"].includes(k)?k:"";HN_S=sc;try{HN_L?localStorage.setItem("dl_hnl",HN_L):localStorage.removeItem("dl_hnl");localStorage.setItem("dl_hns",HN_S)}catch(e){}}
 function hnScopeSet(v){if(!["all","team"].includes(v))return;HN_S=v;try{localStorage.setItem("dl_hns",v)}catch(e){}}
 /* (353) Fase della Home notte: dalle 14:00 (ora italiana, era 08:30) fino alla prima partita della notte USA mostra le partite che stanno per arrivare (restituisce la data USA), poi torna live. Prima delle 08:30 restano i risultati della notte appena finita. */
