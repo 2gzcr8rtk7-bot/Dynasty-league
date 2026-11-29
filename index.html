@@ -16636,6 +16636,8 @@ let CHROLE="T",CHSORT="pot",CHDIR=-1,CHQ="";
 const chE=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const chF=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const chPotCol=v=>"hsl("+Math.round(Math.max(0,Math.min(1,(v-0.45)/1.05))*140)+" 70% 55%)";
+/* scala rosso→verde come nei box score (lo=pessimo, hi=ottimo; per le palle perse passo hi<lo così tanti sono rossi) */
+const chHeat=(v,lo,hi)=>"hsl("+Math.round(Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*125)+" 72% 60%)";
 const CH_ROLES=[["T","Tutti"],["G","Guardie"],["F","Ali"],["C","Centri"]];
 let CHSEL=null;
 const chKey=s=>String(s).toLowerCase().replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/,"").trim().split(" ").slice(-1)[0];
@@ -16698,10 +16700,13 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
  const a2=[["PER",n1(a.per)],["OWS/40",n2(a.ows)],["DWS/40",n2(a.dws)],["WS/40",n2(a.ws)],["ORTG",n1(a.ortg)],["DRTG",n1(a.drtg)],["OBPM",n1(a.obpm)],["DBPM",n1(a.dbpm)],["BPM",n1(a.bpm)]];
  const grid=(t,rows)=>'<div class="cpsec"><div class="cpst">'+t+'</div><div class="cpg">'+rows.map(([l,v])=>'<div class="cpc"><span>'+l+'</span><b>'+v+'</b></div>').join("")+'</div></div>';
  const meta=[x.pos,x.sc,x.yr].filter(Boolean).map(chE).join(" · "),bio=[x.h?chE(x.h):"",x.w?x.w+" lb":"",x.age?chF(x.age,1).replace(/,0$/,"")+" anni":""].filter(Boolean).join(" · ");
+ /* in evidenza: impatto per 36 minuti, numeri grandi colorati verde/rosso come nei box score */
+ const H36=[["PTS",s[14],8,24],["RIMB",s[8],2,9],["AST",s[9],1,6],["STOP",s[10],.3,2.2],["RUB",s[11],.4,2.2],["PERSE",s[12],4,1.2]];
+ const hero=f?'<div class="cpherl">Per 36 minuti · impatto</div><div class="cphero">'+H36.map(([l,v,lo,hi])=>{const vv=v*f;return '<div class="cphc"><span>'+l+'</span><b style="color:'+chHeat(vv,lo,hi)+'">'+chF(vv,1)+'</b></div>'}).join("")+'</div>':"";
  return '<div class="chwrap cpwrap"><button class="gback" id="chpbk">‹ College History</button>'+
   '<div class="cphd"><div class="cpnm">'+chE(x.n)+(x.md?'<small>'+chE(x.md)+'</small>':"")+'</div>'+(meta?'<div class="cpmeta">'+meta+'</div>':"")+(bio?'<div class="cpbio">'+bio+'</div>':"")+
   '<div class="cpkp"><div class="cpk"><span>POT</span><b style="background:'+chPotCol(pot)+';color:#0c0618">'+chF(pot,2)+'</b></div><div class="cpk"><span>EFF</span><b>'+chF(eff,2)+'</b></div><div class="cpk"><span>P36/USG</span><b>'+chF(usg?eff*36/usg:eff*36,2)+'</b></div><div class="cpk"><span>USG</span><b>'+(usg?chF(usg,1)+"%":"—")+'</b></div></div></div>'+
-  grid("Per Game Averages",pg)+grid("Per 36 Minutes",p36)+grid("Advanced Stats I",a1)+grid("Advanced Stats II",a2)+
+  hero+grid("Per Game Averages",pg)+grid("Per 36 Minutes",p36)+grid("Advanced Stats I",a1)+grid("Advanced Stats II",a2)+
   '<p class="chft">Dati college da Tankathon (big board Draft 2027) ed ESPN. POT, EFF e USG con le nostre formule; le statistiche sono nell’ordine e con le etichette di Tankathon.</p></div>';
 }
 VIEWS.colnewp=vColProf;
@@ -16759,6 +16764,12 @@ document.addEventListener("input",function(e){if(cur==="colnew"&&e.target.id==="
 .cpk span{display:block;color:var(--muted);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:800}
 .cpk b{display:inline-block;margin-top:5px;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--fg)}
 .cpk b[style]{min-width:48px;text-align:center;padding:2px 8px;border-radius:8px}
+.cpherl{font:800 13px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--red2,#c4b5fd);margin:18px 2px 10px}
+.cphero{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.cphc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 6px 13px;text-align:center}
+.cphc span{display:block;color:var(--muted);font-size:12px;letter-spacing:.06em;font-weight:800;text-transform:uppercase}
+.cphc b{display:block;margin-top:7px;font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.cphero{grid-template-columns:repeat(3,1fr)}.cphc b{font-size:30px}}
 .cpsec{margin:16px 0}
 .cpst{font:800 13px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--red2,#c4b5fd);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
 .cpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:9px}
