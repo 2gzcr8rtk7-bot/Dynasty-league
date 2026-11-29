@@ -16797,7 +16797,7 @@ const CH_PX=(function(){const a=[];for(const y in CH_ASTA)for(const n in CH_ASTA
 const chCred=sc=>Math.round(CH_PX.lo*Math.pow(CH_PX.hi/CH_PX.lo,Math.max(0,Math.min(100,sc))/100));
 const VALID=62;
 /* fattore età: 18 è il massimo, 19-20 ottimi, a 21 inizia a calare, 22-23 peggio, 23-24 quasi nessuno lo vuole */
-function chAgeF(a){if(!a)return 1;if(a<=20)return Math.min(1.08,1+(20-a)*.03);if(a<=21)return 1-(a-20)*.07;if(a<=22)return .93-(a-21)*.10;if(a<=23)return .83-(a-22)*.13;if(a<=24)return .70-(a-23)*.15;return .5}
+function chAgeF(a){if(!a)return 1;if(a<=20)return Math.min(1.08,1+(20-a)*.03);if(a<=21)return 1-(a-20)*.06;if(a<=22)return .94-(a-21)*.09;if(a<=23)return .85-(a-22)*.10;if(a<=24)return .75-(a-23)*.12;return .6}
 function chValModel(P){
  const Apot=P.map(x=>x.pot),Aconv=P.map(x=>x.p36),Apdk=P.map(x=>x.pdk),Ag=P.filter(x=>x.g&&x.g.pot!=null).map(x=>x.g.pot);
  /* passo 1: valore (quanto vale per noi) e hype (come lo vedono gli altri: scelta al draft + PDK puri) */
@@ -16812,8 +16812,6 @@ function chValModel(P){
   const d=val-hype;
   x.val=Math.round(val);x.hype=Math.round(hype);x.elite=elite;x.pPdk=pPdk;
   x.hidden=!elite&&x.usg>0&&x.usg<=25&&x.p36>=.95&&(val-hype)>=15&&(!x.pick||x.pick>8)&&(!x.age||x.age<=21.5);/* una gemma dev'essere anche giovane: a 23-24 non è upside */
-  x.verdict=elite?"Fenomeno":(d>=16?"Affare":(d<=-16?"Caro":"Giusto"));
-  x.prio=val>=70||(x.verdict==="Affare"&&val>=55)?"Alta":(val>=50?"Media":"Bassa");
  });
  /* passo 2: crediti con curva per posizione (solo i primi ~12 valgono crediti veri), prezzo del top in base alla forza dell'annata, premio di scarsità per ruolo */
  const RLS=["G","F","C"],validi={};RLS.forEach(r=>validi[r]=P.filter(x=>x.r===r&&x.val>=VALID).length);
@@ -16827,7 +16825,11 @@ function chValModel(P){
  const hr={},vr={};byH.forEach((x,i)=>hr[x.slug]=i);byV.forEach((x,i)=>vr[x.slug]=i);
  /* la scarsità di ruolo pesa su mid e tardi, non sui fenomeni (pagati a prescindere) */
  const curve=(rank,r,el)=>Math.max(5,Math.round(topPrice*Math.pow(.8,rank)*(el?1:roleMult(r))));
- P.forEach(x=>{x.mkt=curve(hr[x.slug],x.r,x.elite);x.vcr=curve(vr[x.slug],x.r,x.elite);x.maxbid=x.elite?Math.max(x.vcr,x.mkt):x.vcr;x.rvalidi=validi[x.r]});
+ /* MERCATO = a rango per scelta al draft (solo i primi ~12 valgono crediti veri, come funziona l'asta). VALORE per noi = assoluto dal punteggio (un bravo vale il suo prezzo anche se in classifica ci sono tanti giovani sopra: così un vecchio con stats da top resta mid, non sparisce). Scala tarata sui prezzi dei draft 2 e 3. */
+ const topV=220+90*topStrength,valCr=v=>Math.max(5,Math.round(5*Math.pow(topV/5,Math.max(0,Math.min(100,v))/100)));
+ P.forEach(x=>{x.mkt=curve(hr[x.slug],x.r,x.elite);x.vcr=Math.max(5,Math.round(valCr(x.val)*(x.elite?1:(.6+.4*roleMult(x.r)))));x.maxbid=x.elite?Math.max(x.vcr,x.mkt):x.vcr;x.rvalidi=validi[x.r];
+  x.verdict=x.elite?"Fenomeno":(x.vcr>=x.mkt*1.4?"Affare":(x.mkt>=x.vcr*1.4?"Caro":"Giusto"));
+  x.prio=x.val>=70||(x.verdict==="Affare"&&x.val>=50)?"Alta":(x.val>=48?"Media":"Bassa")});
  P._topPrice=Math.round(topPrice);P._validi=validi;
  return P}
 function vColReport(){if(!COL.d){cur="campo";return vCampo()}
