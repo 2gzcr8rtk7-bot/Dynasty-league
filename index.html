@@ -16802,7 +16802,7 @@ function chValModel(P){
   const hype=100*(.6*(x.pick?(61-x.pick)/60:0)+.4*pPdk);
   const d=val-hype;
   x.val=Math.round(val);x.hype=Math.round(hype);x.elite=elite;
-  x.hidden=!elite&&x.usg>0&&x.usg<=22&&x.p36>=.98&&(val-hype)>=15&&(!x.pick||x.pick>8);
+  x.hidden=!elite&&x.usg>0&&x.usg<=22&&x.p36>=.95&&(val-hype)>=15&&(!x.pick||x.pick>8);
   x.verdict=elite?"Fenomeno":(d>=16?"Affare":(d<=-16?"Caro":"Giusto"));
   x.prio=val>=70||(x.verdict==="Affare"&&val>=55)?"Alta":(val>=50?"Media":"Bassa");
  });

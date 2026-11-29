@@ -1,12 +1,11 @@
-# COLLEGE (1563): ogni domenica alle 17:00 UTC (circa le 18 in Italia) aggiorna i prospetti del Draft 2027 da Tankathon
-# (Statistiche › College) e lo storico settimanale per il trend ▲/▼. Lo esegue GitHub: nessuno deve lanciare niente a mano.
-# (1564) gira anche OGNI MATTINA alle 08:00 UTC (09 in Italia d inverno): dopo Tankathon, tools/college-espn.mjs prende da ESPN tutte
-# le partite dei prospetti con rimbalzi offensivi/difensivi e titolare (PDK esatto). La foto settimanale resta solo della domenica.
+# COLLEGE (1563): OGNI MATTINA alle 07:30 UTC (circa le 08:30 in Italia d inverno) aggiorna i prospetti del Draft 2027 da Tankathon
+# (Statistiche › College e area segreta DAX: history, assistente, report) con usage e statistiche, poi tools/college-espn.mjs prende da ESPN
+# tutte le partite dei prospetti con rimbalzi offensivi/difensivi e titolare (PDK esatto). Tutto in automatico: nessuno lancia niente a mano.
+# La foto settimanale per il trend ▲/▼ si prende solo la DOMENICA (dentro lo stesso giro del mattino).
 name: college-tankathon
 on:
   schedule:
-    - cron: "0 17 * * 0"   # domenica 17:00 UTC ≈ 18:00 ora italiana (inverno)
-    - cron: "0 8 * * *"    # (1564) ogni mattina 08:00 UTC ≈ 09:00 ora italiana (inverno): partite della notte da ESPN
+    - cron: "30 7 * * *"   # ogni mattina 07:30 UTC ≈ 08:30 ora italiana (inverno): prospetti + usage da Tankathon e partite della notte da ESPN; la DOMENICA prende anche la foto settimanale per il trend ▲/▼
   workflow_dispatch:
 permissions:
   contents: write
