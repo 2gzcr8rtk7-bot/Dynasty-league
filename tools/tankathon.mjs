@@ -46,7 +46,10 @@ for (const m of rows) {
   list.push({ rk, slug, n: name, pos: sp[0] || m[1], sc: ent(sp[1] || ""), yr: ya[1] || m[2], age: num(ya[2]), h: ent(hw[1] || ""), w: num(hw[2]) });
 }
 list.sort((a, b) => a.rk - b.rk);
-const top = list.slice(0, N), out = [];
+const top = list.slice(0, N), out = [], ADV = {};
+const escR = k => k.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+/* legge "|ETICHETTA|valore" da un blocco di testo stripato (stessa struttura delle medie a partita) */
+const pick = (src, k) => { const m = src.match(new RegExp("\\|" + escR(k) + "\\|([^|]*)")); if (!m) return null; const x = parseFloat(String(m[1]).replace(/[^0-9.\-]/g, "")); return Number.isFinite(x) ? x : null };
 if (top.length < N / 2) throw new Error("big board incompleto: " + top.length + " giocatori");
 for (const x of top) {
   await sleep(400);
@@ -69,6 +72,11 @@ for (const x of top) {
     gl.push([isoD(dt, y0), opp[0] || "", opp[1] || "", n(2), a1, b1, a2, b2, a3, b3, n(7), n(8), n(10), n(9), n(11), n(12), n(13)]);
   }
   const md = t.match(/MOCK DRAFT\|Rd\|\s*(\d+)\s*\|Pick\|\s*(\d+)/) || [], bb = t.match(/BIG BOARD\|Ovr\|\s*(\d+)/) || [];
+  /* (college-hist) statistiche avanzate di Tankathon (ADVANCED STATS I e II): USG% per le formule EFF/PDK36/POT + il resto per il profilo */
+  const ablk = (() => { const a = t.indexOf("ADVANCED STATS"); return a >= 0 ? t.slice(a, a + 1600) : "" })();
+  ADV[x.slug] = { fgp: pick(blk, "FG%"), tpp: pick(blk, "3P%"), ftp: pick(blk, "FT%"),
+    ts: pick(ablk, "TS%"), efg: pick(ablk, "EFG%"), tpar: pick(ablk, "3PAR"), ftar: pick(ablk, "FTAR"), nba3: pick(ablk, "NBA 3P%"), usg: pick(ablk, "USG%"), astusg: pick(ablk, "AST/USG"), astto: pick(ablk, "AST/TO"),
+    per: pick(ablk, "PER"), ows: pick(ablk, "OWS/40"), dws: pick(ablk, "DWS/40"), ws: pick(ablk, "WS/40"), ortg: pick(ablk, "ORTG"), drtg: pick(ablk, "DRTG"), obpm: pick(ablk, "OBPM"), dbpm: pick(ablk, "DBPM"), bpm: pick(ablk, "BPM") };
   out.push([x.n, x.pos, x.sc, x.yr, x.age, x.h, x.w, x.rk, md[1] ? +md[1] : 0, md[2] ? +md[2] : 0,
     [num(v("G")), num(v("MP")), fgm, fga, tpm, tpa, ftm, fta, num(v("REB")), num(v("AST")), num(v("BLK")), num(v("STL")), num(v("TO")), num(v("PF")), num(v("PTS"))], x.slug, gl, stag]);
 }
@@ -84,6 +92,6 @@ for (const r of out) {
   H[r[11]] = L.slice(-40);
 }
 const COLDRAFT = { upd: new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", dateStyle: "short", timeStyle: "short" }).format(new Date()), src: "Tankathon", draft: 2027,
-  campi: "p: [nome, ruolo, college/squadra, anno, età al draft, altezza, peso, posto nel big board, mock giro, mock scelta, [G, MP, FGM, FGA, 3PM, 3PA, FTM, FTA, REB, AST, BLK, STL, TO, PF, PTS], slug, game log [[data, avversario, V/S, MIN, FGM, FGA, 3PM, 3PA, FTM, FTA, REB, AST, BLK, STL, TO, PF, PTS]], stagione del game log]; h: {slug: [{d, G, MP, a (PDK), s}]} storico settimanale", p: out, h: H };
+  campi: "p: [nome, ruolo, college/squadra, anno, età al draft, altezza, peso, posto nel big board, mock giro, mock scelta, [G, MP, FGM, FGA, 3PM, 3PA, FTM, FTA, REB, AST, BLK, STL, TO, PF, PTS], slug, game log [[data, avversario, V/S, MIN, FGM, FGA, 3PM, 3PA, FTM, FTA, REB, AST, BLK, STL, TO, PF, PTS]], stagione del game log]; h: {slug: [{d, G, MP, a (PDK), s}]} storico settimanale; adv: {slug: {fgp,tpp,ftp,ts,efg,tpar,ftar,nba3,usg,astusg,astto,per,ows,dws,ws,ortg,drtg,obpm,dbpm,bpm}} statistiche avanzate Tankathon (USG% usato per EFF/PDK36/POT)", p: out, h: H, adv: ADV };
 writeFileSync(new URL("../college-data.js", import.meta.url), "/* DREAMERS – (1563) College: prospetti del Draft 2027 da Tankathon, generato da tools/tankathon.mjs, non modificare a mano */\nconst COLDRAFT=" + JSON.stringify(COLDRAFT) + ";\n");
 console.log("prospetti:", out.length, "con statistiche:", out.filter(x => x[10][0] > 0).length, "partite nel game log:", out.reduce((a, x) => a + x[12].length, 0));
