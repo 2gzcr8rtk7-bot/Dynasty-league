@@ -16650,7 +16650,7 @@ function chAdvCol(k,v){const d=chAdvDist();if(!d||!d[k]||!d[k].length||v==null)r
  if(p>0.42&&p<0.58)return"";/* zona neutra: nessun colore */
  return"color:hsl("+Math.round(p*125)+" 72% 62%);font-weight:800"}
 const CH_ROLES=[["T","Tutti"],["G","Guardie"],["F","Ali"],["C","Centri"]];
-let CHSEL=null;
+let CHSEL=null,CHFROM=0;
 const chKey=s=>String(s).toLowerCase().replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/,"").trim().split(" ").slice(-1)[0];
 const chRl=p=>{p=String(p||"").toUpperCase().split(/[\/-]/)[0].trim();return p==="PG"||p==="SG"||p==="G"?"G":p==="C"?"C":"F"};
 /* college-data.js (COLDRAFT) sta in uno scope privato dell'app: lo carico e lo calcolo qui, con le stesse formule PDK */
@@ -16663,7 +16663,7 @@ function chPdkG(g){const ex=chEx(g);
 function chPdkS(s){return s[14]+1.075*s[8]+1.5*(s[9]+s[11]+s[10])-1.5*s[12]-(s[3]-s[2])-(s[7]-s[6])+(s[1]>=20?1:0)}
 function chLoad(){if(typeof COLDRAFT!=="undefined")return true;
  if(![].some.call(document.scripts,s=>/college-data\.js/.test(s.src||""))){var s=document.createElement("script");s.src="college-data.js";
-  s.onload=function(){if(cur==="colnew"||cur==="colnewp"){var y=scrollY;render();scrollTo(0,y)}};document.head.appendChild(s)}
+  s.onload=function(){if(cur==="colnewh"||cur==="colnewp"){var y=scrollY;render();scrollTo(0,y)}};document.head.appendChild(s)}
  return false}
 /* prospetti del big board (COLDRAFT.p): ricostruisco come fa l'app (game log con bonus, altrimenti medie) */
 function chRook(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.p)return[];
@@ -16692,17 +16692,31 @@ function vColHist(){if(!COL.d){cur="campo";return vCampo()}
  const nm=x=>x.mock?'<span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+'<i class="chmk26">2027</i>':'<span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n);
  const rows=L.map((x,i)=>'<tr'+(x.mock?' class="chmk" data-chmock="'+chE(x.slug)+'"':"")+'><td class="chrk">'+(i+1)+'</td><td class="chpl">'+nm(x)+'</td><td><span class="chpot" style="background:'+chPotCol(x.pot)+'">'+chF(x.pot,2)+'</span></td><td>'+chF(x.pm,2)+'</td><td class="'+(x.p36>0.94?"chlo":"chmut")+'">'+chF(x.p36,2)+'</td><td class="'+(x.usg&&x.usg<=25?"chlo":"chmut")+'">'+(x.usg?chF(x.usg,1)+'%':"—")+'</td></tr>').join("");
  const nMock=chMock().length;
- return '<div class="chwrap"><button class="gback" id="chback">‹ Hall of Fame Ducks</button>'+
+ return '<div class="chwrap"><button class="gback" id="chback">‹ College</button>'+
   '<div class="chhd"><div><div class="chttl">College History</div><div class="chsub">'+L.length+' giocatori'+(q?" trovati":"")+(nMock?' · '+nMock+' nel Mock 2027':"")+'</div></div><div class="chchips">'+chips+'</div></div>'+
   '<input id="chq" class="chq" type="search" placeholder="Cerca giocatore" value="'+CHQ.replace(/"/g,"&quot;")+'" aria-label="Cerca giocatore">'+
   '<div class="chtw"><table class="chtb"><thead><tr><th class="chl">#</th>'+th("n","Giocatore","chl")+th("pot","POT")+th("pm","EFF")+th("p36","P36/USG")+th("usg","USG%")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<p class="chft"><b class="chmkdot">In rosso</b> i prospetti del Mock 2027 (big board Tankathon): tocca un nome rosso per la scheda. EFF = PDK ÷ minuti · P36/USG = (EFF×36) ÷ USG% · POT = EFF×27/USG% quando l’usage è sotto il 27% (efficienza proiettata a usage pieno), altrimenti = EFF. In verde il P36/USG da 0,95 in su e l’usage fino a 25: i prospetti migliori hanno tutte e due le cose. Ruoli provvisori, da rivedere.</p></div>';
 }
-VIEWS.colnew=vColHist;
+VIEWS.colnewh=vColHist;
+/* pagina iniziale della sezione College (area segreta DAX): due pulsanti */
+function vColLand(){if(!COL.d){cur="campo";return vCampo()}
+ return '<div class="chwrap"><button class="gback" id="chback">‹ Hall of Fame Ducks</button>'+
+  '<div class="chttl" style="margin:8px 2px 2px">College</div>'+
+  '<div class="chsub" style="margin:0 2px 18px">Scegli cosa aprire</div>'+
+  '<div class="chmenu">'+
+   '<button class="chmbtn" data-chgo="h"><span class="chmi">🎓</span><span class="chmt"><b>College History</b><small>Tabella storica + prospetti Mock 2027 · POT, usage, profili</small></span><i>›</i></button>'+
+   '<button class="chmbtn" data-chgo="m"><span class="chmi">🏀</span><span class="chmt"><b>Mock 2027</b><small>Prospetti del Draft 2027 come nell’app · PDK, big board, live e profili</small></span><i>›</i></button>'+
+  '</div></div>';
+}
+VIEWS.colnew=vColLand;
+/* entrando nel Mock 2027 dall'area segreta, il tasto indietro torna ai due pulsanti; dalla sezione pubblica (Statistiche) resta com'era */
+try{if(Array.isArray(NAV_SUB))NAV_SUB.unshift({ok:function(){return cur==="colstat"&&CHFROM},lab:"College",back:function(){CHFROM=0;cur="colnew";render();scrollTo(0,0)}})}catch(_){}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-colgo]"))CHFROM=0},true);
 /* scheda prospetto in stile Tankathon (nostri dati e formule) */
 function vColProf(){if(!COL.d){cur="campo";return vCampo()}
  if(typeof COLDRAFT==="undefined"){chLoad();return '<div class="chwrap"><button class="gback" id="chpbk">‹ College History</button><p class="chft">Caricamento dei prospetti…</p></div>'}
- const x=chRook().find(y=>y.slug===CHSEL);if(!x){cur="colnew";return vColHist()}
+ const x=chRook().find(y=>y.slug===CHSEL);if(!x){cur="colnewh";return vColHist()}
  const a=(COLDRAFT.adv||{})[x.slug]||{},s=x.s||[],mp=s[1]||x.mp||0,f=mp?36/mp:0;
  const usg=a.usg!=null&&a.usg>0?a.usg:0,eff=x.eff!=null?x.eff:0,pot=usg?(usg<27?eff*27/usg:eff):eff;
  const pc=v=>v==null?"—":chF(v*100,1)+"%",n1=v=>v==null?"—":chF(v,1),n2=v=>v==null?"—":chF(v,2),rt=v=>v==null?"—":chF(v,3),ig=v=>v==null?"—":String(Math.round(v));
@@ -16731,15 +16745,17 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
 }
 VIEWS.colnewp=vColProf;
 document.addEventListener("click",function(e){
- if(cur==="colnewp"){if(e.target.closest("#chpbk")){cur="colnew";render();scrollTo(0,0);return}
+ if(cur==="colnew"){var g=e.target.closest("[data-chgo]");if(g){if(g.dataset.chgo==="m"){CHFROM=1;try{sessionStorage.setItem("dl_colok","1")}catch(_){}cur="colstat"}else cur="colnewh";render();scrollTo(0,0);return}
+  if(e.target.closest("#chback")){cur="sala";render();scrollTo(0,0)}return}
+ if(cur==="colnewp"){if(e.target.closest("#chpbk")){cur="colnewh";render();scrollTo(0,0);return}
   var fl=e.target.closest("[data-chfollow]");if(fl){var fk=fl.dataset.chfollow;if(typeof segTog==="function"){segTog(fk);try{segBadge&&segBadge()}catch(_){}try{segToast&&segToast(segHas(fk)?"✓ Aggiunto ai Seguiti":"Tolto dai Seguiti")}catch(_){}}var y=scrollY;render();scrollTo(0,y)}return}
- if(cur!=="colnew")return;
- if(e.target.closest("#chback")){cur="sala";render();scrollTo(0,0);return}
+ if(cur!=="colnewh")return;
+ if(e.target.closest("#chback")){cur="colnew";render();scrollTo(0,0);return}
  var mk=e.target.closest("[data-chmock]");if(mk){CHSEL=mk.dataset.chmock;cur="colnewp";render();scrollTo(0,0);return}
  var r=e.target.closest("[data-chrole]");if(r){CHROLE=r.dataset.chrole;render();return}
  var s=e.target.closest("[data-chsort]");if(s){var k=s.dataset.chsort;if(CHSORT===k)CHDIR=-CHDIR;else{CHSORT=k;CHDIR=k==="n"?1:-1}render();return}
 });
-document.addEventListener("input",function(e){if(cur==="colnew"&&e.target.id==="chq"){CHQ=e.target.value;var p=e.target.selectionStart;render();var i=document.getElementById("chq");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
+document.addEventListener("input",function(e){if(cur==="colnewh"&&e.target.id==="chq"){CHQ=e.target.value;var p=e.target.selectionStart;render();var i=document.getElementById("chq");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
 </script>
 <style>
 .chwrap{padding:2px 0 40px}
@@ -16776,6 +16792,14 @@ document.addEventListener("input",function(e){if(cur==="colnew"&&e.target.id==="
 .chmut{color:var(--muted)!important;font-weight:700}
 .chlo{color:#34d399!important}
 .chft{color:var(--muted);font-size:12px;margin:12px 2px;line-height:1.5}
+.chmenu{display:flex;flex-direction:column;gap:12px}
+.chmbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 16px;cursor:pointer;color:var(--fg)}
+.chmbtn:active{filter:brightness(1.08)}
+.chmi{font-size:30px;line-height:1;flex:0 0 auto}
+.chmt{flex:1;min-width:0}
+.chmt b{display:block;font:italic 900 22px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.02em}
+.chmt small{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-top:3px;line-height:1.3}
+.chmbtn i{font-style:normal;font-size:24px;color:var(--muted);flex:0 0 auto}
 .chmkdot{color:#fb7185;font-weight:800}
 .chmk{cursor:pointer}
 .chmk td{background:linear-gradient(90deg,rgba(244,63,94,.26),rgba(244,63,94,.12))!important;box-shadow:inset 0 0 0 1px rgba(251,113,133,.25)}
