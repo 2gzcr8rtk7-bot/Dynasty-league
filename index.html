@@ -11734,6 +11734,7 @@ function sala(){if(!COL.d){cur="campo";return vCampo()}
   <button class="hoftile" data-hof="dxcol"><span class="hi">🖌️</span><span><b>Editor colori</b><small>Parquet · Base · Notte · tocca e scegli</small></span><i>›</i></button>
   <button class="hoftile" data-hof="dxlogo"><span class="hi">🔍</span><span><b>Editor loghi</b><small>Tocca un logo · livella di grandezza · prompt per Claude</small></span><i>›</i></button>
   <button class="hoftile" data-hof="pers"><span class="hi">🎨</span><span><b>Personalizzazioni</b><small>Loghi e look della tua app</small></span><i>›</i></button>
+  <button class="hoftile" data-hof="colnew"><span class="hi">🎓</span><span><b>College</b><small>College History · Mock 2027 · POT, usage, profili</small></span><i>›</i></button>
  </div><p class="hoftt">🦆 Texas Ducks · uso interno</p></div>`}
 /* (1168) HOME · striscia in alto «Sfide Dreamers» (scelta in Personalizzazioni; di default resta il banner): tabellone a 4 colonne con loghi e punteggi del turno */
 try{if(localStorage.getItem("dl_hstr")==="semplice")localStorage.setItem("dl_hstr","sfide")}catch(e){}/* (home) tolta «Sfide semplici»: chi l'aveva passa a «Sfide Dreamers» */
@@ -16626,5 +16627,65 @@ window.campoScontro=async function(k,a,b){
 document.addEventListener('click',function(e){var h=e.target&&e.target.closest&&e.target.closest('[data-campo]');if(!h)return;e.preventDefault();try{if(typeof SHR_DUEL!=='undefined'&&SHR_DUEL&&SHR_DUEL.a)campoScontro(SHR_DUEL.k,SHR_DUEL.a,SHR_DUEL.b);}catch(_){}},false);
 })();
 </script>
+<script>
+/* ===== (college) AREA SEGRETA DAX → College: College History (tabella storica POT/EFF/P36·USG/USG, filtri ruolo). Dati storici provvisori, da verificare. ===== */
+const COL_HIST=[
+["Kessler",1.48,1.04,1.97,19.0,"C"],["Mark W",1.44,1.00,1.93,18.7,"C"],["David",1.43,0.99,1.90,18.8,"F"],["Lonzo",1.31,0.88,1.75,18.1,"G"],["Williams III",1.23,0.87,1.64,19.0,"C"],["Yaxel",1.19,0.90,1.59,20.4,"F"],["Sheppard",1.19,0.80,1.59,18.1,"G"],["Edey",1.18,1.18,1.27,33.4,"C"],["Graves",1.15,0.93,1.53,21.9,"F"],["Zion",1.13,1.13,1.47,28.6,"F"],["Clingan",1.11,1.03,1.47,25.1,"C"],["Griffin",1.09,1.09,1.27,30.8,"F"],["Mara",1.09,0.93,1.45,23.1,"C"],["Morez J",1.07,0.84,1.42,21.0,"F"],["Boozer",1.06,1.06,1.27,29.9,"F"],["Embiid",1.05,0.91,1.39,23.4,"C"],["Steinbach",1.03,0.91,1.37,23.9,"F"],["Ja Morant",1.03,1.03,1.11,33.0,"G"],["Love",1.02,1.02,1.36,27.0,"F"],["Haliburton",1.01,0.75,1.34,20.1,"G"],["Duren",1.01,0.85,1.35,22.8,"C"],["Okongwu",1.01,0.88,1.34,23.6,"C"],["Curry",0.99,0.99,0.93,38.3,"G"],["Wilson",0.99,0.99,1.24,28.7,"F"],["JJJ",0.99,0.86,1.32,23.5,"C"],["Ayton",0.99,0.98,1.32,26.6,"C"],["Durant",0.98,0.98,1.06,33.2,"F"],["Ware",0.98,0.83,1.31,22.9,"C"],["Sabonis",0.97,0.92,1.30,25.5,"C"],["Towns",0.95,0.84,1.27,23.7,"C"],["Flagg",0.94,0.94,1.10,30.9,"F"],["Poeltl",0.94,0.90,1.26,25.6,"C"],["Simmons",0.93,0.91,1.25,26.4,"F"],["Young",0.93,0.93,0.90,37.1,"G"],["LaRavia",0.90,0.68,1.20,20.4,"F"],["Eason",0.89,0.89,1.01,31.8,"F"],["Swain",0.88,0.81,1.18,24.6,"F"],["Cenac Jr",0.87,0.64,1.16,19.9,"C"],["Irving",0.86,0.84,1.15,26.4,"G"],["Wolf",0.84,0.75,1.11,24.2,"C"],["M Boyles",0.83,0.82,1.10,26.7,"F"],["Philon",0.83,0.83,0.99,30.0,"G"],["Burries",0.82,0.70,1.09,23.2,"G"],["Lillard",0.82,0.82,0.90,33.0,"G"],["Bennett",0.82,0.82,1.07,27.5,"G"],["Acuff Jr",0.81,0.81,0.99,29.5,"G"],["Markkanen",0.81,0.68,1.08,22.5,"F"],["Fultz",0.80,0.80,0.92,31.4,"G"],["Knueppel",0.79,0.63,1.06,21.4,"F"],["Rondo",0.79,0.62,1.06,21.1,"G"],["J. Smith",0.79,0.79,1.04,27.6,"F"],["Dybantsa",0.79,0.79,0.83,33.9,"F"],["J Parker",0.79,0.79,0.87,32.7,"F"],["Randle",0.78,0.73,1.04,25.4,"F"],["J. Johnson",0.77,0.77,0.97,28.6,"F"],["De Larrea",0.76,0.64,1.01,22.6,"G"],["josh J",0.76,0.76,1.01,27.2,"F"],["Angelo R",0.75,0.75,0.89,30.2,"G"],["Shai",0.74,0.60,0.98,21.9,"G"],["Wagler",0.74,0.69,0.98,25.2,"G"],["Moody",0.74,0.61,0.98,22.3,"G"],["Nesmith",0.73,0.71,0.98,26.0,"F"],["Peat",0.73,0.66,0.97,24.5,"F"],["Flemings",0.73,0.70,0.97,26.0,"G"],["R Dillingh",0.73,0.73,0.91,30.3,"G"],["George",0.72,0.47,0.97,17.6,"F"],["Peterson",0.72,0.72,0.77,33.5,"G"],["VJ Edge",0.72,0.64,0.95,24.1,"G"],["Barrett",0.72,0.72,0.80,32.2,"F"],["D.Smith Jr",0.72,0.72,0.96,27.2,"G"],["Murphy 3",0.72,0.49,0.96,18.5,"F"],["Harper",0.71,0.71,0.88,29.0,"G"],["Maleek",0.71,0.62,0.95,23.6,"G"],["Castle",0.70,0.57,0.94,22.0,"G"],["Okorie",0.70,0.70,0.80,31.0,"G"],["Barnes",0.70,0.62,0.94,23.7,"F"],["J. Williams",0.70,0.65,0.93,25.0,"F"],["Diabate",0.69,0.51,0.92,19.7,"F"],["Banchero",0.69,0.69,0.90,27.5,"F"],["Brown Jr",0.69,0.69,0.79,31.4,"G"],["Kawhi",0.69,0.69,0.90,27.6,"F"],["Wall",0.69,0.64,0.97,25.7,"G"],["Mathurin",0.69,0.64,0.92,25.1,"G"],["Jakucionis",0.68,0.61,0.91,24.2,"G"],["Rose",0.68,0.65,0.90,26.0,"G"],["D.mitchell",0.67,0.61,0.89,24.6,"G"],["Harden",0.67,0.67,0.74,32.5,"G"],["Wagner",0.67,0.49,0.89,19.7,"F"],["Tatum",0.66,0.64,0.88,26.2,"F"],["Fox",0.66,0.66,0.87,27.5,"G"],["cwhite",0.64,0.63,0.90,26.8,"G"],["Ingram",0.63,0.60,0.84,25.5,"F"],["Cade",0.62,0.62,0.77,29.1,"G"],["Bob Carrington",0.62,0.53,0.83,23.1,"G"],["Demin",0.62,0.56,0.82,24.5,"G"],["Monk",0.62,0.62,0.82,27.2,"G"],["Bailey",0.61,0.61,0.80,27.5,"F"],["Fears",0.61,0.61,0.69,31.5,"G"],["Ament",0.61,0.61,0.76,29.0,"F"],["Murray",0.59,0.59,0.78,27.3,"G"],["Wiggins",0.57,0.56,0.76,26.3,"F"],["Dejounte",0.57,0.54,0.76,25.8,"G"],["Tre John",0.56,0.56,0.69,29.1,"G"],["Booker",0.56,0.47,0.74,22.8,"G"],["Anderson",0.52,0.46,0.70,23.8,"G"],["Westbrook",0.49,0.49,0.59,30.0,"G"],["Brown",0.43,0.43,0.50,31.4,"F"],["Thompson",0.41,0.41,0.45,32.8,"F"]
+].map(r=>({n:r[0],pot:r[1],pm:r[2],p36:r[3],usg:r[4],r:r[5]}));
+let CHROLE="T",CHSORT="pot",CHDIR=-1,CHQ="";
+const chE=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chF=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
+const chPotCol=v=>"hsl("+Math.round(Math.max(0,Math.min(1,(v-0.45)/1.05))*140)+" 70% 55%)";
+const CH_ROLES=[["T","Tutti"],["G","Guardie"],["F","Ali"],["C","Centri"]];
+function vColHist(){if(!COL.d){cur="campo";return vCampo()}
+ const q=CHQ.trim().toLowerCase();
+ let L=CHROLE==="T"?COL_HIST.slice():COL_HIST.filter(x=>x.r===CHROLE);
+ if(q)L=L.filter(x=>x.n.toLowerCase().includes(q));
+ L.sort((a,b)=>{const s=CHSORT==="n"?(a.n>b.n?1:-1):(a[CHSORT]-b[CHSORT]);return CHDIR*s});
+ const chips=CH_ROLES.map(([k,l])=>{const n=k==="T"?COL_HIST.length:COL_HIST.filter(x=>x.r===k).length;return'<button class="chchip" data-chrole="'+k+'" aria-pressed="'+(CHROLE===k)+'">'+l+'<span>'+n+'</span></button>'}).join("");
+ const th=(k,l,cl)=>'<th'+(cl?' class="'+cl+'"':'')+' data-chsort="'+k+'">'+l+(CHSORT===k?' <i>'+(CHDIR<0?"▾":"▴")+'</i>':'')+'</th>';
+ const rows=L.map((x,i)=>'<tr><td class="chrk">'+(i+1)+'</td><td class="chpl"><span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+'</td><td><span class="chpot" style="background:'+chPotCol(x.pot)+'">'+chF(x.pot,2)+'</span></td><td>'+chF(x.pm,2)+'</td><td class="chmut">'+chF(x.p36,2)+'</td><td class="'+(x.usg<27?"chlo":"chmut")+'">'+chF(x.usg,1)+'%</td></tr>').join("");
+ return '<div class="chwrap"><button class="gback" id="chback">‹ Hall of Fame Ducks</button>'+
+  '<div class="chhd"><div><div class="chttl">College History</div><div class="chsub">'+L.length+' giocatori'+(q?" trovati":"")+'</div></div><div class="chchips">'+chips+'</div></div>'+
+  '<input id="chq" class="chq" type="search" placeholder="Cerca giocatore" value="'+CHQ.replace(/"/g,"&quot;")+'" aria-label="Cerca giocatore">'+
+  '<div class="chtw"><table class="chtb"><thead><tr><th class="chl">#</th>'+th("n","Giocatore","chl")+th("pot","POT")+th("pm","EFF")+th("p36","P36/USG")+th("usg","USG%")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<p class="chft">EFF = PDK ÷ minuti · P36/USG = (EFF×36) ÷ USG% · POT = EFF×27/USG% quando l’usage è sotto il 27% (efficienza proiettata a usage pieno), altrimenti = EFF. In verde l’usage sotto il 27%. Ruoli provvisori, da rivedere. In arrivo: prospetti Mock 2027 (banda rossa) e profili.</p></div>';
+}
+VIEWS.colnew=vColHist;
+document.addEventListener("click",function(e){if(cur!=="colnew")return;
+ if(e.target.closest("#chback")){cur="sala";render();scrollTo(0,0);return}
+ var r=e.target.closest("[data-chrole]");if(r){CHROLE=r.dataset.chrole;render();return}
+ var s=e.target.closest("[data-chsort]");if(s){var k=s.dataset.chsort;if(CHSORT===k)CHDIR=-CHDIR;else{CHSORT=k;CHDIR=k==="n"?1:-1}render();return}
+});
+document.addEventListener("input",function(e){if(cur==="colnew"&&e.target.id==="chq"){CHQ=e.target.value;var p=e.target.selectionStart;render();var i=document.getElementById("chq");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
+</script>
+<style>
+.chwrap{padding:2px 0 40px}
+.chhd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 2px 12px}
+.chttl{font:italic 900 27px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.02em;line-height:1;color:var(--fg)}
+.chsub{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:3px}
+.chchips{display:flex;gap:7px;flex-wrap:wrap}
+.chchip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-family:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}
+.chchip span{color:var(--muted);font-weight:700;margin-left:6px;font-size:12px}
+.chchip[aria-pressed="true"]{background:linear-gradient(180deg,#8b5cf6,#6d28d9);border-color:#a78bfa;color:#fff}
+.chchip[aria-pressed="true"] span{color:#e9e2ff}
+.chq{width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 16px "Barlow Condensed",system-ui,sans-serif}
+.chtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.chtb{width:100%;border-collapse:separate;border-spacing:0 5px;min-width:430px}
+.chtb thead th{position:sticky;top:0;z-index:2;background:var(--hd1,#1d1238);color:var(--red2,#c4b5fd);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;padding:9px 10px;text-align:right;cursor:pointer;white-space:nowrap}
+.chtb thead th.chl{text-align:left}
+.chtb thead th i{font-style:normal;opacity:.7;font-size:10px}
+.chtb tbody td{background:var(--panel);padding:10px 10px;text-align:right;font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;color:var(--fg)}
+.chtb tbody tr td:first-child{border-radius:11px 0 0 11px}
+.chtb tbody tr td:last-child{border-radius:0 11px 11px 0}
+.chrk{color:var(--muted)!important;font-size:13px;text-align:center!important;width:30px}
+.chpl{text-align:left!important;font-weight:800;font-size:18px}
+.chrl{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:6px;font-size:10px;font-weight:900;margin-right:8px;vertical-align:1px}
+.chrl.G{background:rgba(52,211,153,.18);color:#6ee7b7}.chrl.F{background:rgba(96,165,250,.18);color:#93c5fd}.chrl.C{background:rgba(251,191,36,.18);color:#fcd34d}
+.chpot{display:inline-block;min-width:54px;padding:4px 10px;border-radius:9px;font-weight:900;font-size:18px;color:#0c0618}
+.chmut{color:var(--muted)!important;font-weight:700}
+.chlo{color:#34d399!important}
+.chft{color:var(--muted);font-size:12px;margin:12px 2px;line-height:1.5}
+</style>
 </body>
 </html>
