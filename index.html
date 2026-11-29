@@ -16665,7 +16665,8 @@ function chMock(){const R=chRook();if(!R.length)return[];const adv=(typeof COLDR
  return R.map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg!=null&&a.usg>0?a.usg:0;
    const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
    return{n:x.n,pot:pot,pm:eff,p36:p36,usg:usg,r:chRl(x.pos),mock:1,slug:x.slug}}).filter(Boolean)}
-function chAll(){const M=chMock(),used={};M.forEach(m=>{used[chKey(m.n)]=1});return COL_HIST.filter(h=>!used[chKey(h.n)]).concat(M)}
+/* la storica è l'ultimo anno di college di TUTTI (anche di chi ora è in NBA): si tiene per intero; i prospetti del Draft 2027 (ancora al college) si aggiungono in rosso. Niente accorpamenti per cognome: stesso cognome non vuol dire stessa persona. */
+function chAll(){return COL_HIST.concat(chMock())}
 function vColHist(){if(!COL.d){cur="campo";return vCampo()}
  if(typeof COLDRAFT==="undefined")chLoad();
  const q=CHQ.trim().toLowerCase(),ALL=chAll();
