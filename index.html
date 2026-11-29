@@ -16638,6 +16638,17 @@ const chF=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString("i
 const chPotCol=v=>"hsl("+Math.round(Math.max(0,Math.min(1,(v-0.45)/1.05))*140)+" 70% 55%)";
 /* scala rosso→verde come nei box score (lo=pessimo, hi=ottimo; per le palle perse passo hi<lo così tanti sono rossi) */
 const chHeat=(v,lo,hi)=>"hsl("+Math.round(Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*125)+" 72% 60%)";
+/* colori come su Tankathon: ogni statistica avanzata verde/rossa in base a dove sta il prospetto rispetto a tutti gli altri (neutra se è a metà). drtg = più basso è meglio. */
+const CH_LB={drtg:1};
+function chAdvDist(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.adv)return null;
+ if(chAdvDist._s===COLDRAFT.adv)return chAdvDist._d;
+ const keys=["ts","efg","nba3","astusg","astto","per","ows","dws","ws","ortg","drtg","obpm","dbpm","bpm"],d={};
+ keys.forEach(k=>d[k]=[]);Object.keys(COLDRAFT.adv).forEach(s=>{const a=COLDRAFT.adv[s];keys.forEach(k=>{const v=a&&a[k];if(typeof v==="number"&&isFinite(v))d[k].push(v)})});
+ keys.forEach(k=>d[k].sort((x,y)=>x-y));chAdvDist._s=COLDRAFT.adv;chAdvDist._d=d;return d}
+function chAdvCol(k,v){const d=chAdvDist();if(!d||!d[k]||!d[k].length||v==null)return"";
+ let c=0;for(const x of d[k])if(x<=v)c++;let p=c/d[k].length;if(CH_LB[k])p=1-p;
+ if(p>0.42&&p<0.58)return"";/* zona neutra: nessun colore */
+ return"color:hsl("+Math.round(p*125)+" 72% 62%);font-weight:800"}
 const CH_ROLES=[["T","Tutti"],["G","Guardie"],["F","Ali"],["C","Centri"]];
 let CHSEL=null;
 const chKey=s=>String(s).toLowerCase().replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/,"").trim().split(" ").slice(-1)[0];
@@ -16697,9 +16708,9 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
  const pc=v=>v==null?"—":chF(v*100,1)+"%",n1=v=>v==null?"—":chF(v,1),n2=v=>v==null?"—":chF(v,2),rt=v=>v==null?"—":chF(v,3),ig=v=>v==null?"—":String(Math.round(v));
  const pg=[["G",ig(s[0])],["MP",n1(s[1])],["FG%",a.fgp!=null?pc(a.fgp):(s[3]?pc(s[2]/s[3]):"—")],["3P%",a.tpp!=null?pc(a.tpp):(s[5]?pc(s[4]/s[5]):"—")],["FT%",a.ftp!=null?pc(a.ftp):(s[7]?pc(s[6]/s[7]):"—")],["REB",n1(s[8])],["AST",n1(s[9])],["BLK",n1(s[10])],["STL",n1(s[11])],["TO",n1(s[12])],["PTS",n1(s[14])]];
  const p36=[["G",ig(s[0])],["MP",n1(s[1])],["FG%",a.fgp!=null?pc(a.fgp):(s[3]?pc(s[2]/s[3]):"—")],["3P%",a.tpp!=null?pc(a.tpp):(s[5]?pc(s[4]/s[5]):"—")],["FT%",a.ftp!=null?pc(a.ftp):(s[7]?pc(s[6]/s[7]):"—")],["REB",f?n1(s[8]*f):"—"],["AST",f?n1(s[9]*f):"—"],["BLK",f?n1(s[10]*f):"—"],["STL",f?n1(s[11]*f):"—"],["TO",f?n1(s[12]*f):"—"],["PTS",f?n1(s[14]*f):"—"]];
- const a1=[["TS%",pc(a.ts)],["EFG%",pc(a.efg)],["3PAR",rt(a.tpar)],["FTAR",rt(a.ftar)],["NBA 3P%",pc(a.nba3)],["USG%",n1(a.usg)],["AST/USG",n2(a.astusg)],["AST/TO",n2(a.astto)]];
- const a2=[["PER",n1(a.per)],["OWS/40",n2(a.ows)],["DWS/40",n2(a.dws)],["WS/40",n2(a.ws)],["ORTG",n1(a.ortg)],["DRTG",n1(a.drtg)],["OBPM",n1(a.obpm)],["DBPM",n1(a.dbpm)],["BPM",n1(a.bpm)]];
- const grid=(t,rows)=>'<div class="cpsec"><div class="cpst">'+t+'</div><div class="cpg">'+rows.map(([l,v])=>'<div class="cpc"><span>'+l+'</span><b>'+v+'</b></div>').join("")+'</div></div>';
+ const a1=[["TS%",pc(a.ts),chAdvCol("ts",a.ts)],["EFG%",pc(a.efg),chAdvCol("efg",a.efg)],["3PAR",rt(a.tpar)],["FTAR",rt(a.ftar)],["NBA 3P%",pc(a.nba3),chAdvCol("nba3",a.nba3)],["USG%",n1(a.usg)],["AST/USG",n2(a.astusg),chAdvCol("astusg",a.astusg)],["AST/TO",n2(a.astto),chAdvCol("astto",a.astto)]];
+ const a2=[["PER",n1(a.per),chAdvCol("per",a.per)],["OWS/40",n2(a.ows),chAdvCol("ows",a.ows)],["DWS/40",n2(a.dws),chAdvCol("dws",a.dws)],["WS/40",n2(a.ws),chAdvCol("ws",a.ws)],["ORTG",n1(a.ortg),chAdvCol("ortg",a.ortg)],["DRTG",n1(a.drtg),chAdvCol("drtg",a.drtg)],["OBPM",n1(a.obpm),chAdvCol("obpm",a.obpm)],["DBPM",n1(a.dbpm),chAdvCol("dbpm",a.dbpm)],["BPM",n1(a.bpm),chAdvCol("bpm",a.bpm)]];
+ const grid=(t,rows)=>'<div class="cpsec"><div class="cpst">'+t+'</div><div class="cpg">'+rows.map(([l,v,st])=>'<div class="cpc"><span>'+l+'</span><b'+(st?' style="'+st+'"':'')+'>'+v+'</b></div>').join("")+'</div></div>';
  const cc=[x.sc,x.yr].filter(Boolean).map(chE).join(" · ");
  const rcol={G:"#34d399",F:"#60a5fa",C:"#fbbf24"}[chRl(x.pos)]||"#c4b5fd";
  const vit='<div class="cpvit">'+
@@ -16716,7 +16727,7 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
   follow+
   '<div class="cpkp"><div class="cpk"><span>POT</span><b style="background:'+chPotCol(pot)+';color:#0c0618">'+chF(pot,2)+'</b></div><div class="cpk"><span>EFF</span><b>'+chF(eff,2)+'</b></div><div class="cpk"><span>P36/USG</span><b>'+chF(usg?eff*36/usg:eff*36,2)+'</b></div><div class="cpk"><span>USG</span><b>'+(usg?chF(usg,1)+"%":"—")+'</b></div></div></div>'+
   hero+grid("Per Game Averages",pg)+grid("Per 36 Minutes",p36)+grid("Advanced Stats I",a1)+grid("Advanced Stats II",a2)+
-  '<p class="chft">Dati college da Tankathon (big board Draft 2027) ed ESPN. POT, EFF e USG con le nostre formule; le statistiche sono nell’ordine e con le etichette di Tankathon.</p></div>';
+  '<p class="chft">Dati college da Tankathon (big board Draft 2027) ed ESPN. POT, EFF e USG con le nostre formule; le statistiche sono nell’ordine e con le etichette di Tankathon. Le avanzate sono colorate come su Tankathon: verde se il prospetto è tra i migliori, rosso tra i peggiori, neutra a metà (confronto tra tutti i prospetti del big board).</p></div>';
 }
 VIEWS.colnewp=vColProf;
 document.addEventListener("click",function(e){
