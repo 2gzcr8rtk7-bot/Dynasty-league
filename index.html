@@ -16826,7 +16826,7 @@ function chValModel(P){
   const d=val-hype;
   x.val=Math.round(val);x.hype=Math.round(hype);x.elite=elite;x.pPdk=pPdk;
   /* 💎 diamante = ha il profilo che piace a noi (usage basso + conversione alta); ⭐ stella = tra le prime ~12 scelte (già conosciuto). Si possono avere entrambi. Tutto ricalcolato ogni mattina: se perde il profilo, il diamante sparisce. */
-  x.diamond=x.usg>0&&x.usg<27&&x.p36>=.95;x.star=!!(x.pick&&x.pick<=12);x.hidden=x.diamond&&!x.star;/* 💎 profilo: conversione alta + usage sotto il 27% (soglia dove il POT premia). gemma "nascosta" = profilo giusto ma non ancora conosciuto */
+  x.diamond=x.usg>0&&x.p36>=.95&&(x.usg<27||x.p36>=1.3);x.star=!!(x.pick&&x.pick<=12);x.hidden=x.diamond&&!x.star;/* 💎 profilo: conversione alta + usage sotto il 27%, OPPURE conversione altissima (≥1,3, che ad usage alto è eccezionale) a prescindere dall'usage. gemma "nascosta" = profilo giusto ma non ancora conosciuto */
  });
  /* passo 2: crediti con curva per posizione (solo i primi ~12 valgono crediti veri), prezzo del top in base alla forza dell'annata, premio di scarsità per ruolo */
  const RLS=["G","F","C"],validi={};RLS.forEach(r=>validi[r]=P.filter(x=>x.r===r&&x.val>=VALID).length);
@@ -16881,7 +16881,7 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
   '<div class="chsub" style="margin:0 2px 14px">Prospetti 2027 · valore, gemme e prezzo</div>'+
   '<div class="crsec">Quanti prospetti per ruolo</div><div class="crroles">'+roleCards+'</div><p class="crnote">'+advRole+'</p>'+
   (eli.length?'<div class="crsec">Fenomeni · prime 4 scelte</div><p class="crnote">Élite vere: si pagano care a prescindere dai numeri (hanno doti tecniche e fisiche che le statistiche non mostrano). Qui fidati della scelta al draft.</p><div class="crlist">'+eli.map(card).join("")+'</div>':"")+
-  '<div class="crsec">💎 Gemme nascoste</div><p class="crnote"><b>💎 = ha il profilo che piace a noi</b>: usage sotto il 27% e conversione alta (P36/usage ≥0,95). Producono tanto con pochi palloni, quindi con più spazio in NBA possono esplodere. Qui sotto quelle <b>non ancora conosciute</b> (fuori dalle prime 12 scelte): il mercato non le vede, per noi sono gli affari. Quelle che hanno anche la <b>⭐</b> sono già conosciute (prime ~12) e le trovi in classifica con tutti e due i simboli.</p>'+
+  '<div class="crsec">💎 Gemme nascoste</div><p class="crnote"><b>💎 = ha il profilo che piace a noi</b>: usage sotto il 27% e conversione alta (P36/usage ≥0,95), oppure conversione altissima (≥1,3, eccezionale per chi ha usage alto) a prescindere dall’usage. Producono tanto con pochi palloni, quindi con più spazio in NBA possono esplodere. Qui sotto quelle <b>non ancora conosciute</b> (fuori dalle prime 12 scelte): il mercato non le vede, per noi sono gli affari. Quelle che hanno anche la <b>⭐</b> sono già conosciute (prime ~12) e le trovi in classifica con tutti e due i simboli.</p>'+
   (gems.length?'<div class="crlist">'+gems.slice(0,8).map(card).join("")+'</div>'+(gems.length>8?'<p class="crnote">…e altre '+(gems.length-8)+' più in basso in classifica.</p>':""):'<p class="crnote">Nessuna con questo profilo fuori dalle prime 12 al momento.</p>')+
   '<div class="crsec">Classifica valore</div><div class="chchips casel">'+chips+'</div>'+
   '<div class="chtw"><table class="chtb catb crtb"><thead><tr><th class="chl">#</th><th class="chl">Giocatore</th><th>Valore</th><th>POT</th><th>Pick</th><th>Vale cr</th></tr></thead><tbody>'+L.map(trow).join("")+'</tbody></table></div>'+
