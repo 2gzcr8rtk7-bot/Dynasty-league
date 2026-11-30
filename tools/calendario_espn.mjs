@@ -1,13 +1,13 @@
 // Calendario NBA da ESPN per Dynasty TV (tv-data.js): partite IN PROGRAMMA dei prossimi giorni.
 // Lo lancia GitHub (workflow .github/workflows/calendario.yml) ogni giorno: nessun costo Claude.
-//   node tools/calendario_espn.mjs            da oggi (data USA) per 45 giorni
+//   node tools/calendario_espn.mjs            da oggi (data USA) per 160 giorni (tutta la stagione: cosi l'app mostra partite e avversari anche per i turni lontani, playoff compresi)
 //   node tools/calendario_espn.mjs --giorni=10 --prova
 // REGOLE: tocca SOLO i giorni in cui nessuna partita è iniziata (tutte "S" e senza tabellino).
 // I giorni con partite live/finite (risultati e tabellini ufficiali Dunkest) non vengono mai modificati.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const ARG = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
-const GIORNI = +(ARG.giorni || 45);
+const GIORNI = +(ARG.giorni || 160);
 const ESPN_AB = { GS: "GSW", NY: "NYK", NO: "NOP", SA: "SAS", UTAH: "UTA", WSH: "WAS" }, esAb = a => ESPN_AB[a] || a;
 
 const src = readFileSync("tv-data.js", "utf8");
