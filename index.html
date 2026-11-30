@@ -16861,8 +16861,8 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
  const cnt={},tot={};RMAP.forEach(([k])=>{cnt[k]=P.filter(x=>x.r===k&&x.val>=VALID).length;tot[k]=P.filter(x=>x.r===k).length});
  const avg=(cnt.G+cnt.F+cnt.C)/3||1;
  const rverd=c=>c<avg*.75?["povera","cr-lo"]:c>avg*1.25?["ricca","cr-hi"]:["media","cr-md"];
- const roleCards=RMAP.map(([k,l])=>{const vd=rverd(cnt[k]);
-   return '<div class="crrc"><div class="crrh"><b>'+l+'</b><i class="'+vd[1]+'">'+vd[0]+'</i></div><div class="crrn">'+cnt[k]+'<small>/'+tot[k]+' validi</small></div></div>'}).join("");
+ const roleCards=RMAP.map(([k,l])=>{const vd=rverd(cnt[k]),on=CR_ROLE===k;
+   return '<button class="crrc'+(on?" on":"")+'" data-crrole="'+k+'" aria-pressed="'+on+'"><div class="crrh"><b>'+l+'</b><i class="'+vd[1]+'">'+vd[0]+'</i></div><div class="crrn">'+cnt[k]+'<small>/'+tot[k]+' validi</small></div></button>'}).join("");
  const scarce=RMAP.filter(([k])=>rverd(cnt[k])[0]==="povera").map(([,l])=>l);
  const advRole=(scarce.length?'Annata povera di <b>'+scarce.join(" e ")+'</b>: in quei ruoli si pagheranno di più, conviene tenere i tuoi e muoverti con gli scambi durante l’anno.':'Discreta copertura in tutti i ruoli.')+' Al draft ne partono davvero circa 10-12 (5 slot rookie fissi più qualche sostituzione), più o meno 3 per ruolo: oltre quelli, i prezzi crollano.';
  const card=x=>'<div class="crcard'+(x.diamond?" gem":"")+(x.star?" eli":"")+'" data-chmock="'+chE(x.slug)+'"><div class="crct"><span class="chrl '+x.r+'">'+x.r+'</span><b>'+chE(x.n)+'</b>'+(x.diamond?' 💎':'')+(x.star?' ⭐':'')+(x.pick?'<i class="crpk">scelta #'+x.pick+'</i>':'<i class="crpk gr">fuori dai 60</i>')+'</div>'+
@@ -16870,8 +16870,9 @@ function vColReport(){if(!COL.d){cur="campo";return vCampo()}
    '<div class="crbars"><div class="crb"><span>Valore</span><i><u style="width:'+x.val+'%;background:'+chValCol(x.val)+'"></u></i><em>'+x.val+'</em></div><div class="crb"><span>Mercato</span><i><u style="width:'+x.hype+'%;background:#64748b"></u></i><em>'+x.hype+'</em></div></div>'+
    '<div class="crcr">💰 Andrà a <b>~'+x.mkt+' cr</b> · per noi vale <b class="crbid">'+x.maxbid+' cr</b></div>'+
    '<div class="crcf"><span class="crv '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.verdict+'</span> '+(x.diamond?'<span class="crgem">💎 profilo gemma</span> ':'')+(x.star?'<span class="crgem eli">⭐ conosciuto</span> ':'')+'<span class="crpr">priorità '+x.prio+'</span></div></div>';
- const eli=P.filter(x=>x.elite).sort((a,b)=>a.pick-b.pick);
- const gems=P.filter(x=>x.hidden).sort((a,b)=>b.val-a.val);
+ const rf=x=>CR_ROLE==="T"||x.r===CR_ROLE;
+ const eli=P.filter(x=>x.elite&&rf(x)).sort((a,b)=>a.pick-b.pick);
+ const gems=P.filter(x=>x.hidden&&rf(x)).sort((a,b)=>b.val-a.val);
  let L=CR_ROLE==="T"?P.slice():P.filter(x=>x.r===CR_ROLE);L.sort((a,b)=>b.val-a.val);
  const chips=[["T","Tutti"]].concat(RMAP).map(([k,l])=>'<button class="chchip" data-crrole="'+k+'" aria-pressed="'+(CR_ROLE===k)+'">'+l+'</button>').join("");
  const trow=(x,i)=>'<tr class="chmk carow" data-chmock="'+chE(x.slug)+'"><td class="chrk">'+(i+1)+'</td><td class="chpl"><span class="chrl '+x.r+'">'+x.r+'</span>'+chE(x.n)+(x.diamond?' 💎':'')+(x.star?' ⭐':'')+'</td><td><span class="chpot" style="background:'+chValCol(x.val)+';color:#0c0618">'+x.val+'</span></td><td class="chmut">'+chF(x.pot,2)+'</td><td class="chmut">'+(x.pick?"#"+x.pick:"—")+'</td><td><b class="crbidtb '+(x.verdict==="Affare"?"af":x.verdict==="Caro"?"ca":x.verdict==="Fenomeno"?"fe":"gi")+'">'+x.maxbid+'</b></td></tr>';
@@ -16899,7 +16900,7 @@ document.addEventListener("click",function(e){
   return}
  if(cur==="colrep"){if(e.target.closest("#crback")){cur="colnew";render();scrollTo(0,0);return}
   var rm=e.target.closest("[data-chmock]");if(rm){CHSEL=rm.dataset.chmock;CHBACK="colrep";cur="colnewp";render();scrollTo(0,0);return}
-  var rr=e.target.closest("[data-crrole]");if(rr){CR_ROLE=rr.dataset.crrole;render();return}
+  var rr=e.target.closest("[data-crrole]");if(rr){var rv=rr.dataset.crrole;CR_ROLE=(rv!=="T"&&CR_ROLE===rv)?"T":rv;render();scrollTo(0,0);return}
   return}
  if(cur!=="colnewh")return;
  if(e.target.closest("#chback")){cur="colnew";render();scrollTo(0,0);return}
@@ -16955,7 +16956,9 @@ document.addEventListener("input",function(e){if(cur==="colnewh"&&e.target.id===
 .crsec{font:800 13px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--red2,#c4b5fd);margin:20px 2px 8px}
 .crnote{color:var(--muted);font-size:12.5px;line-height:1.5;margin:0 2px 12px}
 .crroles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.crrc{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center}
+.crrc{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center;appearance:none;width:100%;cursor:pointer;color:inherit;font:inherit}
+.crrc.on{border-color:#a78bfa;box-shadow:inset 0 0 0 1px #a78bfa}
+.crrc:active{filter:brightness(1.1)}
 .crrh{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .crrh b{font:800 15px system-ui}
 .crrh i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px}
