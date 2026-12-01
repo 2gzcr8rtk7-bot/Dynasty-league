@@ -11320,9 +11320,11 @@ const evc=k=>/^(dk|base):/.test(k)?"r":k.startsWith("espn:")?"g":k.startsWith("l
 window.dataCheck=function(){const it=[],add=(ok,t,w)=>it.push({ok,t,w:!!w});
   try{
   const miss=[],extra=[],noUlt=[],diff=[],dup=[],mism=[];let nPl=0,nG=0;
+  /* (1/12) giocatori con correzione manuale (FIX_NOTTE/FIX_VIS0): se i nostri dati scritti a mano differiscono da ESPN, NON è un errore tecnico, è voluto: li escludiamo dal controllo "partite diverse tra riepilogo e dettaglio" */
+  const fixNames=new Set([...Object.keys(typeof FIX_NOTTE!=="undefined"?FIX_NOTTE:{}),...Object.keys(typeof FIX_VIS0!=="undefined"?FIX_VIS0:{})].map(k=>k.split("|")[0]));
   for(const t in ROSTER)for(const r of ROSTER[t]){nPl++;const e=(EFF.gioc[t]||[]).find(x=>x[0]===r[0]);if(!e){miss.push(r[0]);continue}
     if(e[2]>0){nG++;const u=ULTIMA.gioc[r[0]];if(u===undefined)noUlt.push(r[0]);else if(e[5]!=null&&Math.abs(u-e[5])>.005)diff.push(r[0]);
-      if((PARTITE[r[0]]||[]).length!==e[2])mism.push(r[0]+" ("+(PARTITE[r[0]]||[]).length+" vs "+e[2]+")")}}
+      if((PARTITE[r[0]]||[]).length!==e[2]&&!fixNames.has(r[0]))mism.push(r[0]+" ("+(PARTITE[r[0]]||[]).length+" vs "+e[2]+")")}}
   for(const t in EFF.gioc)for(const e of EFF.gioc[t])if(!(ROSTER[t]||[]).some(r=>r[0]===e[0]))extra.push(e[0]);
   const lastOff=drNightOfAgg(EFF.agg);
   for(const n in PARTITE)for(const g of PARTITE[n])if(g[8]!=null&&g[8]!=="E"){const d=(()=>{const[dd,mm]=g[0].split("/");const y=lastOff.slice(0,4);let x=`${y}-${mm}-${dd}`;if(x<y+"-08-01"&&lastOff>=y+"-08-01"&&mm<"08")x=`${+y+1}-${mm}-${dd}`;return x})();if(d<=lastOff)dup.push(n+" "+g[0])}
