@@ -9145,7 +9145,7 @@ function drCalZero(n,k){const p=Object.values(ROSTER).flat().find(x=>x[0]===n);i
 function drNextTs(n,W){try{const p=Object.values(ROSTER).flat().find(x=>x[0]===n),nba=p&&p[3];if(!nba)return 1e15;let best=1e15;for(let i=0;i<(W.len||7);i++){const d=drAdd(W.start,i),g=(TV.days[d]||[]).find(x=>x[0]===nba||x[1]===nba);if(!g||g[5]==="F")continue;const m=/^(\d{1,2}):(\d{2})(\+1)?/.exec(String(g[6]||""));const ts=Date.parse(d+"T00:00:00Z")/60000+(m?(+m[1]*60+ +m[2]+(m[3]?1440:0)):1439);if(ts<best)best=ts}return best}catch(e){return 1e15}}
 /* (1680) PUNTI EXTRA DI SQUADRA (decisi dal commissario, non legati a un giocatore): DR_BONUS[turno interno k][squadra] = punti */
 const DR_BONUS={};/* (fix 28/11) rimossi i punti extra manuali del turno 10 (DUC +11, EAG -3): punteggi puliti = solo PDK reali dei giocatori */
-function drTeam(k,t,W){W=W||drWeek(k);const F0=drForm(k)[t]||{t:[],r:[]},F={t:F0.t.filter(n=>!spFuori(n,k)),r:F0.r.filter(n=>!spFuori(n,k))};
+function drTeam(k,t,W,Fover){W=W||drWeek(k);const F0=Fover||drForm(k)[t]||{t:[],r:[]},F={t:(F0.t||[]).filter(n=>!spFuori(n,k)),r:(F0.r||[]).filter(n=>!spFuori(n,k))};
   /* MERITOCRAZIA dentro i ruoli: per ogni ruolo entrano i migliori PDK della settimana (4 G, 4 A, 2 C).
      Ordinati per punteggio: il migliore è capitano ×1,5, dal 2° al 6° pieno, dal 7° al 10° metà; se tra i 5 in campo manca un ruolo,
      sale il migliore di quel ruolo e scende (6° uomo o panchina) il peggiore dei 5 (di un ruolo che ne ha almeno 2). Il resto va in tribuna.
@@ -9480,10 +9480,48 @@ const GAMES=[
   {k:"sim",a:1,t:"Partita simulata",d:"Scegli due franchigie e guarda la partita con quintetti ed efficienze reali.",i:"📺",c:"#3b82f6"},
   {k:"dream",t:"DREAMERS",d:"Il fanta privato della lega: scontri diretti settimanali a colpi di PDK, classifica e playoff a 8.",i:"✦",c:"#8b5cf6"},
   {k:"tempo",t:"MACCHINA DEL TEMPO",d:"La stagione di oggi giocata con le rose del 1° e del 2° anno: scontri diretti veri o somma punti, con i PDK reali.",i:"⏳",c:"#7c3aed"},
-  {k:"gdream",t:"G-DREAMERS",d:"Il fanta delle G League: tutti titolari, ogni notte i PDK si sommano. Vince chi ne accumula di più.",i:"✧",c:"#10b981"}];
+  {k:"gdream",t:"G-DREAMERS",d:"Il fanta delle G League: tutti titolari, ogni notte i PDK si sommano. Vince chi ne accumula di più.",i:"✧",c:"#10b981"},
+  {k:"asg",t:"ALL-STAR GAME",d:"La coppa a coppie: le 8 squadre si uniscono a 2 a 2 e si sfidano a eliminazione diretta secca. Vince una coppia, prima dell'All-Star NBA.",i:"🌟",c:"#3b82f6"}];
+/* ===== ALL-STAR GAME: coppa a coppie, eliminazione diretta secca, prima dell'All-Star NBA. Trofeo a stella nella Sala Trofei (ALLSTAR). ===== */
+const ASG={anno:2,seed:"2027-02-10",semi:["2027-02-10","2027-02-12"],fin:["2027-02-14","2027-02-17"],premio:30,kASG:34};
+const asgF=v=>v==null?"—":(Math.round(v*100)/100).toLocaleString("it-IT",{minimumFractionDigits:1,maximumFractionDigits:1});
+function asgTrophy(id){return`<svg viewBox="0 0 26 30" class="asgtr" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#1f3a7a"/><stop offset=".35" stop-color="#d8efff"/><stop offset=".6" stop-color="#5aa0ff"/><stop offset="1" stop-color="#1f3a7a"/></linearGradient></defs><path d="M13 1.2l3.3 6.7 7.3 1.1-5.3 5.1 1.2 7.3L13 17.9l-6.5 3.5 1.2-7.3L2.4 9l7.3-1.1z" fill="url(#${id})" stroke="#e8f4ff" stroke-width=".4"/><rect x="11.6" y="21" width="2.8" height="3" fill="url(#${id})"/><rect x="7.5" y="24" width="11" height="2.6" rx=".6" fill="url(#${id})"/><rect x="6" y="26.4" width="14" height="3.2" rx=".8" fill="#13224a" stroke="url(#${id})" stroke-width=".8"/></svg>`}
+function drWeekRange(s,e){const N=drNotti(),len=Math.round((Date.parse(e)-Date.parse(s))/864e5)+1,acc={};let nights=0,nOff=0;
+  for(let i=0;i<len;i++){const d=drAdd(s,i),n=N[d];if(!n)continue;nights++;if(!DR_PROV.has(d))nOff++;Object.entries(n).forEach(([p,ef])=>{const a=acc[p]||(acc[p]={s:0,g:0,b:null});const v=(typeof ef==="number"?ef:0);a.s+=v;a.g++;a.b=a.b==null?v:Math.max(a.b,v)})}
+  const l=drLast();return{acc,nights,nOff,len,closed:!!l&&l>=s&&drShut(e),started:!!l&&l>=s,start:s,end:e}}
+function asgSeed(){const S={};Object.keys(TEAMS).forEach(t=>S[t]={t,w:0,l:0,pf:0,pa:0,n:0,...(DR_BASE[t]?{w:DR_BASE[t].w,l:DR_BASE[t].l,pf:DR_BASE[t].pf,pa:DR_BASE[t].pa,n:DR_BASE[t].w+DR_BASE[t].l}:{})});
+  for(let k=1;k<=DR_REG;k++){if(drWeekEnd(k)>=ASG.seed)break;const W=drWeek(k);if(!W.closed)continue;(DR_SCHED[k-1]||[]).forEach(([a,b])=>{const A=drTeam(k,a,W).score,B=drTeam(k,b,W).score;S[a].pf+=A;S[a].pa+=B;S[b].pf+=B;S[b].pa+=A;S[a].n++;S[b].n++;if(A>=B){S[a].w++;S[b].l++}else{S[b].w++;S[a].l++}})}
+  Object.values(S).forEach(x=>x.avg=x.n?x.pf/x.n:null);return Object.values(S).sort((x,y)=>y.w-x.w||(y.avg??-1)-(x.avg??-1)).map(x=>x.t)}
+function asgForm(pair){const names=[];pair.forEach(t=>(ROSTER[t]||[]).forEach(p=>names.push(p[0])));return{t:names,r:[]}}
+function asgScore(pair,win){try{return drTeam(ASG.kASG,pair.join("+"),drWeekRange(win[0],win[1]),asgForm(pair))}catch(e){return{score:null}}}
+function asgBracket(){const seed=asgSeed();const P=[[seed[0],seed[7]],[seed[1],seed[6]],[seed[2],seed[5]],[seed[3],seed[4]]];
+  const semiW=drWeekRange(ASG.semi[0],ASG.semi[1]),sc=p=>asgScore(p,ASG.semi).score;
+  const sf=[{a:P[0],b:P[3]},{a:P[1],b:P[2]}].map(m=>{const as=sc(m.a),bs=sc(m.b),win=(semiW.closed&&(as!=null||bs!=null))?((as||0)>=(bs||0)?m.a:m.b):null;return{a:m.a,b:m.b,as,bs,win,closed:semiW.closed}});
+  let fin=null;const w1=sf[0].win,w2=sf[1].win;
+  if(w1&&w2){const fW=drWeekRange(ASG.fin[0],ASG.fin[1]),a=asgScore(w1,ASG.fin).score,b=asgScore(w2,ASG.fin).score,win=(fW.closed&&(a!=null||b!=null))?((a||0)>=(b||0)?w1:w2):null;fin={a:w1,b:w2,as:a,bs:b,win,closed:fW.closed}}
+  return{seed,P,sf,fin}}
+function asgTeams(pair){return pair.map(t=>`<span class="asgtt" style="--tc:${TEAMS[t].bg}">${wedge(t)}<b>${TEAMS[t].nick}</b></span>`).join('<i class="asgamp">+</i>')}
+function asgRow(pair,score,isWin){return`<div class="asgp${isWin?' win':''}"><div class="asgpt">${asgTeams(pair)}</div><div class="asgps">${asgF(score)}</div></div>`}
+function asgMatch(m,lbl){const eq=(x,y)=>x&&y&&x[0]===y[0]&&x[1]===y[1];return`<div class="asgm"><span class="asgml">${lbl}</span>${asgRow(m.a,m.as,eq(m.win,m.a))}<span class="asgvs">—</span>${asgRow(m.b,m.bs,eq(m.win,m.b))}</div>`}
+function vASG(){const B=asgBracket(),oggi=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date()),locked=oggi>=ASG.seed,champ=B.fin&&B.fin.win;
+  const dd=w=>`${+w[0].slice(8)}-${+w[1].slice(8)}/${+w[1].slice(5,7)}`;
+  const seedRow=B.seed.map((t,i)=>`<span class="asgsd"><b>${i+1}</b>${wedge(t)}<small>${TEAMS[t].nick}</small></span>`).join('');
+  return`<div class="asghead">${asgTrophy('asgh')}<div><h2 style="margin:0">All-Star Game</h2><em>Coppa a coppie · ${ASG.anno}ª edizione · eliminazione diretta secca</em></div></div>
+   <div class="asgpz"><b>🏆 In palio: ${ASG.premio} crediti</b> alla coppia vincente — ${ASG.premio/2}+${ASG.premio/2} ai due manager.</div>
+   <div class="asgseed"><h3>Accoppiamenti${locked?'':' · provvisori'}<small>classifica al ${+ASG.seed.slice(8)}/${+ASG.seed.slice(5,7)}</small></h3>
+     <div class="asgsdrow">${seedRow}</div>
+     <p class="note">1ª+8ª, 2ª+7ª, 3ª+6ª, 4ª+5ª. ${locked?'Seeding bloccato.':'Si bloccano con la classifica del '+(+ASG.seed.slice(8))+'/'+(+ASG.seed.slice(5,7))+'.'}</p></div>
+   <div class="asgbr">
+     <div class="asgcol"><h3>Semifinali<small>${dd(ASG.semi)} feb</small></h3>${asgMatch(B.sf[0],'SF1')}${asgMatch(B.sf[1],'SF2')}</div>
+     <div class="asgarr">→</div>
+     <div class="asgcol"><h3>Finale<small>${dd(ASG.fin)} feb</small></h3>${B.fin?asgMatch(B.fin,'🏆'):`<div class="asgm asgtbd">In attesa delle vincenti delle semifinali</div>`}</div>
+   </div>
+   ${champ?`<div class="asgch">${asgTrophy('asgc')}<div><small>Campioni All-Star · ${ASG.anno}ª edizione</small><b>${champ.map(t=>TEAMS[t].nick).join(' + ')}</b></div></div>`:''}
+   <p class="note">Rosa combinata delle 2 squadre (tribuna più lunga), stesse regole Dreamers: 10 titolari 4G/4F/2C, capitano ×1,5. Chi fa più punti nel turno passa; a parità vince il punteggio più alto ai decimali. L'ultimo turno finisce il 17/2, prima dell'All-Star NBA.</p>`}
+(function(){try{if(document.getElementById('asgcss'))return;const s=document.createElement('style');s.id='asgcss';s.textContent=".asghead{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.asghead .asgtr{width:40px;height:46px;flex:none}.asghead em{color:#9aa3c0}.asgpz{background:linear-gradient(90deg,rgba(59,130,246,.18),rgba(90,160,255,.06));border:1px solid rgba(90,160,255,.35);border-radius:12px;padding:10px 12px;margin:8px 0}.asgseed{margin:12px 0}.asgseed h3{display:flex;align-items:baseline;gap:8px;margin:6px 0}.asgseed h3 small,.asgcol h3 small{color:#9aa3c0;font-weight:500;font-size:12px}.asgsdrow{display:flex;flex-wrap:wrap;gap:6px}.asgsd{display:flex;align-items:center;gap:4px;background:rgba(127,127,160,.12);border:1px solid rgba(127,127,160,.22);border-radius:9px;padding:3px 7px}.asgsd b{font-size:12px;opacity:.6;min-width:13px;text-align:right}.asgsd svg{width:18px;height:18px}.asgsd small{font-weight:600}.asgbr{display:flex;align-items:center;gap:10px;overflow-x:auto;padding:6px 0}.asgcol{flex:1 0 240px;min-width:240px}.asgcol h3{display:flex;align-items:baseline;gap:8px}.asgarr{color:#9aa3c0;font-size:22px;flex:none}.asgm{background:rgba(127,127,160,.1);border:1px solid rgba(127,127,160,.22);border-radius:14px;padding:10px;margin:12px 0;position:relative}.asgml{position:absolute;top:-9px;left:12px;background:#3b82f6;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 8px}.asgp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:10px}.asgp.win{background:rgba(90,160,255,.16);outline:1px solid rgba(90,160,255,.4)}.asgpt{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.asgtt{display:flex;align-items:center;gap:4px}.asgtt svg{width:20px;height:20px}.asgtt b{font-size:13px}.asgamp{opacity:.45;font-style:normal;margin:0 2px}.asgps{font-weight:800;font-size:17px;min-width:46px;text-align:right}.asgp.win .asgps{color:#5aa0ff}.asgvs{display:block;text-align:center;color:#9aa3c0;font-size:11px;margin:2px 0}.asgtbd{color:#9aa3c0;text-align:center;font-size:13px;padding:18px 8px}.asgch{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,rgba(90,160,255,.2),transparent);border:1px solid rgba(90,160,255,.4);border-radius:14px;padding:12px;margin:10px 0}.asgch .asgtr{width:34px;height:40px}.asgch small{color:#9aa3c0;display:block}.asgch b{font-size:17px}";document.head.appendChild(s)}catch(e){}})();
 function vGiochiHub(){
   const card=g=>`<button class="gmc" data-game="${g.k}" style="--gc:${g.c}"><span class="gmi">${g.i}</span><span class="gmt"><b>${g.t}</b><small>${g.d}</small></span><span class="rgo">›</span></button>`;
-  const ord=["dream","gdream","tempo"];
+  const ord=["dream","gdream","tempo","asg"];
   if(GAME==="arcade")GAME="menu";/* (244) sezione Giochi/Arcade rimossa */
   if(GAME==="menu"){
     return `${H("Entertainment")}
@@ -9499,7 +9537,7 @@ function vGiochiHub(){
     <p class="note">Record salvati su questo telefono. Usa "Condividi risultato" per sfidare gli altri GM nel gruppo.</p>`;
   }
   const arc=(GAMES.find(g=>g.k===GAME)||{}).a;
-  return (GAME==="dream"||GAME==="gdream"||GAME==="tempo"&&window.TT&&TT.view||GAME==="notte"&&NT.view!=="list"?"":arc?`<button class="gback" data-game="arcade">‹ Arcade</button>`:`<button class="gback" data-game="menu">‹ Home</button>`)+(GAME==="tiro"?vTiro():GAME==="sim"?vSim():GAME==="notte"?vNotte():GAME==="dream"?vDream():GAME==="gdream"?vGDream():GAME==="tempo"&&window.vTempo?vTempo():vGiochi());
+  return (GAME==="dream"||GAME==="gdream"||GAME==="tempo"&&window.TT&&TT.view||GAME==="notte"&&NT.view!=="list"?"":arc?`<button class="gback" data-game="arcade">‹ Arcade</button>`:`<button class="gback" data-game="menu">‹ Home</button>`)+(GAME==="tiro"?vTiro():GAME==="sim"?vSim():GAME==="notte"?vNotte():GAME==="asg"?vASG():GAME==="dream"?vDream():GAME==="gdream"?vGDream():GAME==="tempo"&&window.vTempo?vTempo():vGiochi());
 }
 document.getElementById("main").addEventListener("click",e=>{
   if(cur==="giochi"&&e.target.closest("[data-gdth]")){e.preventDefault();drThemeNext(1);const y=scrollY;render();scrollTo(0,y);return}
