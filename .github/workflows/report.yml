@@ -20,6 +20,12 @@ on:
   schedule:
     - cron: "2,17,32,47 5-9 * * *"
     - cron: "2,32 10-21 * * *"
+  # (1/12) PARACADUTE: GitHub a volte salta quasi tutte le corse a orario (1/12: zero corse di report in tutto il giorno).
+  # Allora il report parte anche ogni volta che finisce uno degli altri job automatici: basta che GitHub ne esegua uno qualsiasi.
+  # Se la notte è già nell'app la corsa esce in pochi secondi; prima delle 07:30 e dopo le 23:00 italiane non fa niente.
+  workflow_run:
+    workflows: ["infortuni-espn","calendario-espn","gm-nba","radar","tempo","primo-anno","college-tankathon","highlights-youtube","proposte-calendario"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       prova:
@@ -62,11 +68,14 @@ jobs:
         shell: bash
         env:
           SCHED: ${{ github.event.schedule }}
+          EV: ${{ github.event_name }}
         run: |
           git config user.name "report-bot"
           git config user.email "report-bot@users.noreply.github.com"
           # (1575) le corse programmate prima delle 07:30 italiane non fanno niente (vale con e senza ora legale)
           if [ -n "$SCHED" ] && [ $((10#$(TZ=Europe/Rome date +%H%M))) -lt 730 ]; then echo "Prima delle 07:30 italiane: niente da fare"; exit 0; fi
+          # (1/12) paracadute (partito dopo un altro job): stesse ore delle corse a orario, 07:30-23:00 italiane
+          if [ "$EV" = "workflow_run" ]; then HM0=$((10#$(TZ=Europe/Rome date +%H%M))); if [ $HM0 -lt 730 ] || [ $HM0 -ge 2300 ]; then echo "Paracadute fuori orario (07:30-23:00): niente da fare"; exit 0; fi; fi
           # di notte una partita ancora in corso non è un errore; dalle 07:30 (e a mano) sì
           ULT="--ultima"; if [ "$SCHED" = "*/30 0-5 * * *" ]; then ULT=""; fi
           # (16/11) ora italiana: prima delle 10:30 niente riserva Dunkest (si riprova ESPN alla corsa dopo, ogni 15 minuti); la mail solo dalle 10:30
