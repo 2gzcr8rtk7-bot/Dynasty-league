@@ -16741,7 +16741,8 @@ function chAdvCol(k,v){const d=chAdvDist();if(!d||!d[k]||!d[k].length||v==null)r
 const CH_ROLES=[["T","Tutti"],["G","Guardie"],["F","Ali"],["C","Centri"]];
 let CHSEL=null,CHFROM=0,CHBACK="colnewh",CA_ROLE="T",CA_SORT="pot",CR_ROLE="T";
 const chKey=s=>String(s).toLowerCase().replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/,"").trim().split(" ").slice(-1)[0];
-const chRl=p=>{p=String(p||"").toUpperCase().split(/[\/-]/)[0].trim();return p==="PG"||p==="SG"||p==="G"?"G":p==="C"?"C":"F"};
+/* (2/12) ruolo forzato come lo mette Dunkest (es. Ruzic 7'0" PF/C → centro) */const CH_RUOLO={"Michael Ruzic":"C"};
+const chRl=(p,n)=>{if(n&&CH_RUOLO[n])return CH_RUOLO[n];p=String(p||"").toUpperCase().split(/[\/-]/)[0].trim();return p==="PG"||p==="SG"||p==="G"?"G":p==="C"?"C":"F"};
 /* college-data.js (COLDRAFT) sta in uno scope privato dell'app: lo carico e lo calcolo qui, con le stesse formule PDK */
 const chEx=g=>g.length>=20;
 function chPdkG(g){const ex=chEx(g);
@@ -16767,7 +16768,7 @@ function chRook(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.p)return[];
 function chMock(){const R=chRook();if(!R.length)return[];const adv=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{};
  return R.filter(x=>x.rnd===1&&x.yr!=="Junior"&&x.yr!=="Senior").map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg!=null&&a.usg>0?a.usg:0;
    const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
-   return{n:x.n,pot:pot,pm:eff,p36:p36,usg:usg,r:chRl(x.pos),mock:1,slug:x.slug}}).filter(Boolean)}
+   return{n:x.n,pot:pot,pm:eff,p36:p36,usg:usg,r:chRl(x.pos,x.n),mock:1,slug:x.slug}}).filter(Boolean)}
 /* la storica è l'ultimo anno di college di TUTTI (anche di chi ora è in NBA): si tiene per intero; i prospetti del Draft 2027 (ancora al college) si aggiungono in rosso. Niente accorpamenti per cognome: stesso cognome non vuol dire stessa persona. */
 function chAll(){return COL_HIST.concat(chMock())}
 /* CRESCITA nel tempo: uso gli snapshot cumulativi di COLDRAFT.h (stesse medie a date diverse). Trend = pendenza normalizzata (quanto è cresciuto rispetto a prima, in %). */
@@ -16785,7 +16786,7 @@ function chProspects(){const R=chRook();if(!R.length)return[];const adv=(typeof 
  return R.map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg>0?a.usg:0;
    const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
    const pick=x.rnd===1?x.pk:(x.rnd===2?30+x.pk:null);
-   return{n:x.n,slug:x.slug,r:chRl(x.pos),pos:x.pos,yr:x.yr,age:x.age,pot:pot,eff:eff,p36:p36,usg:usg,pdk:x.pdk||0,pick:pick&&pick>0?pick:null,g:chGrow(x.slug,usg)}}).filter(Boolean)}
+   return{n:x.n,slug:x.slug,r:chRl(x.pos,x.n),pos:x.pos,yr:x.yr,age:x.age,pot:pot,eff:eff,p36:p36,usg:usg,pdk:x.pdk||0,pick:pick&&pick>0?pick:null,g:chGrow(x.slug,usg)}}).filter(Boolean)}
 const chPctl=(v,arr)=>{if(!arr.length||v==null)return .5;let c=0;for(const x of arr)if(x<=v)c++;return c/arr.length};
 function vColHist(){if(!COL.d){cur="campo";return vCampo()}
  if(typeof COLDRAFT==="undefined")chLoad();
@@ -16834,7 +16835,7 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
  const a2=[["PER",n1(a.per),chAdvCol("per",a.per)],["OWS/40",n2(a.ows),chAdvCol("ows",a.ows)],["DWS/40",n2(a.dws),chAdvCol("dws",a.dws)],["WS/40",n2(a.ws),chAdvCol("ws",a.ws)],["ORTG",n1(a.ortg),chAdvCol("ortg",a.ortg)],["DRTG",n1(a.drtg),chAdvCol("drtg",a.drtg)],["OBPM",n1(a.obpm),chAdvCol("obpm",a.obpm)],["DBPM",n1(a.dbpm),chAdvCol("dbpm",a.dbpm)],["BPM",n1(a.bpm),chAdvCol("bpm",a.bpm)]];
  const grid=(t,rows)=>'<div class="cpsec"><div class="cpst">'+t+'</div><div class="cpg">'+rows.map(([l,v,st])=>'<div class="cpc"><span>'+l+'</span><b'+(st?' style="'+st+'"':'')+'>'+v+'</b></div>').join("")+'</div></div>';
  const cc=[x.sc,x.yr].filter(Boolean).map(chE).join(" · ");
- const rcol={G:"#34d399",F:"#60a5fa",C:"#fbbf24"}[chRl(x.pos)]||"#c4b5fd";
+ const rcol={G:"#34d399",F:"#60a5fa",C:"#fbbf24"}[chRl(x.pos,x.n)]||"#c4b5fd";
  const anno={Freshman:"1° anno",Sophomore:"2° anno",Junior:"3° anno",Senior:"4° anno",International:"Estero"}[x.yr]||chE(x.yr||"—");
  const vit='<div class="cpvit">'+
   '<div class="cpvc" style="border-color:'+rcol+'"><span>Ruolo</span><b style="color:'+rcol+'">'+chE(x.pos||"—")+'</b></div>'+
