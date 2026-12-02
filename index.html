@@ -6971,9 +6971,11 @@ function colNBA(n){if(!n)return null;const m=a=>a.length?a.reduce((s,x)=>s+(+x[3
 /* Carriera Dunkest (regular season dal 2018/19): x[8] = {stagione:[partite, minuti medi, PDK medi]}, x[9] = anno di debutto.
    Anno NBA = anno d'inizio stagione − debutto + 1. Stagioni con meno di 20 partite escluse (in corso: almeno 10). */
 function colYears(c,deb){const Y={};if(!c||!deb)return Y;for(const s in c){const[g,m,p]=c[s],cur=s==="2026/27";if(g<(cur?10:20))continue;Y[+s.slice(0,4)-deb+1]={s,g,m,p}}return Y}
+/* (2/12) POT = PDK/min riportato al 25% di usage (prima 27%): si ricalcola da EFF e USG per tutti, anche per i giocatori storici */
+function potU(pm,usg,old){return usg>0&&pm!=null?(usg<25?pm*25/usg:pm):old}
 function colRows(r){return((COL.d||{})[r]||[]).map(x=>{const Y=colYears(x[8],x[9]),ks=Object.keys(Y).map(Number),best=ks.length?ks.reduce((a,b)=>Y[b].p>Y[a].p?b:a):null;
   const nba=best!=null?{v:Y[best].p,src:"miglior stagione "+Y[best].s+" ("+best+"° anno)"}:colNBA(x[6]);
-  return{n:x[0],pot:x[1],pm:x[2],p36:x[3],usg:x[4],uns:x[5],app:x[6],r26:x[7]===1,pro:x[7]===2,r,car:x[8]||{},deb:x[9],Y,best,nba}})}
+  return{n:x[0],pot:potU(x[2],x[4],x[1]),pm:x[2],p36:x[3],usg:x[4],uns:x[5],app:x[6],r26:x[7]===1,pro:x[7]===2,r,car:x[8]||{},deb:x[9],Y,best,nba}})}
 function colAll(){return COL_RL.flatMap(([k])=>colRows(k))}
 function colReg(L){const P=L.filter(x=>!x.r26&&x.nba);const n=P.length;if(n<4)return null;const mx=P.reduce((s,x)=>s+x.pot,0)/n,my=P.reduce((s,x)=>s+x.nba.v,0)/n;
   let sxy=0,sxx=0;P.forEach(x=>{sxy+=(x.pot-mx)*(x.nba.v-my);sxx+=(x.pot-mx)**2});const b=sxx?sxy/sxx:0,a=my-b*mx;const sd=Math.sqrt(P.reduce((s,x)=>s+(x.nba.v-(a+b*x.pot))**2,0)/Math.max(1,n-2)),syy=P.reduce((s,x)=>s+(x.nba.v-my)**2,0),r2=syy?Math.max(0,1-P.reduce((s,x)=>s+(x.nba.v-(a+b*x.pot))**2,0)/syy):0;return{a,b,sd,n,r2}}
@@ -6996,7 +6998,7 @@ function colComment(x){const L=colRows(x.r),pc=(v,f)=>colPct(v,L.map(f)),role={g
   const pPot=pc(x.pot,y=>y.pot),pPm=pc(x.pm,y=>y.pm),pP36=pc(x.p36,y=>y.p36),pUsg=pc(x.usg,y=>y.usg),{med}=colConv(L);
   const lvl=p=>p>=90?"da élite":p>=70?"alto":p>=40?"nella media":p>=20?"sotto la media":"basso";const top=p=>p>=50?`top ${101-p}%`:`${p}° percentile`;
   const T=[];
-  T.push(`<b>POT ${cf2(x.pot)}</b> (${top(pPot)} ${role}): livello ${lvl(pPot)}. ${x.usg<27?`Il POT lo premia: al college ha gestito solo il ${cf1(x.usg)}% dei possessi, quindi la sua resa viene "riportata" al 27% e sale da ${cf2(x.pm)} a ${cf2(x.pot)}.`:`Con il ${cf1(x.usg)}% di usage era già sopra il 27%: il POT coincide con la resa reale, nessuno sconto né bonus.`}`);
+  T.push(`<b>POT ${cf2(x.pot)}</b> (${top(pPot)} ${role}): livello ${lvl(pPot)}. ${x.usg<25?`Il POT lo premia: al college ha gestito solo il ${cf1(x.usg)}% dei possessi, quindi la sua resa viene "riportata" al 25% e sale da ${cf2(x.pm)} a ${cf2(x.pot)}.`:`Con il ${cf1(x.usg)}% di usage era già sopra il 25%: il POT coincide con la resa reale, nessuno sconto né bonus.`}`);
   T.push(`<b>PDK/min ${cf2(x.pm)}</b> (${top(pPm)}): produzione al minuto ${lvl(pPm)}.${med?` Con la tenuta tipica ${role} in NBA (${Math.round(med*100)}%) varrebbe circa ${cf2(x.pm*med)} PDK/min, cioè ${cf1(x.pm*med*28)} PDK in 28 minuti.`:""}`);
   T.push(`<b>P36/USG ${cf2(x.p36)}</b> (${top(pP36)}): ${pP36>=70?"converte ogni pallone in tanti PDK, segno di efficienza e di contributi \"senza palla\" (rimbalzi, difesa, assist)":pP36>=40?"conversione dei possessi nella media":"per produrre ha bisogno di tanti palloni: dipende molto dal ruolo che avrà"}.`);
   T.push(`<b>Usage ${cf1(x.usg)}%</b>: ${x.usg>=28?"prima opzione al college: in NBA difficilmente avrà subito lo stesso spazio, attenzione al calo":x.usg>=22?"secondo violino al college: ruolo che in NBA può replicare abbastanza in fretta":"gregario al college: produceva tanto senza la palla in mano, margine di crescita quando avrà più responsabilità"}.`);
@@ -7032,7 +7034,7 @@ function colMap(){const L=colRows(COL.r),col=COL_RL.find(r=>r[0]===COL.r)[3];con
   const lab=colLabels(L.filter(x=>x.r26||x.n===COL.sel||x.pot>=1).map(x=>({x:X(Math.min(39.5,x.usg)),y:Y(x.pm),t:colLbl(x),w:colLbl(x).length*5.2,c:x.r26?col:"#cbd5e1"})),W).map(o=>`<text x="${o.x.toFixed(1)}" y="${o.y.toFixed(1)}" class="cdl" fill="${o.c}" text-anchor="${o.x>W-60?"end":"middle"}">${o.t}</text>`).join("");
   return`<svg class="grsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mappa del talento">${g}${iso}${q}${dots}${lab}<text x="4" y="10" class="gry ax" text-anchor="start">PDK/MIN</text><text x="${W-r}" y="${H-4}" class="gry ax" text-anchor="end">USAGE % (palloni gestiti)</text></svg>
   <div class="cleg"><span><i style="background:${col}"></i>Classe 2026</span><span><i style="background:rgba(255,255,255,.35)"></i>Già in NBA / archivio</span><span><i class="ln"></i>linee POT</span></div>
-  <p class="note">Più in alto = più PDK al minuto. Più a sinistra = meno palloni gestiti. In alto a sinistra c'è la "potenza nascosta": chi produce tanto senza avere la palla in mano, ed è proprio lì che il POT li premia (riporta la resa al 27% di usage). Tocca un pallino per la scheda.</p>`}
+  <p class="note">Più in alto = più PDK al minuto. Più a sinistra = meno palloni gestiti. In alto a sinistra c'è la "potenza nascosta": chi produce tanto senza avere la palla in mano, ed è proprio lì che il POT li premia (riporta la resa al 25% di usage). Tocca un pallino per la scheda.</p>`}
 function colNbaChart(){const L=colRows(COL.r),col=COL_RL.find(r=>r[0]===COL.r)[3],R=colReg(L);const P=L.filter(x=>!x.r26&&x.nba);
   if(!R)return`<div class="grempty">Pochi giocatori di questo ruolo con dati NBA.</div>`;
   const W=chW(),H=300,l=30,r=12,t=14,b=34,iw=W-l-r,ih=H-t-b;const xs=L.map(x=>x.pot),x0=Math.floor(Math.min(...xs)*10)/10-.05,x1=Math.ceil(Math.max(...xs)*10)/10+.05;
@@ -7320,7 +7322,7 @@ async function colShare(btn){const x=colRows(COL.r).find(y=>y.n===COL.sel);if(!x
 const COL_LEG=[["Dati del college",[
  ["PDK/min","PDK Dunkest prodotti in media per ogni minuto giocato al college. Misura la produzione pura, senza contare quanti minuti gioca."],
  ["Usage (USG%)","Percentuale dei possessi della squadra che finiscono nelle mani del giocatore (tiro, palla persa, tiri liberi) quando è in campo. Alto = prima opzione (28%+), medio = secondo violino (22-28%), basso = gregario (sotto il 22%)."],
- ["POT","PDK/min riportato al 27% di usage. Se il giocatore aveva meno del 27% dei possessi, la sua resa viene \"proiettata\" come se ne avesse il 27%: premia chi produce tanto con pochi palloni. Sopra il 27% coincide con il PDK/min."],
+ ["POT","PDK/min riportato al 25% di usage. Se il giocatore aveva meno del 25% dei possessi, la sua resa viene \"proiettata\" come se ne avesse il 27%: premia chi produce tanto con pochi palloni. Sopra il 27% coincide con il PDK/min."],
  ["P36/USG","PDK a 36 minuti diviso usage: quanti PDK produce ogni punto di possessi gestiti. Alto = converte bene ogni pallone e fa tanto anche senza palla (rimbalzi, difesa, assist)."],
  ["Percentile nel ruolo","Posizione rispetto agli altri giocatori dello stesso ruolo nell'archivio: 100° = il migliore, 50° = a metà, \"top 10%\" = tra i primi dieci su cento."],
  ["Ruolo da confermare (*)","Ruolo incerto nella tabella originale."]]],
@@ -7356,11 +7358,11 @@ function colLegend(){return`<div class="colsheet colleg"><div class="ccard"><but
   ${COL_LEG.map(([t,L])=>`<div class="lgsec"><h5>${t}</h5>${L.map(([k,v])=>`<div class="lgit"><b>${k}</b><p>${v}</p></div>`).join("")}</div>`).join("")}</div></div>`}
 function vCollege(){if(!COL.d){cur="campo";return vCampo()}COL.sec=COL.sec||"college";COL.tab=COL.tab||"ris";COL.ord=COL.ord||"hid";COL.u=COL.u||24;COL.k=COL.k||.9;
   const tabs=[["ris","🏆 Risultati"],["orig","Archivio"],["radar","Radar"],["usage","Profilo"],["pros","Prospetti"],["studio","Studio rookie"],["mappa","Mappa"],["nba","College→NBA"],["lista","Tabella"]];
-  const body=COL.tab==="ris"?`<div class="grcard">${colRisultati()}</div>`:COL.tab==="orig"?`<input id="colq" class="colq" type="search" placeholder="Cerca giocatore" value="${COL.q.replace(/"/g,"&quot;")}" aria-label="Cerca giocatore"><div class="grcard" id="colorig">${colOrig()}<p class="note">POT = PDK/min normalizzato a usage 27%. * = ruolo da confermare. Tocca un giocatore per la scheda.</p></div>`
+  const body=COL.tab==="ris"?`<div class="grcard">${colRisultati()}</div>`:COL.tab==="orig"?`<input id="colq" class="colq" type="search" placeholder="Cerca giocatore" value="${COL.q.replace(/"/g,"&quot;")}" aria-label="Cerca giocatore"><div class="grcard" id="colorig">${colOrig()}<p class="note">POT = PDK/min normalizzato a usage 25%. * = ruolo da confermare. Tocca un giocatore per la scheda.</p></div>`
    :COL.tab==="radar"?`<div class="grcard">${colRadar()}</div>`:COL.tab==="usage"?`<div class="grcard">${colUsage()}</div>`:COL.tab==="pros"?`<div class="grcard">${colProspetti()}</div>`:COL.tab==="studio"?`<div class="grcard">${colStudio()}</div>`:COL.tab==="mappa"?`<div class="grcard">${colMap()}</div>`:COL.tab==="nba"?`<div class="grcard">${colNbaChart()}</div>`
    :`<input id="colq" class="colq" type="search" placeholder="Cerca giocatore" value="${COL.q.replace(/"/g,"&quot;")}" aria-label="Cerca giocatore">
   <div class="coltbl"><table><thead><tr><th>#</th><th class="nm">Giocatore</th><th>POT</th><th>PDK/min</th><th>USG</th><th>NBA</th></tr></thead><tbody id="collist">${colList()}</tbody></table></div>
-  <p class="note">POT = PDK/min riportato al 27% di usage. NBA = PDK nella migliore stagione NBA. Tocca un giocatore per la scheda. * = ruolo da confermare.</p>`;
+  <p class="note">POT = PDK/min riportato al 25% di usage. NBA = PDK nella migliore stagione NBA. Tocca un giocatore per la scheda. * = ruolo da confermare.</p>`;
   const lg=LOGO.DUC,isC=COL.sec==="college";
   return`<div class="colroom"><button class="gback" id="colback">‹ Hall of Fame Ducks</button>
   <div class="colhd">${lg?`<img src="${lg}" alt="Texas Ducks">`:""}<div><small>Texas Ducks · area riservata del GM</small><b>Ufficio Scouting</b><em>${isC?"College · archivio al "+COL_ENC.agg:"NBA · trend delle ultime settimane"}</em></div></div>
@@ -10886,7 +10888,7 @@ function dxIni(x){if(typeof CHFROM==="undefined"||!CHFROM)return ini(x.n);if(typ
 function dxSty(x,xl){if(typeof CHFROM==="undefined"||!CHFROM)return xl?"":"--sc:"+scCol(x.sc);const r=dxIni(x),c={G:"#dc2626",F:"#2563eb",C:"#facc15"}[r];if(!c)return xl?"":"--sc:"+scCol(x.sc);return"--sc:"+c+";background:"+c+(r==="C"?";color:#1a1300":"")}
 /* (2/12) area segreta DAX: fascia statistiche con minuti, EFF, P36/USG, USG e POT, colorati (verde bene · rosso male · neutro) */
 function dxStats(x){if(typeof CHFROM==="undefined"||!CHFROM)return"";const A=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{},a=A[x.slug]||{},u=a.usg>0?a.usg:null,ef=x.eff!=null?x.eff:null;
- const p36=ef!=null&&u?ef*36/u:null,pot=ef==null?null:u?(u<27?ef*27/u:ef):ef,F=(v,d)=>v==null||isNaN(v)?"–":v.toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
+ const p36=ef!=null&&u?ef*36/u:null,pot=ef==null?null:u?(u<25?ef*25/u:ef):ef,F=(v,d)=>v==null||isNaN(v)?"–":v.toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
  const c=(v,g,r,low)=>v==null?"":low?(v<=g?"ok":v>r?"ko":""):(v>=g?"ok":v<r?"ko":"");
  const T=[[F(pot,2),"POT",c(pot,0.80,0.60)],[F(ef,2),"EFF",c(ef,0.70,0.55)],[F(p36,2),"P36/USG",c(p36,0.95,0.80)],[u?F(u,1)+"%":"–","USG",c(u,25,29,1)],[x.gp?F(x.mp,1):"–","MIN",x.gp?c(x.mp,28,20):""]];
  return`<div class="dxst">${T.map(t=>`<span class="${t[2]}"><b>${t[0]}</b><small>${t[1]}</small></span>`).join("")}</div>`}
@@ -16774,7 +16776,7 @@ document.addEventListener('click',function(e){var h=e.target&&e.target.closest&&
 /* ===== (college) AREA SEGRETA DAX → College: College History (tabella storica POT/EFF/P36·USG/USG, filtri ruolo). Dati storici provvisori, da verificare. ===== */
 const COL_HIST=[
 ["Kessler",1.48,1.04,1.97,19.0,"C"],["Mark W",1.44,1.00,1.93,18.7,"C"],["Anthony Davis",1.43,0.99,1.90,18.8,"F"],["Lonzo",1.31,0.88,1.75,18.1,"G"],["Williams III",1.23,0.87,1.64,19.0,"C"],["Yaxel",1.19,0.90,1.59,20.4,"F"],["Sheppard",1.19,0.80,1.59,18.1,"G"],["Edey",1.18,1.18,1.27,33.4,"C"],["Graves",1.15,0.93,1.53,21.9,"F"],["Zion",1.13,1.13,1.47,28.6,"F"],["Clingan",1.11,1.03,1.47,25.1,"C"],["Griffin",1.09,1.09,1.27,30.8,"F"],["Mara",1.09,0.93,1.45,23.1,"C"],["Morez J",1.07,0.84,1.42,21.0,"F"],["Boozer",1.06,1.06,1.27,29.9,"F"],["Embiid",1.05,0.91,1.39,23.4,"C"],["Steinbach",1.03,0.91,1.37,23.9,"F"],["Ja Morant",1.03,1.03,1.11,33.0,"G"],["Love",1.02,1.02,1.36,27.0,"F"],["Haliburton",1.01,0.75,1.34,20.1,"G"],["Duren",1.01,0.85,1.35,22.8,"C"],["Okongwu",1.01,0.88,1.34,23.6,"C"],["Curry",0.99,0.99,0.93,38.3,"G"],["Wilson",0.99,0.99,1.24,28.7,"F"],["JJJ",0.99,0.86,1.32,23.5,"C"],["Ayton",0.99,0.98,1.32,26.6,"C"],["Durant",0.98,0.98,1.06,33.2,"F"],["Ware",0.98,0.83,1.31,22.9,"C"],["Sabonis",0.97,0.92,1.30,25.5,"C"],["Towns",0.95,0.84,1.27,23.7,"C"],["Flagg",0.94,0.94,1.10,30.9,"F"],["Poeltl",0.94,0.90,1.26,25.6,"C"],["Simmons",0.93,0.91,1.25,26.4,"F"],["Young",0.93,0.93,0.90,37.1,"G"],["LaRavia",0.90,0.68,1.20,20.4,"F"],["Eason",0.89,0.89,1.01,31.8,"F"],["Swain",0.88,0.81,1.18,24.6,"F"],["Cenac Jr",0.87,0.64,1.16,19.9,"C"],["Irving",0.86,0.84,1.15,26.4,"G"],["Wolf",0.84,0.75,1.11,24.2,"C"],["M Boyles",0.83,0.82,1.10,26.7,"F"],["Philon",0.83,0.83,0.99,30.0,"G"],["Burries",0.82,0.70,1.09,23.2,"G"],["Lillard",0.82,0.82,0.90,33.0,"G"],["Bennett",0.82,0.82,1.07,27.5,"G"],["Acuff Jr",0.81,0.81,0.99,29.5,"G"],["Markkanen",0.81,0.68,1.08,22.5,"F"],["Fultz",0.80,0.80,0.92,31.4,"G"],["Knueppel",0.79,0.63,1.06,21.4,"F"],["Rondo",0.79,0.62,1.06,21.1,"G"],["J. Smith",0.79,0.79,1.04,27.6,"F"],["Dybantsa",0.79,0.79,0.83,33.9,"F"],["J Parker",0.79,0.79,0.87,32.7,"F"],["Randle",0.78,0.73,1.04,25.4,"F"],["J. Johnson",0.77,0.77,0.97,28.6,"F"],["De Larrea",0.76,0.64,1.01,22.6,"G"],["josh J",0.76,0.76,1.01,27.2,"F"],["Angelo R",0.75,0.75,0.89,30.2,"G"],["Shai",0.74,0.60,0.98,21.9,"G"],["Wagler",0.74,0.69,0.98,25.2,"G"],["Moody",0.74,0.61,0.98,22.3,"G"],["Nesmith",0.73,0.71,0.98,26.0,"F"],["Peat",0.73,0.66,0.97,24.5,"F"],["Flemings",0.73,0.70,0.97,26.0,"G"],["R Dillingh",0.73,0.73,0.91,30.3,"G"],["George",0.72,0.47,0.97,17.6,"F"],["Peterson",0.72,0.72,0.77,33.5,"G"],["VJ Edge",0.72,0.64,0.95,24.1,"G"],["Barrett",0.72,0.72,0.80,32.2,"F"],["D.Smith Jr",0.72,0.72,0.96,27.2,"G"],["Murphy 3",0.72,0.49,0.96,18.5,"F"],["Harper",0.71,0.71,0.88,29.0,"G"],["Maleek",0.71,0.62,0.95,23.6,"G"],["Castle",0.70,0.57,0.94,22.0,"G"],["Okorie",0.70,0.70,0.80,31.0,"G"],["Barnes",0.70,0.62,0.94,23.7,"F"],["J. Williams",0.70,0.65,0.93,25.0,"F"],["Diabate",0.69,0.51,0.92,19.7,"F"],["Banchero",0.69,0.69,0.90,27.5,"F"],["Brown Jr",0.69,0.69,0.79,31.4,"G"],["Kawhi",0.69,0.69,0.90,27.6,"F"],["Wall",0.69,0.64,0.97,25.7,"G"],["Mathurin",0.69,0.64,0.92,25.1,"G"],["Jakucionis",0.68,0.61,0.91,24.2,"G"],["Rose",0.68,0.65,0.90,26.0,"G"],["D.mitchell",0.67,0.61,0.89,24.6,"G"],["Harden",0.67,0.67,0.74,32.5,"G"],["Wagner",0.67,0.49,0.89,19.7,"F"],["Tatum",0.66,0.64,0.88,26.2,"F"],["Fox",0.66,0.66,0.87,27.5,"G"],["cwhite",0.64,0.63,0.90,26.8,"G"],["Ingram",0.63,0.60,0.84,25.5,"F"],["Cade",0.62,0.62,0.77,29.1,"G"],["Bob Carrington",0.62,0.53,0.83,23.1,"G"],["Demin",0.62,0.56,0.82,24.5,"G"],["Monk",0.62,0.62,0.82,27.2,"G"],["Bailey",0.61,0.61,0.80,27.5,"F"],["Fears",0.61,0.61,0.69,31.5,"G"],["Ament",0.61,0.61,0.76,29.0,"F"],["Murray",0.59,0.59,0.78,27.3,"G"],["Wiggins",0.57,0.56,0.76,26.3,"F"],["Dejounte",0.57,0.54,0.76,25.8,"G"],["Tre John",0.56,0.56,0.69,29.1,"G"],["Booker",0.56,0.47,0.74,22.8,"G"],["Anderson",0.52,0.46,0.70,23.8,"G"],["Westbrook",0.49,0.49,0.59,30.0,"G"],["Brown",0.43,0.43,0.50,31.4,"F"],["Thompson",0.41,0.41,0.45,32.8,"F"]
-].map(r=>({n:r[0],pot:r[1],pm:r[2],p36:r[3],usg:r[4],r:r[5]}));
+].map(r=>({n:r[0],pot:potU(r[2],r[4],r[1]),pm:r[2],p36:r[3],usg:r[4],r:r[5]}));
 let CHROLE="T",CHSORT="pot",CHDIR=-1,CHQ="";
 const chE=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const chF=(v,d)=>(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -16821,7 +16823,7 @@ function chRook(){if(typeof COLDRAFT==="undefined"||!COLDRAFT.p)return[];
 /* in tabella solo il 1° giro del mock (prime 30 scelte) e solo 1°/2° anno di college (fuori Junior/Senior; gli internazionali non sono al college, restano) */
 function chMock(){const R=chRook();if(!R.length)return[];const adv=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{};
  return R.filter(x=>x.rnd===1&&x.yr!=="Junior"&&x.yr!=="Senior").map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg!=null&&a.usg>0?a.usg:0;
-   const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
+   const pot=usg?(usg<25?eff*25/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
    return{n:x.n,pot:pot,pm:eff,p36:p36,usg:usg,r:chRl(x.pos,x.n),mock:1,slug:x.slug}}).filter(Boolean)}
 /* la storica è l'ultimo anno di college di TUTTI (anche di chi ora è in NBA): si tiene per intero; i prospetti del Draft 2027 (ancora al college) si aggiungono in rosso. Niente accorpamenti per cognome: stesso cognome non vuol dire stessa persona. */
 function chAll(){return COL_HIST.concat(chMock())}
@@ -16833,12 +16835,12 @@ function chGrow(slug,curUsg){const A=chSnaps(slug);if(A.length<2)return null;
  const lp=chUsgProxy(A[A.length-1].s),fac=lp&&curUsg?curUsg/lp:0;
  const mins=A.map(z=>z.MP),pdk=A.map(z=>z.a),eff=A.map(z=>z.a/z.MP);
  const usgS=fac?A.map(z=>chUsgProxy(z.s)*fac):null;
- const potS=A.map(z=>{const e=z.a/z.MP,u=fac?chUsgProxy(z.s)*fac:(curUsg||99);return u&&u<27?e*27/u:e});
+ const potS=A.map(z=>{const e=z.a/z.MP,u=fac?chUsgProxy(z.s)*fac:(curUsg||99);return u&&u<25?e*25/u:e});
  return{min:chTrend(mins),pdk:chTrend(pdk),eff:chTrend(eff),usg:usgS?chTrend(usgS):null,pot:chTrend(potS)}}
 /* TUTTI i prospetti del big board (anche 2° giro: le gemme nascoste spesso slittano) con POT, conversione, scelta al draft e crescita */
 function chProspects(){const R=chRook();if(!R.length)return[];const adv=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{};
  return R.map(x=>{const eff=x.eff;if(eff==null)return null;const a=adv[x.slug]||{};const usg=a.usg>0?a.usg:0;
-   const pot=usg?(usg<27?eff*27/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
+   const pot=usg?(usg<25?eff*25/usg:eff):eff,p36=usg?eff*36/usg:eff*36;
    const pick=x.rnd===1?x.pk:(x.rnd===2?30+x.pk:null);
    return{n:x.n,slug:x.slug,r:chRl(x.pos,x.n),pos:x.pos,yr:x.yr,age:x.age,pot:pot,eff:eff,p36:p36,usg:usg,pdk:x.pdk||0,pick:pick&&pick>0?pick:null,g:chGrow(x.slug,usg)}}).filter(Boolean)}
 const chPctl=(v,arr)=>{if(!arr.length||v==null)return .5;let c=0;for(const x of arr)if(x<=v)c++;return c/arr.length};
@@ -16857,7 +16859,7 @@ function vColHist(){if(!COL.d){cur="campo";return vCampo()}
   '<div class="chhd"><div><div class="chttl">College History</div><div class="chsub">'+L.length+' giocatori'+(q?" trovati":"")+(nMock?' · '+nMock+' nel Mock 2027':"")+'</div></div><div class="chchips">'+chips+'</div></div>'+
   '<input id="chq" class="chq" type="search" placeholder="Cerca giocatore" value="'+CHQ.replace(/"/g,"&quot;")+'" aria-label="Cerca giocatore">'+
   '<div class="chtw"><table class="chtb"><thead><tr><th class="chl">#</th>'+th("n","Giocatore","chl")+th("pot","POT")+th("pm","EFF")+th("p36","P36/USG")+th("usg","USG%")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-  '<p class="chft"><b class="chmkdot">In rosso</b> i prospetti del Mock 2027 (big board Tankathon): tocca un nome rosso per la scheda. EFF = PDK ÷ minuti · P36/USG = (EFF×36) ÷ USG% · POT = EFF×27/USG% quando l’usage è sotto il 27% (efficienza proiettata a usage pieno), altrimenti = EFF. In verde il P36/USG da 0,95 in su e l’usage fino a 25: i prospetti migliori hanno tutte e due le cose. Ruoli provvisori, da rivedere.</p></div>';
+  '<p class="chft"><b class="chmkdot">In rosso</b> i prospetti del Mock 2027 (big board Tankathon): tocca un nome rosso per la scheda. EFF = PDK ÷ minuti · P36/USG = (EFF×36) ÷ USG% · POT = EFF×25/USG% quando l’usage è sotto il 25% (efficienza proiettata a usage pieno), altrimenti = EFF. In verde il P36/USG da 0,95 in su e l’usage fino a 25: i prospetti migliori hanno tutte e due le cose. Ruoli provvisori, da rivedere.</p></div>';
 }
 VIEWS.colnewh=vColHist;
 /* pagina iniziale della sezione College (area segreta DAX): due pulsanti */
@@ -16881,7 +16883,7 @@ function vColProf(){if(!COL.d){cur="campo";return vCampo()}
  if(typeof COLDRAFT==="undefined"){chLoad();return '<div class="chwrap"><button class="gback" id="chpbk">‹ College History</button><p class="chft">Caricamento dei prospetti…</p></div>'}
  const x=chRook().find(y=>y.slug===CHSEL);if(!x){cur="colnewh";return vColHist()}
  const a=(COLDRAFT.adv||{})[x.slug]||{},s=x.s||[],mp=s[1]||x.mp||0,f=mp?36/mp:0;
- const usg=a.usg!=null&&a.usg>0?a.usg:0,eff=x.eff!=null?x.eff:0,pot=usg?(usg<27?eff*27/usg:eff):eff;
+ const usg=a.usg!=null&&a.usg>0?a.usg:0,eff=x.eff!=null?x.eff:0,pot=usg?(usg<25?eff*25/usg:eff):eff;
  const pc=v=>v==null?"—":chF(v*100,1)+"%",n1=v=>v==null?"—":chF(v,1),n2=v=>v==null?"—":chF(v,2),rt=v=>v==null?"—":chF(v,3),ig=v=>v==null?"—":String(Math.round(v));
  const pg=[["G",ig(s[0])],["MP",n1(s[1])],["FG%",a.fgp!=null?pc(a.fgp):(s[3]?pc(s[2]/s[3]):"—")],["3P%",a.tpp!=null?pc(a.tpp):(s[5]?pc(s[4]/s[5]):"—")],["FT%",a.ftp!=null?pc(a.ftp):(s[7]?pc(s[6]/s[7]):"—")],["REB",n1(s[8])],["AST",n1(s[9])],["BLK",n1(s[10])],["STL",n1(s[11])],["TO",n1(s[12])],["PTS",n1(s[14])]];
  const p36=[["G",ig(s[0])],["MP",n1(s[1])],["FG%",a.fgp!=null?pc(a.fgp):(s[3]?pc(s[2]/s[3]):"—")],["3P%",a.tpp!=null?pc(a.tpp):(s[5]?pc(s[4]/s[5]):"—")],["FT%",a.ftp!=null?pc(a.ftp):(s[7]?pc(s[6]/s[7]):"—")],["REB",f?n1(s[8]*f):"—"],["AST",f?n1(s[9]*f):"—"],["BLK",f?n1(s[10]*f):"—"],["STL",f?n1(s[11]*f):"—"],["TO",f?n1(s[12]*f):"—"],["PTS",f?n1(s[14]*f):"—"]];
