@@ -9530,7 +9530,7 @@ function asgCard(m,lbl,isFin){const eq=(x,y)=>x&&y&&x[0]===y[0]&&x[1]===y[1];con
 function vASG(){if(ASGV.pair)return asgFieldView();const B=asgBracket(),oggi=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date()),locked=oggi>=ASG.seed,champ=B.fin&&B.fin.win;
   const dd=w=>`${+w[0].slice(8)}-${+w[1].slice(8)}/${+w[1].slice(5,7)}`;
   const seedRow=B.seed.map((t,i)=>`<span class="asgsd"><b>${i+1}</b><span class="asglg">${badge(t)}</span><small>${TEAMS[t].nick}</small></span>`).join('');
-  return`<button class="gback" data-game="menu">‹ Home</button><div class="asghero"><div class="asghstars"></div>${asgTrophy('asgh')}<div class="asghtxt"><h2>All-Star Game</h2><em>${ASG.anno}ª edizione · coppa a coppie · scontro secco</em></div><div class="asghpz">🏆 ${ASG.premio} cr<small>${ASG.premio/2}+${ASG.premio/2}</small></div></div>
+  return`<button class="gback" data-game="menu">${window.ASG_SG?'‹ Giochi':'‹ Home'}</button><div class="asghero"><div class="asghstars"></div>${asgTrophy('asgh')}<div class="asghtxt"><h2>All-Star Game</h2><em>${ASG.anno}ª edizione · coppa a coppie · scontro secco</em></div><div class="asghpz">🏆 ${ASG.premio} cr<small>${ASG.premio/2}+${ASG.premio/2}</small></div></div>
    <div class="asgseed"><h3>Accoppiamenti${locked?'':' · provvisori'}<small>classifica al ${+ASG.seed.slice(8)}/${+ASG.seed.slice(5,7)}</small></h3>
      <div class="asgsdrow">${seedRow}</div>
      <p class="note">1ª+8ª, 2ª+7ª, 3ª+6ª, 4ª+5ª. ${locked?'Seeding bloccato.':'Si bloccano con la classifica del '+(+ASG.seed.slice(8))+'/'+(+ASG.seed.slice(5,7))+'.'}</p></div>
@@ -9580,7 +9580,7 @@ function bindGiochi(m){
 function gameClick(b){
   const d=b.dataset;
   if(d.game==="menu"){GAME="menu";cur="home";window.scrollTo(0,0);TR.run=false;if(SIM.timer){clearInterval(SIM.timer);SIM.timer=null}render();return}
-  if(d.game!==undefined){GAME=d.game;try{ASGV.pair=null}catch(e){}window.scrollTo(0,0);TR.run=false;if(SIM.timer){clearInterval(SIM.timer);SIM.timer=null}render();return}
+  if(d.game!==undefined){GAME=d.game;try{ASGV.pair=null;if(d.game==="asg")window.ASG_SG=0}catch(e){}window.scrollTo(0,0);TR.run=false;if(SIM.timer){clearInterval(SIM.timer);SIM.timer=null}render();return}
   if(d.hl!==undefined)return hlAct(b);
   if(d.trt!==undefined||d.trp!==undefined||d.tr!==undefined)return tiroAct(b);
   if(d.sim!==undefined)return simAct(b);
@@ -14670,12 +14670,16 @@ function vSGiochi(){const T=Object.keys(TEAMS).filter(k=>!DRM_NO.includes(k));
  <button class="hoftile" data-hof="hoop"><span class="hi">🎮</span><span><b>Poke Dream</b><small>Avventura a quadretti · cattura e allena i nostri giocatori</small></span><i>›</i></button>
  <button class="hoftile" data-sgsimt="1"><span class="hi">🔄</span><span><b>Simulatore trade</b><small>Cambia la rosa e rigioca la stagione: la trade conviene?</small></span><i>›</i></button>
  <button class="hoftile" data-sgtempo="1"><span class="hi">⏳</span><span><b>Macchina del tempo</b><small>La stagione di oggi con le rose del 1° e del 2° anno</small></span><i>›</i></button>
+ <button class="hoftile" data-sgasg="1"><span class="hi">🌟</span><span><b>All-Star Game</b><small>Coppa a coppie · eliminazione diretta secca prima dell'All-Star NBA</small></span><i>›</i></button>
  <section class="hofcard sgcity"><h4>🏙️ Dream City</h4><p class="setnote">Scegli in quale arena vuoi partire: poi puoi uscire in città, guidare, entrare nelle altre arene e nei palazzi.</p>
  <div class="sgar">${T.map(k=>`<button class="sgt" data-sgcity="${k}" style="--tc:${TEAMS[k].bg}"><span class="badge logo lg-${k}"></span><small>${TEAMS[k].nick}</small></button>`).join("")}</div></section></div>`}
 /* (1212) Macchina del tempo anche nella pagina Giochi della barra; «‹ Home» del gioco riporta qui */
 document.addEventListener("click",e=>{if(e.target.closest("[data-sgsimt]")){e.preventDefault();e.stopPropagation();cur="simtrade";render();scrollTo(0,0);return}},true);/* (1673) */
 document.addEventListener("click",e=>{if(e.target.closest("[data-sgtempo]")){e.preventDefault();e.stopPropagation();window.TT_SG=1;cur="giochi";GAME="tempo";if(window.TT)TT.view=null;render();scrollTo(0,0);return}
  const g=e.target.closest(".gback[data-game='menu']");if(g&&window.TT_SG&&cur==="giochi"&&GAME==="tempo"){e.preventDefault();e.stopPropagation();window.TT_SG=0;GAME="menu";cur="sgiochi";render();scrollTo(0,0)}},true);
+/* (2/12) All-Star Game anche nella pagina Giochi della barra; il tasto indietro del gioco riporta qui */
+document.addEventListener("click",e=>{if(e.target.closest("[data-sgasg]")){e.preventDefault();e.stopPropagation();window.ASG_SG=1;cur="giochi";GAME="asg";try{ASGV.pair=null}catch(_){}render();scrollTo(0,0);return}
+ const g=e.target.closest(".gback[data-game='menu']");if(g&&window.ASG_SG&&cur==="giochi"&&GAME==="asg"){e.preventDefault();e.stopPropagation();window.ASG_SG=0;GAME="menu";cur="sgiochi";render();scrollTo(0,0)}},true);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sgcity]");if(b){e.preventDefault();drmLaunch(b.dataset.sgcity,{});return}if(cur==="sgiochi"){const h=e.target.closest("[data-hof]");if(h){cur=h.dataset.hof;render();scrollTo(0,0)}}});
 function vHoop(){
   return`<div class="hof"><button class="gback" id="hofback">‹ Giochi</button>
