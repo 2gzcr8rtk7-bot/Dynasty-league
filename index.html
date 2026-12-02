@@ -6400,7 +6400,7 @@ function grVideo(card){const svg=card&&card.querySelector(".grsvg");if(!svg)retu
     setTimeout(()=>{lines.forEach(l=>{l.style.transition="opacity .5s";l.style.opacity="1"});extra.forEach(e=>{e.style.transition="opacity .5s";e.style.opacity="1"});svg.querySelectorAll(".grvx").forEach(e=>{e.style.transition="opacity .5s";e.style.opacity="0"});
       setTimeout(()=>{svg.querySelectorAll(".grvx").forEach(e=>e.remove());window.GR_ANIM=0;if(window.GR_PEND){window.GR_PEND=0;const y=scrollY;render();scrollTo(0,y)}},600)},700)};
   svg.__raf=requestAnimationFrame(step)}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-grvid]");if(!b)return;e.preventDefault();const c=b.closest(".grcard");try{c.scrollIntoView({block:"center",behavior:"smooth"})}catch(_){}setTimeout(()=>grVideo(c),350)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-grvid]");if(!b)return;e.preventDefault();const c=b.closest(".grcard");/* (2/12) la schermata resta ferma dove sei: niente scorrimento mentre registri */b.blur();grVideo(c)});
 /* ===== CALCOLA IL TREND: ricerca al contrario (dai numeri ai giocatori) =====
    Stesso metodo del Grafico: punti = media di ogni stagione (Tutte), di ogni mese (stagione o intervallo di mesi) o di
    ogni settimana fissa (1-7, 8-14, 15-21, 22-fine) se il periodo è un solo mese. Trend = retta dei minimi quadrati
