@@ -10888,7 +10888,7 @@ function dxSty(x,xl){if(typeof CHFROM==="undefined"||!CHFROM)return xl?"":"--sc:
 function dxStats(x){if(typeof CHFROM==="undefined"||!CHFROM)return"";const A=(typeof COLDRAFT!=="undefined"&&COLDRAFT.adv)||{},a=A[x.slug]||{},u=a.usg>0?a.usg:null,ef=x.eff!=null?x.eff:null;
  const p36=ef!=null&&u?ef*36/u:null,pot=ef==null?null:u?(u<27?ef*27/u:ef):ef,F=(v,d)=>v==null||isNaN(v)?"–":v.toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
  const c=(v,g,r,low)=>v==null?"":low?(v<=g?"ok":v>r?"ko":""):(v>=g?"ok":v<r?"ko":"");
- const T=[[x.gp?F(x.mp,1):"–","MIN",x.gp?c(x.mp,28,20):""],[F(ef,2),"EFF",c(ef,0.70,0.55)],[F(p36,2),"P36/USG",c(p36,0.95,0.80)],[u?F(u,1)+"%":"–","USG",c(u,25,29,1)],[F(pot,2),"POT",c(pot,0.80,0.60)]];
+ const T=[[F(pot,2),"POT",c(pot,0.80,0.60)],[F(ef,2),"EFF",c(ef,0.70,0.55)],[F(p36,2),"P36/USG",c(p36,0.95,0.80)],[u?F(u,1)+"%":"–","USG",c(u,25,29,1)],[x.gp?F(x.mp,1):"–","MIN",x.gp?c(x.mp,28,20):""]];
  return`<div class="dxst">${T.map(t=>`<span class="${t[2]}"><b>${t[0]}</b><small>${t[1]}</small></span>`).join("")}</div>`}
 function rkList(){let L=ROOK().slice();const q=String(CST.q||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
  if(q)L=L.filter(x=>(x.n+" "+x.sc).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(q));if(CST.pos)L=L.filter(x=>x.pos.includes(CST.pos));if(CST.yr)L=L.filter(x=>x.yr===CST.yr);
