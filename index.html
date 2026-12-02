@@ -10882,10 +10882,12 @@ function dxIni(x){if(typeof CHFROM==="undefined"||!CHFROM)return ini(x.n);if(typ
  const P=String(x.pos||"").toUpperCase().split(/[\/\-,\s]+/).filter(Boolean),m=String(x.h||"").match(/(\d+)\s*'\s*(\d+)?/),inch=m?(+m[1])*12+(+m[2]||0):0;
  if(P[0]==="C"&&P.length===1)return"C";if(P.some(q=>q==="PF"||q==="F"||q==="C")&&P.some(q=>q==="PF"||q==="C"))return inch>=83||(!inch&&P.includes("C"))?"C":"F";if(!P.length)return ini(x.n);
  return P.some(q=>q==="SF"||q==="PF"||q==="F")?(P[0]==="PG"||P[0]==="SG"||P[0]==="G"?"G":"F"):"G"}
+/* colori del ruolo (solo area segreta): guardie rosse, ali blu, centri gialli */
+function dxSty(x,xl){if(typeof CHFROM==="undefined"||!CHFROM)return xl?"":"--sc:"+scCol(x.sc);const r=dxIni(x),c={G:"#dc2626",F:"#2563eb",C:"#facc15"}[r];if(!c)return xl?"":"--sc:"+scCol(x.sc);return"--sc:"+c+";background:"+c+(r==="C"?";color:#1a1300":"")}
 function rkList(){let L=ROOK().slice();const q=String(CST.q||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
  if(q)L=L.filter(x=>(x.n+" "+x.sc).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(q));if(CST.pos)L=L.filter(x=>x.pos.includes(CST.pos));if(CST.yr)L=L.filter(x=>x.yr===CST.yr);
  const K={rk:x=>-x.rk,pdk:x=>x.pdk??-99,p36:x=>x.p36??-99,eff:x=>x.eff??-99,age:x=>-x.age,min:x=>x.gp?x.mp:-99,wk:x=>x.wk??-99}[CST.sort]||(x=>-x.rk),sg=CST.dir==="a"?-1:1;L.sort((a,b)=>sg*(K(b)-K(a)));
- const card=x=>`<div class="dsrk" data-drk="${e(x.slug)}" role="button" tabindex="0" aria-label="Profilo di ${e(x.n)}"><div class="dsrkh"><i class="dsrkn">${x.rk}</i><span class="dsini" style="--sc:${scCol(x.sc)}">${e(dxIni(x))}</span><span class="dsrki"><span class="dsrkt"><b>${e(x.n)}</b>${colSeg0(x)}</span><small>${ageB(x.age)}${e(x.pos)} · ${e(x.sc)}${x.h?" · "+e(x.h):""}</small></span><span class="dsrkv">${pdkB(x.pdk)}<small>PDK</small>${trB(x.wk)}</span></div>${lvLine(x)}
+ const card=x=>`<div class="dsrk" data-drk="${e(x.slug)}" role="button" tabindex="0" aria-label="Profilo di ${e(x.n)}"><div class="dsrkh"><i class="dsrkn">${x.rk}</i><span class="dsini" style="${dxSty(x)}">${e(dxIni(x))}</span><span class="dsrki"><span class="dsrkt"><b>${e(x.n)}</b>${colSeg0(x)}</span><small>${ageB(x.age)}${e(x.pos)} · ${e(x.sc)}${x.h?" · "+e(x.h):""}</small></span><span class="dsrkv">${pdkB(x.pdk)}<small>PDK</small>${trB(x.wk)}</span></div>${lvLine(x)}
   <div class="dsrks"><span><b>${x.gp?f1(x.mp):"–"}</b><small>min</small></span><span><b>${x.eff!=null?f2c(x.eff):"–"}</b><small>PDK/min</small></span><span><b>${x.p36!=null?f1(x.p36):"–"}</b><small>PDK/36′</small></span><span><b>${x.gp}</b><small>partite</small></span>${x.md?`<span><b>${x.md}</b><small>mock</small></span>`:""}</div>
   <div class="dstags">${tags(x).slice(0,3).map(t=>`<em>${t}</em>`).join("")}<i class="dsgo2">Profilo ›</i>${colSeg(x)}</div></div>`;
  return L.map(card).join("")||`<p class="note">Nessun prospetto.</p>`}
@@ -10931,7 +10933,7 @@ function vPl(){const BL=CST.from==="home"?"Home":CST.from==="osserv"?"Osservator
  const sP=s[0]?pdkS(s):null;
  return `<div class="dsroom dspg">${back(BL)}
  <div class="ghead dsph" style="background:linear-gradient(115deg,${bg} 0%,color-mix(in srgb,${bg} 55%,#000) 100%);color:#ffffff;border-bottom:4px solid #0b0b0b">
-  <div class="gjer"><span class="dsini xl">${e(dxIni(x))}</span></div>
+  <div class="gjer"><span class="dsini xl" style="${dxSty(x,1)}">${e(dxIni(x))}</span></div>
   <div class="gtit"><small>${e(x.sc)}${x.stag?" · "+e(x.stag):""}</small><h3>${e(x.n)}</h3><p>${ageB(x.age)}${[x.pos,x.yr,x.h,x.w?x.w+" lb":""].filter(Boolean).map(e).join(" · ")}<span style="display:block">Big board n° ${x.rk}${x.md?" · mock "+e(x.md):""}</span></p></div>
  </div>
  <div class="dsplb"><button class="advbtn ggrbtn ggy" data-dcmp="${e(x.slug)}">⚖ Confronta</button>${colSeg0(x,1)}</div><!-- (1573) «Segui» solo qui nel profilo -->
