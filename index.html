@@ -15233,7 +15233,7 @@ let q=0;new MutationObserver(()=>{if(q||R.every(([s])=>B[s]))return;q=setTimeout
  ['body[data-v="home"] .hmrail > .hrl.navhl > .lg-DUC',0.98,1.00,0,0],
  ['body[data-v="home"] .hmrail > .hrl > .lg-EAG',0.95,0.95,0,0],
  ['body[data-v="home"] .hmrail > .hrl > .lg-DUC',1.00,1.02,0,0],
- ['body[data-v="roster"] .view > .teamhead > img.hlogo[data-t="DUC"]',0.93,0.95,3,0]
+ ['body[data-v="roster"] .view > .teamhead > img.hlogo[data-t="DUC"]',0.92,0.86,3,0]/* (2/12) Editor: 117%×110% della grandezza di prima (66px); il logo ora parte da 84px, quindi 0.92×0.86 = stessa grandezza, dentro la fascia */
 ],B={};const st=document.createElement('style');st.id='ofl1398';document.head.appendChild(st);
 const loc=(el,dx,dy)=>{try{if(String(el.tagName).toLowerCase()==='image'&&el.getScreenCTM){const m=el.getScreenCTM();if(m&&m.a&&m.d)return[dx/m.a,dy/m.d]}}catch(e){}return[dx,dy]};
 function upd(){let ch=false;for(const r of R){const s=r[0];if(B[s])continue;const el=document.querySelector('html '+s);if(!el)continue;st.disabled=true;const v=getComputedStyle(el).scale;const t=loc(el,r[3],r[4]);st.disabled=false;let b=[1,1];if(v&&v!=='none'){const q=v.split(' ').map(Number);b=[q[0]||1,q[1]||q[0]||1]}B[s]={sx:b[0]*r[1],sy:b[1]*r[2],tx:t[0],ty:t[1]};ch=true}
