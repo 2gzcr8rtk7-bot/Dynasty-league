@@ -11868,6 +11868,7 @@ function sala(){if(!COL.d){cur="campo";return vCampo()}
   <button class="hoftile" data-hof="dxlogo"><span class="hi">🔍</span><span><b>Editor loghi</b><small>Tocca un logo · livella di grandezza · prompt per Claude</small></span><i>›</i></button>
   <button class="hoftile" data-hof="pers"><span class="hi">🎨</span><span><b>Personalizzazioni</b><small>Loghi e look della tua app</small></span><i>›</i></button>
   <button class="hoftile" data-hof="colnew"><span class="hi">🎓</span><span><b>College</b><small>College History · Mock 2027 · POT, usage, profili</small></span><i>›</i></button>
+  <button class="hoftile" data-hof="clsdr"><span class="hi">🏆</span><span><b>Classifica Dreamers</b><small>Quanto vale ogni giocatore in Dreamers: miglior partita su 2</small></span><i>›</i></button>
  </div><p class="hoftt">🦆 Texas Ducks · uso interno</p></div>`}
 /* (1168) HOME · striscia in alto «Sfide Dreamers» (scelta in Personalizzazioni; di default resta il banner): tabellone a 4 colonne con loghi e punteggi del turno */
 try{if(localStorage.getItem("dl_hstr")==="semplice")localStorage.setItem("dl_hstr","sfide")}catch(e){}/* (home) tolta «Sfide semplici»: chi l'aveva passa a «Sfide Dreamers» */
@@ -17199,5 +17200,64 @@ const loc=(el,dx,dy)=>{try{if(String(el.tagName).toLowerCase()==='image'&&el.get
 function upd(){let ch=false;for(const r of R){const s=r[0];if(B[s])continue;const el=document.querySelector('html '+s);if(!el)continue;st.disabled=true;const cs=getComputedStyle(el),v=cs.scale,tv=cs.translate;const t=loc(el,r[3],r[4]);st.disabled=false;let b=[1,1];if(v&&v!=='none'){const q=v.split(' ').map(Number);b=[q[0]||1,q[1]||q[0]||1]}let t0=[0,0];if(tv&&tv!=='none'){const q=tv.split(' ').map(x=>parseFloat(x)||0);t0=[q[0]||0,q[1]||0]}B[s]={sx:b[0]*r[1],sy:b[1]*r[2],tx:t0[0]+t[0],ty:t0[1]+t[1]};ch=true}
  if(ch)st.textContent=R.filter(r=>B[r[0]]).map(r=>{const b=B[r[0]],tr=(b.tx||b.ty)?('translate:'+b.tx.toFixed(2)+'px '+b.ty.toFixed(2)+'px!important;'):'';return 'html:root:not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8) '+r[0]+'{scale:'+b.sx.toFixed(3)+' '+b.sy.toFixed(3)+'!important;'+tr+'transform-origin:center!important;transform-box:fill-box!important}'}).join('\n')}
 let q=0;new MutationObserver(()=>{if(q||R.every(r=>B[r[0]]))return;q=setTimeout(()=>{q=0;try{upd()}catch(e){st.disabled=false}},300)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-v']});setTimeout(upd,1000)})();</script>
+<script>/* (5/12) AREA SEGRETA DAX › CLASSIFICA DREAMERS
+   In Dreamers ogni giocatore vale il suo MIGLIOR PDK del turno, e di solito un turno = 2 partite a giocatore (a volte 3, raramente).
+   PDK DR = valore atteso della miglior partita del turno: 85% "migliore su 2 partite" + 15% "migliore su 3", calcolato in modo esatto
+   su tutte le partite stagionali del giocatore (ogni coppia/terna di partite pesa uguale). Chi è regolare guadagna poco sulla media,
+   chi alterna partite scarse e partite grandi guadagna molto. Δ = PDK DR − media. Fonti: PARTITE (roster e giocatori seguiti) + FAG 2026/27 (free agent). */
+(function(){
+const CD=window.CDR={r:"T",sq:"T",min:5,sort:"x",q:""};
+const C=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+const emax=(v,N)=>{const s=v.slice().sort((a,b)=>a-b),n=s.length;if(!n)return null;if(N>=n)return s[n-1];let t=0;for(let i=N;i<=n;i++)t+=s[i-1]*C(i-1,N-1);return t/C(n,N)};
+window.cdrVal=v=>v&&v.length?.85*emax(v,2)+.15*emax(v,3):null;
+const own=n=>{for(const [t,a] of Object.entries(ROSTER))if(a.some(p=>p[0]===n))return t;return null};
+function lista(){const M=new Map();
+ Object.entries(PARTITE||{}).forEach(([n,g])=>M.set(n,g.map(x=>x[3]).filter(x=>typeof x==="number")));
+ try{if(typeof FAG!=="undefined")Object.entries(FAG).forEach(([n,o])=>{const g=o&&o["2026/27"];if(g&&g.length&&!M.has(n))M.set(n,g.map(x=>x[3]).filter(x=>typeof x==="number"))})}catch(e){}
+ const out=[];M.forEach((v,n)=>{if(!v.length)return;const m=v.reduce((a,b)=>a+b,0)/v.length,x=cdrVal(v),t=own(n);out.push({n,v,g:v.length,m,x,d:x-m,r:ruoloDi(n),t,gl:!t&&typeof FA_OWN!=="undefined"&&FA_OWN[n]?FA_OWN[n]:null})});return out}
+const f1=v=>v==null?"–":v.toFixed(1).replace(".",",");
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function vCdr(){if(!COL.d){cur="campo";return vCampo()}
+ if(typeof FAG==="undefined"){try{faLoadG()}catch(e){}if(!window.__cdrW){window.__cdrW=setInterval(()=>{if(typeof FAG!=="undefined"||faGLoad==="err"){clearInterval(window.__cdrW);window.__cdrW=0;if(cur==="clsdr"){const y=scrollY;render();scrollTo(0,y)}}},400)}}
+ let L=lista().filter(x=>x.g>=CD.min);
+ if(CD.r!=="T")L=L.filter(x=>x.r===CD.r);
+ if(CD.sq==="DUC")L=L.filter(x=>x.t==="DUC");else if(CD.sq==="FA")L=L.filter(x=>!x.t);else if(CD.sq==="ALT")L=L.filter(x=>x.t&&x.t!=="DUC");
+ const q=CD.q.trim().toLowerCase();
+ const key={x:x=>x.x,m:x=>x.m,d:x=>x.d,g:x=>x.g}[CD.sort]||(x=>x.x);L.sort((a,b)=>key(b)-key(a)||b.x-a.x);
+ const rkX=new Map(lista().filter(x=>x.g>=CD.min).sort((a,b)=>b.x-a.x).map((x,i)=>[x.n,i+1]));
+ const chip=(k,v,l)=>`<button class="chchip" data-cdr="${k}|${v}" aria-pressed="${CD[k]===v}">${l}</button>`;
+ const th=(k,l)=>`<button type="button" data-cdrs="${k}"${CD.sort===k?' class="on"':""}>${l}${CD.sort===k?" ▾":""}</button>`;
+ const RC={G:"#dc2626",F:"#2563eb",C:"#facc15"},RL={G:"G",F:"A",C:"C"};
+ const rows=L.filter(x=>!q||x.n.toLowerCase().includes(q)).map((x,i)=>{const lg=x.t&&LOGO[x.t]?`<img class="cdlg" src="${LOGO[x.t]}" alt="">`:x.gl&&LOGO[x.gl]?`<img class="cdlg gl" src="${LOGO[x.gl]}" alt="">`:`<span class="cdfa">FA</span>`;
+  return`<div class="cdrow${x.t==="DUC"?" me":""}"><span class="cdk">${i+1}</span><span class="cdn"><span class="cdrl" style="background:${RC[x.r]||"#64748b"};color:${x.r==="C"?"#111":"#fff"}">${RL[x.r]||"?"}</span>${lg}<b>${esc(x.n)}</b></span><span class="cdx">${f1(x.x)}</span><span>${f1(x.m)}</span><span class="${x.d>=7?"ok":x.d<5?"ko":""}">+${f1(x.d)}</span><span class="cdg">${x.g}</span></div>`}).join("");
+ return`<div class="chwrap cdw"><button class="gback" id="cdback">‹ Hall of Fame Ducks</button>
+ <div class="chttl" style="margin:8px 2px 2px">Classifica Dreamers</div><div class="chsub" style="margin:0 2px 12px">Miglior partita del turno · stagione 2026/27</div>
+ <div class="chchips cdch">${chip("r","T","Tutti")}${chip("r","G","Guardie")}${chip("r","F","Ali")}${chip("r","C","Centri")}</div>
+ <div class="chchips cdch">${chip("sq","T","Tutti")}${chip("sq","DUC","Ducks")}${chip("sq","ALT","Altre squadre")}${chip("sq","FA","Free agent")}</div>
+ <input id="cdq" class="chq" type="search" placeholder="Cerca giocatore" value="${esc(CD.q)}" aria-label="Cerca giocatore">
+ <div class="cdtb"><div class="cdhd"><span class="cdk">#</span><span class="cdn">Giocatore</span>${th("x","PDK DR")}${th("m","Media")}${th("d","Δ")}${th("g","PG")}</div>${rows||`<div class="cdnone">Nessun giocatore</div>`}</div>
+ <p class="chft"><b>PDK DR</b> = quanto vale in media la <b>miglior partita del turno</b>, cioè il punteggio che conta in Dreamers. Turno tipo: 2 partite (peso 85%), a volte 3 (peso 15%). Si calcola in modo esatto su tutte le partite della stagione: ogni coppia (e terna) di partite pesa uguale e si prende la migliore. <b>Δ</b> = PDK DR − media: chi fa sempre lo stesso punteggio guadagna poco, chi alterna partite scarse e partite grandi guadagna molto (verde da +7, rosso sotto +5). PG = partite giocate (minimo ${CD.min}). Free agent dai dati ufficiali stagionali.</p></div>`}
+VIEWS.clsdr=vCdr;
+document.addEventListener("click",e=>{if(cur!=="clsdr")return;
+ if(e.target.closest("#cdback")){cur="sala";render();scrollTo(0,0);return}
+ const c=e.target.closest("[data-cdr]");if(c){const [k,v]=c.dataset.cdr.split("|");CD[k]=v;const y=scrollY;render();scrollTo(0,y);return}
+ const h=e.target.closest("[data-cdrs]");if(h){CD.sort=h.dataset.cdrs;const y=scrollY;render();scrollTo(0,y)}});
+document.addEventListener("input",e=>{if(cur!=="clsdr"||e.target.id!=="cdq")return;CD.q=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById("cdq");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}});
+const st=document.createElement("style");st.textContent=`.cdw{padding:2px 12px 40px!important}.cdrow,.cdhd{box-sizing:border-box}.cdch{margin:0 2px 8px}.cdch .chchip{padding:6px 12px;font-size:13px}
+.cdtb{display:grid;gap:4px}
+.cdhd,.cdrow{display:grid;grid-template-columns:24px minmax(0,1fr) 54px 44px 44px 24px;align-items:center;gap:4px}
+.cdhd{position:sticky;top:var(--hh,0px);z-index:2;background:var(--hd1,#1d1238);border-radius:10px;padding:7px 6px}
+.cdhd>*{appearance:none;border:0;background:none;padding:0;font:800 10.5px system-ui;letter-spacing:.03em;text-transform:uppercase;color:var(--red2,#c4b5fd);text-align:right;cursor:pointer;white-space:nowrap}
+.cdhd .on{color:#fff}.cdhd .cdn{text-align:left}.cdhd .cdk{text-align:center;cursor:default}
+.cdrow{background:var(--panel);border-radius:10px;padding:7px 6px;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;color:var(--fg)}
+.cdrow>span{text-align:right;white-space:nowrap}
+.cdrow .cdk{text-align:center;color:var(--muted);font-size:12px}.cdrow .cdg{color:var(--muted);font-size:12px}
+.cdrow .cdn{display:flex;align-items:center;gap:5px;min-width:0;text-align:left}.cdrow .cdn b{min-width:0;overflow:hidden;text-overflow:ellipsis;font:700 15px "Barlow Condensed",system-ui,sans-serif}
+.cdrow .cdrl{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:900 10px system-ui}
+.cdrow .cdlg{flex:none;width:20px;height:20px;object-fit:contain}.cdrow .cdlg.gl{opacity:.55}.cdrow .cdfa{flex:none;font:800 8.5px system-ui;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 2px}
+.cdrow .cdx{color:#fff;font-size:16px;font-weight:900;background:rgba(124,58,237,.4);border-radius:7px;padding:2px 5px}
+.cdrow .ok{color:#22c55e}.cdrow .ko{color:#f87171}.cdrow.me{box-shadow:inset 0 0 0 1.5px rgba(163,230,53,.55)}
+.cdnone{text-align:center;color:var(--muted);padding:14px}`;document.head.appendChild(st);
+})();</script>
 </body>
 </html>
