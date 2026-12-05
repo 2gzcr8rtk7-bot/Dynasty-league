@@ -17206,15 +17206,18 @@ let q=0;new MutationObserver(()=>{if(q||R.every(r=>B[r[0]]))return;q=setTimeout(
    su tutte le partite stagionali del giocatore (ogni coppia/terna di partite pesa uguale). Chi è regolare guadagna poco sulla media,
    chi alterna partite scarse e partite grandi guadagna molto. Δ = PDK DR − media. Fonti: PARTITE (roster e giocatori seguiti) + FAG 2026/27 (free agent). */
 (function(){
-const CD=window.CDR={r:"T",sq:"T",min:5,sort:"x",q:""};
+const CD=window.CDR={r:"T",sq:"T",min:5,sort:"x",q:"",fase:"reg"};
+/* (5/12 bis) pesi dal CALENDARIO VERO: per ogni turno della fase, quante partite gioca ogni squadra NBA (0 escluso) → quota di turni da 1, 2, 3, 4 partite */
+let PW=null;function pesi(){if(PW)return PW;const mk=(a,b)=>{const c=[0,0,0,0,0];for(let k=a;k<=b;k++){const t=DR_TURNI[k-1];if(!t)continue;const cnt={};for(let d=t[0];d<=t[1];d=drAdd(d,1))(TV.days[d]||[]).forEach(g=>{cnt[g[0]]=(cnt[g[0]]||0)+1;cnt[g[1]]=(cnt[g[1]]||0)+1});Object.values(cnt).forEach(n=>{c[Math.min(4,n)]++})}const T=c.reduce((x,y)=>x+y,0)||1;return c.map(x=>x/T)};
+ try{PW={reg:mk(1,DR_REG),po:mk(DR_REG+1,DR_TOT)}}catch(e){PW={reg:[0,.5,.5,0,0],po:[0,.1,.75,.15,0]}}return PW}
 const C=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
 const emax=(v,N)=>{const s=v.slice().sort((a,b)=>a-b),n=s.length;if(!n)return null;if(N>=n)return s[n-1];let t=0;for(let i=N;i<=n;i++)t+=s[i-1]*C(i-1,N-1);return t/C(n,N)};
-window.cdrVal=v=>v&&v.length?.85*emax(v,2)+.15*emax(v,3):null;
+window.cdrVal=(v,f)=>{if(!v||!v.length)return null;const w=pesi()[f||CD.fase]||pesi().reg;let t=0;for(let n=1;n<=4;n++)if(w[n])t+=w[n]*emax(v,n);return t};
 const own=n=>{for(const [t,a] of Object.entries(ROSTER))if(a.some(p=>p[0]===n))return t;return null};
 function lista(){const M=new Map();
  Object.entries(PARTITE||{}).forEach(([n,g])=>M.set(n,g.map(x=>x[3]).filter(x=>typeof x==="number")));
  try{if(typeof FAG!=="undefined")Object.entries(FAG).forEach(([n,o])=>{const g=o&&o["2026/27"];if(g&&g.length&&!M.has(n))M.set(n,g.map(x=>x[3]).filter(x=>typeof x==="number"))})}catch(e){}
- const out=[];M.forEach((v,n)=>{if(!v.length)return;const m=v.reduce((a,b)=>a+b,0)/v.length,x=cdrVal(v),t=own(n);out.push({n,v,g:v.length,m,x,d:x-m,r:ruoloDi(n),t,gl:!t&&typeof FA_OWN!=="undefined"&&FA_OWN[n]?FA_OWN[n]:null})});return out}
+ const out=[];M.forEach((v,n)=>{if(!v.length)return;const m=v.reduce((a,b)=>a+b,0)/v.length,x=cdrVal(v,CD.fase),t=own(n);out.push({n,v,g:v.length,m,x,d:x-m,r:ruoloDi(n),t,gl:!t&&typeof FA_OWN!=="undefined"&&FA_OWN[n]?FA_OWN[n]:null})});return out}
 const f1=v=>v==null?"–":v.toFixed(1).replace(".",",");
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function vCdr(){if(!COL.d){cur="campo";return vCampo()}
@@ -17228,22 +17231,25 @@ function vCdr(){if(!COL.d){cur="campo";return vCampo()}
  const chip=(k,v,l)=>`<button class="chchip" data-cdr="${k}|${v}" aria-pressed="${CD[k]===v}">${l}</button>`;
  const th=(k,l)=>`<button type="button" data-cdrs="${k}"${CD.sort===k?' class="on"':""}>${l}${CD.sort===k?" ▾":""}</button>`;
  const RC={G:"#dc2626",F:"#2563eb",C:"#facc15"},RL={G:"G",F:"A",C:"C"};
+ const DS=lista().filter(x=>x.g>=CD.min).map(x=>x.d).sort((p,q)=>p-q),q3=p=>DS.length?DS[Math.min(DS.length-1,Math.floor(p*DS.length))]:0,HI=q3(2/3),LO=q3(1/3);/* colori del Δ relativi alla fase: terzo più alto verde, terzo più basso rosso */
  const rows=L.filter(x=>!q||x.n.toLowerCase().includes(q)).map((x,i)=>{const lg=x.t&&LOGO[x.t]?`<img class="cdlg" src="${LOGO[x.t]}" alt="">`:x.gl&&LOGO[x.gl]?`<img class="cdlg gl" src="${LOGO[x.gl]}" alt="">`:`<span class="cdfa">FA</span>`;
-  return`<div class="cdrow${x.t==="DUC"?" me":""}"><span class="cdk">${i+1}</span><span class="cdn"><span class="cdrl" style="background:${RC[x.r]||"#64748b"};color:${x.r==="C"?"#111":"#fff"}">${RL[x.r]||"?"}</span>${lg}<b>${esc(x.n)}</b></span><span class="cdx">${f1(x.x)}</span><span>${f1(x.m)}</span><span class="${x.d>=7?"ok":x.d<5?"ko":""}">+${f1(x.d)}</span><span class="cdg">${x.g}</span></div>`}).join("");
+  return`<div class="cdrow${x.t==="DUC"?" me":""}"><span class="cdk">${i+1}</span><span class="cdn"><span class="cdrl" style="background:${RC[x.r]||"#64748b"};color:${x.r==="C"?"#111":"#fff"}">${RL[x.r]||"?"}</span>${lg}<b>${esc(x.n)}</b></span><span class="cdx">${f1(x.x)}</span><span>${f1(x.m)}</span><span class="${x.d>=HI?"ok":x.d<LO?"ko":""}">+${f1(x.d)}</span><span class="cdg">${x.g}</span></div>`}).join("");
  return`<div class="chwrap cdw"><button class="gback" id="cdback">‹ Hall of Fame Ducks</button>
  <div class="chttl" style="margin:8px 2px 2px">Classifica Dreamers</div><div class="chsub" style="margin:0 2px 12px">Miglior partita del turno · stagione 2026/27</div>
+ <div class="chchips cdch cdfase">${chip("fase","reg","Regular season")}${chip("fase","po","Playoff")}</div>
+ <div class="cdpw">${(()=>{const w=pesi()[CD.fase];return[1,2,3,4].filter(n=>w[n]>=.005).map(n=>`<span><b>${Math.round(w[n]*100)}%</b> turni da ${n} ${n===1?"partita":"partite"}</span>`).join("")})()}</div>
  <div class="chchips cdch">${chip("r","T","Tutti")}${chip("r","G","Guardie")}${chip("r","F","Ali")}${chip("r","C","Centri")}</div>
  <div class="chchips cdch">${chip("sq","T","Tutti")}${chip("sq","DUC","Ducks")}${chip("sq","ALT","Altre squadre")}${chip("sq","FA","Free agent")}</div>
  <input id="cdq" class="chq" type="search" placeholder="Cerca giocatore" value="${esc(CD.q)}" aria-label="Cerca giocatore">
  <div class="cdtb"><div class="cdhd"><span class="cdk">#</span><span class="cdn">Giocatore</span>${th("x","PDK DR")}${th("m","Media")}${th("d","Δ")}${th("g","PG")}</div>${rows||`<div class="cdnone">Nessun giocatore</div>`}</div>
- <p class="chft"><b>PDK DR</b> = quanto vale in media la <b>miglior partita del turno</b>, cioè il punteggio che conta in Dreamers. Turno tipo: 2 partite (peso 85%), a volte 3 (peso 15%). Si calcola in modo esatto su tutte le partite della stagione: ogni coppia (e terna) di partite pesa uguale e si prende la migliore. <b>Δ</b> = PDK DR − media: chi fa sempre lo stesso punteggio guadagna poco, chi alterna partite scarse e partite grandi guadagna molto (verde da +7, rosso sotto +5). PG = partite giocate (minimo ${CD.min}). Free agent dai dati ufficiali stagionali.</p></div>`}
+ <p class="chft"><b>PDK DR</b> = quanto vale in media la <b>miglior partita del turno</b>, cioè il punteggio che conta in Dreamers. <b>Regular season</b> e <b>Playoff</b> usano i turni veri del calendario: quante volte una squadra NBA gioca 1, 2 o 3 partite in un turno di quella fase (i playoff hanno turni da 4-5 notti, quindi più partite). Si calcola in modo esatto su tutte le partite della stagione: ogni coppia (e terna) di partite pesa uguale e si prende la migliore. <b>Δ</b> = PDK DR − media: chi fa sempre lo stesso punteggio guadagna poco, chi alterna partite scarse e partite grandi guadagna molto (in verde il terzo con Δ più alto, in rosso il terzo più basso, nella fase scelta). PG = partite giocate (minimo ${CD.min}). Free agent dai dati ufficiali stagionali.</p></div>`}
 VIEWS.clsdr=vCdr;
 document.addEventListener("click",e=>{if(cur!=="clsdr")return;
  if(e.target.closest("#cdback")){cur="sala";render();scrollTo(0,0);return}
  const c=e.target.closest("[data-cdr]");if(c){const [k,v]=c.dataset.cdr.split("|");CD[k]=v;const y=scrollY;render();scrollTo(0,y);return}
  const h=e.target.closest("[data-cdrs]");if(h){CD.sort=h.dataset.cdrs;const y=scrollY;render();scrollTo(0,y)}});
 document.addEventListener("input",e=>{if(cur!=="clsdr"||e.target.id!=="cdq")return;CD.q=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById("cdq");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}});
-const st=document.createElement("style");st.textContent=`.cdw{padding:2px 12px 40px!important}.cdrow,.cdhd{box-sizing:border-box}.cdch{margin:0 2px 8px}.cdch .chchip{padding:6px 12px;font-size:13px}
+const st=document.createElement("style");st.textContent=`.cdw{padding:2px 12px 40px!important}.cdrow,.cdhd{box-sizing:border-box}.cdch{margin:0 2px 8px}.cdpw{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 10px}.cdpw span{font:700 12px system-ui;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}.cdpw b{color:var(--fg)}.cdfase .chchip[aria-pressed="true"]{background:linear-gradient(180deg,#a3e635,#65a30d);border-color:#bef264;color:#1a2e05}.cdch .chchip{padding:6px 12px;font-size:13px}
 .cdtb{display:grid;gap:4px}
 .cdhd,.cdrow{display:grid;grid-template-columns:24px minmax(0,1fr) 54px 44px 44px 24px;align-items:center;gap:4px}
 .cdhd{position:sticky;top:var(--hh,0px);z-index:2;background:var(--hd1,#1d1238);border-radius:10px;padding:7px 6px}
