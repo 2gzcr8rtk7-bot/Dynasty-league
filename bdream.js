@@ -60,7 +60,19 @@ const T16={
  CON:{city:"San Jose",nick:"Condors",bg:"#94a3b8",fg:"#ffffff",trim:"#111827",mono:"SJ",ico:"wing",shape:"crest",gm:"Il tifoso",stile:"compra i nomi che ama, non quelli che servono: cuore prima dei conti",P:{p:.15,role:{G:1.03,F:1.03,C:.97},star:1.42,form:0,spend:.9,act:.5,sp:.35,cash:.75}},
  FLA:{city:"Miami",nick:"Flamingos",bg:"#f9a8d4",fg:"#ffffff",trim:"#0f172a",mono:"M",ico:"wing",shape:"circle",gm:"Il furbo",stile:"compra basso e vende alto: prende chi ha appena giocato male e cede chi è al picco",P:{p:.25,role:{G:1,F:1,C:1},star:1,form:-.45,spend:.6,act:.9,sp:.3,cash:1.15}},
  YET:{city:"Buffalo",nick:"Yetis",bg:"#67e8f9",fg:"#ffffff",trim:"#0e7490",mono:"B",ico:"paw",shape:"hex",gm:"Il fedele",stile:"si affeziona ai suoi e non scambia quasi mai: ali grosse e lunghi",P:{p:.1,role:{G:.96,F:1.07,C:1.1},star:1,form:0,spend:.5,act:.22,sp:.3,cash:1.2}},
- TIT:{city:"Detroit",nick:"Titans",bg:"#f59e0b",fg:"#ffffff",trim:"#e5e7eb",mono:"D",ico:"bolt",shape:"shield",gm:"Il generale",stile:"tutto e subito, ogni anno: il futuro non esiste, la cassa serve a vincere adesso",P:{p:1,role:{G:1,F:1,C:1},star:1,form:.3,spend:1,act:.9,sp:.7,cash:.7}}};
+ TIT:{city:"Detroit",nick:"Titans",bg:"#f59e0b",fg:"#ffffff",trim:"#e5e7eb",mono:"D",ico:"bolt",shape:"shield",gm:"Il generale",stile:"tutto e subito, ogni anno: il futuro non esiste, la cassa serve a vincere adesso",P:{p:1,role:{G:1,F:1,C:1},star:1,form:.3,spend:1,act:.9,sp:.7,cash:.7}},
+ BEA:{city:"Kodiak",nick:"Bears",bg:"#a16207",fg:"#ffffff",trim:"#fde68a",mono:"K",ico:"paw",shape:"shield",gm:"Il guardiano",stile:"difende la sua tana: lunghi e ali forti, e i suoi titolari non li molla",P:{p:.3,role:{G:.96,F:1.05,C:1.09},star:1,form:0,spend:.6,act:.4,sp:.35,cash:1.1}},
+ TIG:{city:"Cincinnati",nick:"Tigers",bg:"#fb923c",fg:"#ffffff",trim:"#111827",mono:"C",ico:"paw",shape:"circle",gm:"Il cacciatore",stile:"punta una preda e non la molla: aste al rialzo finché non è sua",P:{p:.45,role:{G:1,F:1,C:1},star:1.15,form:.25,spend:.92,act:.75,sp:.45,cash:.85}},
+ BDG:{city:"Brooklyn",nick:"Bulldogs",bg:"#1d4ed8",fg:"#ffffff",trim:"#f8fafc",mono:"B",ico:"fang",shape:"shield",gm:"Il mastino",stile:"testardo: tratta fino allo sfinimento e lo scambio deve vincerlo lui",P:{p:.2,role:{G:1,F:1,C:1},star:.95,form:0,spend:.45,act:.6,sp:.2,cash:1.38}},
+ RAM:{city:"Aspen",nick:"Rams",bg:"#8b5cf6",fg:"#ffffff",trim:"#fde68a",mono:"A",ico:"bolt",shape:"hex",gm:"Il montanaro",stile:"sale piano e non cade mai: regolarità, minuti sicuri, niente colpi di testa",P:{p:.05,role:{G:1,F:1.03,C:1.03},star:.88,form:-.1,spend:.5,act:.45,sp:.2,cash:1.15}},
+ PEL:{city:"Key West",nick:"Pelicans",bg:"#2dd4bf",fg:"#ffffff",trim:"#fb923c",mono:"KW",ico:"wing",shape:"circle",gm:"Il pescatore",stile:"pesca ogni settimana tra i free agent: tante aste piccole, mai un colpo grosso",P:{p:.1,role:{G:1.02,F:1,C:1},star:.9,form:.35,spend:.4,act:.92,sp:.3,cash:1.05}},
+ WIZ:{city:"Salem",nick:"Wizards",bg:"#818cf8",fg:"#ffffff",trim:"#fbbf24",mono:"S",ico:"bolt",shape:"crest",gm:"L'illusionista",stile:"fa sparire due giocatori e ne fa comparire uno: pacchetti, scambi larghi e tante parole",P:{p:.15,role:{G:1.04,F:1,C:.98},star:1.1,form:.2,spend:.65,act:.97,sp:.3,cash:1}},
+ KNI:{city:"Fort Knox",nick:"Knights",bg:"#cbd5e1",fg:"#ffffff",trim:"#dc2626",mono:"FK",ico:"star",shape:"crest",gm:"Il cavaliere",stile:"parola data, parola mantenuta: paga il giusto, non frega nessuno e vuole lo stesso dagli altri",P:{p:.4,role:{G:1.03,F:1.02,C:1},star:1,form:0,spend:.7,act:.55,sp:.4,cash:1}},
+ HOR:{city:"Beeville",nick:"Hornets",bg:"#fde047",fg:"#ffffff",trim:"#111827",mono:"B",ico:"bolt",shape:"hex",gm:"Il guastafeste",stile:"punge tutti: rilancia nelle aste degli altri e si butta sulle speciali",P:{p:.35,role:{G:1.05,F:1,C:.97},star:1.05,form:.3,spend:.88,act:.88,sp:.75,cash:.82}},
+ KAN:{city:"Akron",nick:"Kangaroos",bg:"#16a34a",fg:"#ffffff",trim:"#fde047",mono:"A",ico:"bolt",shape:"circle",gm:"Il saltatore",stile:"salta da un'idea all'altra: un mese compra per vincere, il mese dopo ricostruisce",P:{p:0,role:{G:1,F:1.04,C:1},star:1.05,form:.55,spend:.7,act:.93,sp:.4,cash:.95}},
+ COY:{city:"El Paso",nick:"Coyotes",bg:"#e2725b",fg:"#ffffff",trim:"#fde68a",mono:"EP",ico:"paw",shape:"crest",gm:"L'opportunista",stile:"vive di avanzi: prende chi gli altri hanno appena tagliato o svalutato, e spende pochissimo",P:{p:.1,role:{G:1,F:1,C:1},star:.9,form:-.3,spend:.28,act:.7,sp:.15,cash:1.35}},
+ COU:{city:"Boulder",nick:"Cougars",bg:"#a855f7",fg:"#ffffff",trim:"#fde68a",mono:"B",ico:"paw",shape:"shield",gm:"La solitaria",stile:"non tratta quasi con nessuno: la squadra se la fa da sola, al draft e al mercato libero",P:{p:.25,role:{G:1,F:1.05,C:1},star:1.1,form:.1,spend:.72,act:.25,sp:.5,cash:1}},
+ TOR:{city:"Amarillo",nick:"Bulls",bg:"#dc2626",fg:"#ffffff",trim:"#f8fafc",mono:"A",ico:"bolt",shape:"shield",gm:"Il toro",stile:"testa bassa e carica: stelle, tutto sul presente e zero pazienza",P:{p:.92,role:{G:1,F:1.02,C:1.03},star:1.27,form:.2,spend:.96,act:.85,sp:.6,cash:.72}}};
 const ALL=Object.keys(T16);
 ALL.forEach(t=>{const x=T16[t];x.name=x.city+" "+x.nick;{const n=parseInt(x.trim.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;x.acc=l<.3?x.bg:x.trim}});
 const TM=new Proxy(T16,{get:(o,t)=>o[t]||{name:"Free agent",nick:"FA",city:"",bg:"#334155",fg:"#fff",trim:"#94a3b8",acc:"#94a3b8",gm:"",stile:"",P:{p:0,role:{G:1,F:1,C:1},star:1,form:0,spend:.5,act:.5,sp:.3,cash:1}}});
@@ -618,12 +630,221 @@ Object.assign(ART,{/* orca: testa che sfonda l'acqua, fauci aperte */
   `<path d="M116 84 L160 88 L166 122 L154 152 L118 142 Z" fill="${K}"/>`+
   OL(6,`<path d="M50 156 C42 124 44 86 62 60 C80 36 118 30 142 46 C152 53 158 64 160 78 L168 124 L157 122 L150 94 L120 90 C114 98 116 108 124 112 L144 116 L154 156 L114 156 C106 148 100 140 98 130 L92 156 Z" fill="#9aa5b5"/>`)+
   `<path d="M50 156 C44 126 46 98 58 76 C58 104 66 132 82 156 Z M98 130 C100 140 106 148 114 156 L154 156 L150 140 C134 146 114 142 98 130 Z M150 94 L157 122 L168 124 L162 92 Z" fill="#5b6577"/><path d="M66 62 C84 40 116 36 140 50 C118 44 92 50 76 70 C66 84 62 100 62 116 C56 98 58 76 66 62 Z M124 112 L144 116 L147 128 C138 122 130 118 124 112 Z" fill="${T}"/>
-  <path d="M104 86 C122 72 146 72 160 80 L161 90 C146 82 126 82 112 92 Z" fill="#3f4858"/><path d="M126 98 L148 102 L130 106 Z" fill="${W}"/><circle cx="92" cy="140" r="3" fill="#3f4858"/><circle cx="60" cy="140" r="3" fill="${T}"/>`});
+  <path d="M104 86 C122 72 146 72 160 80 L161 90 C146 82 126 82 112 92 Z" fill="#3f4858"/><path d="M126 98 L148 102 L130 106 Z" fill="${W}"/><circle cx="92" cy="140" r="3" fill="#3f4858"/><circle cx="60" cy="140" r="3" fill="${T}"/>`,/* orso bruno che ruggisce, di fronte */
+ BEA:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
+  const b=m(`<circle cx="146" cy="30" r="17" fill="#5e3616"/>`)+`<path d="${sy([[100,18],[122,20],[142,34],[154,58],[153,82],[164,96],[151,102],[158,118],[143,122],[136,140],[120,152],[100,156]])}" fill="#5e3616"/>`;
+  return `<g stroke="${T}" stroke-width="13" stroke-linejoin="round">${b}</g>`+OL(7,`<path d="M14 166 L24 138 L56 122 L144 122 L176 138 L186 166Z" fill="#40230d"/>`+b)+
+  m(`<circle cx="147" cy="31" r="8.5" fill="#2e1808"/>
+  <path d="M153 82 L164 96 L151 102 L158 118 L143 122 L136 140 L120 152 C128 136 132 118 134 100 C142 96 150 90 153 82Z" fill="#40230d"/>
+  <path d="M100 24 L120 26 L136 38 L126 46 L112 40 L100 44Z M150 134 L172 142 L176 152Z" fill="#84522a"/>
+  <path d="M103 77 L141 55 L140 70 L114 85Z" fill="${D0}"/>
+  <path d="M114 85 L139 71 L134 85 L119 89Z" fill="${T}"/><circle cx="127" cy="82" r="3" fill="${D0}"/>`)+
+  OL(4,`<path d="M100 74 L112 76 C128 82 136 100 133 122 C130 142 116 154 100 156 C84 154 70 142 67 122 C64 100 72 82 88 76Z" fill="#e3bd85"/>`)+
+  m(`<path d="M133 122 C130 142 116 154 100 156 L100 150 C114 146 124 136 126 116Z" fill="#b88a52"/>
+  <path d="M100 80 L116 81 L110 96 L100 100Z" fill="${D0}"/>
+  <path d="M100 106 L120 103 C126 122 120 144 100 148Z" fill="#7f1d1d" stroke="${D0}" stroke-width="2.5"/>
+  <path d="M100 132 C110 130 115 137 112 144 L100 148Z" fill="#f87171"/>
+  <path d="M110 104.5 L120 103 L117 122Z M104 147 L113 143 L109 127Z" fill="${W}" stroke="${D0}" stroke-width="1.5" stroke-linejoin="round"/>`)+
+  `<path d="M100 100 V106" stroke="${D0}" stroke-width="2.5"/>`},
+ /* tigre che ruggisce, di fronte */
+ TIG:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
+  const b=`<path d="${sy([[100,20],[116,24],[128,22],[146,8],[160,32],[156,52],[168,66],[160,80],[178,88],[164,100],[176,114],[158,120],[160,136],[144,138],[130,152],[100,160]])}" fill="#e8610e"/>`;
+  return `<g stroke="${W}" stroke-width="13" stroke-linejoin="round">${b}</g>`+OL(7,`<path d="M18 166 L30 142 L60 128 L140 128 L170 142 L182 166Z" fill="#c2500a"/>`+b)+
+  m(`<path d="M160 80 L178 88 L164 100 L176 114 L158 120 L160 136 L144 138 L130 152 L100 160 L100 120 L130 104 L146 84Z" fill="${W}"/>
+  <path d="M160 136 L144 138 L130 152 L100 160 V152 L126 144Z" fill="#cbd5e1"/>
+  <path d="M132 28 L146 16 L154 34 L148 46Z" fill="#7c2d12"/>
+  <path d="M100 22 L105 26 L100 48Z M112 28 L119 29 L111 50Z M124 30 L132 36 L120 54Z M164 72 L142 80 L160 86Z M172 92 L148 98 L166 104Z" fill="${T}"/>
+  <path d="M108 72 L138 54 L140 62 L108 78Z" fill="${W}"/>
+  <path d="M104 82 L140 61 L139 73 L114 88Z" fill="${D0}"/>
+  <path d="M114 88 L138 74 L133 86 L119 90Z" fill="#fde047"/><circle cx="126" cy="84" r="2.6" fill="${D0}"/>`)+
+  OL(4,`<path d="M100 92 L116 96 C130 100 136 114 132 128 L120 150 L100 156 L80 150 L68 128 C64 114 70 100 84 96Z" fill="${W}"/>`)+
+  m(`<path d="M100 90 L114 91 L108 102 L100 105Z" fill="#f87171" stroke="${D0}" stroke-width="2"/>
+  <path d="M100 110 L122 106 C128 124 120 146 100 150Z" fill="#7f1d1d" stroke="${D0}" stroke-width="2.5"/>
+  <path d="M100 134 C110 132 115 139 112 146 L100 150Z" fill="#f87171"/>
+  <path d="M110 107.5 L121 106 L118 128Z M104 149 L113 145 L110 129Z" fill="${W}" stroke="${D0}" stroke-width="1.5"/>`)},
+ /* bulldog imbronciato con collare borchiato */
+ BDG:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
+  return OL(7,m(`<path d="M128 22 L158 8 L180 30 L172 56 L150 40Z" fill="#8a5a2b"/>`)+
+  `<path d="${sy([[100,12],[122,14],[142,26],[152,46],[156,70],[168,88],[166,108],[152,122],[130,128],[100,130]])}" fill="#cf9f63"/>`)+
+  m(`<path d="M158 8 L180 30 L172 56 L162 30Z" fill="#5f3c1a"/>
+  <path d="M100 17 L120 19 L134 29 L122 34 L100 30Z" fill="#e8c38c"/>
+  <path d="M156 70 L168 88 L166 108 L152 122 L130 128 C140 116 148 100 146 82Z" fill="#a87742"/>
+  <path d="M104 44 C110 39 118 40 126 46 M100 50 L104 57" stroke="#a87742" stroke-width="3" fill="none"/>
+  <path d="M103 64 L136 46 L141 57 L116 71Z" fill="${D0}"/>
+  <path d="M115 71 L139 59 L135 70 L121 74Z" fill="${W}"/><circle cx="127" cy="68" r="3" fill="${D0}"/>`)+
+  OL(4,`<path d="M100 66 L112 68 C130 70 146 82 146 102 C146 116 134 124 122 120 L100 124 L78 120 C66 124 54 116 54 102 C54 82 70 70 88 68Z" fill="${W}"/>`)+
+  m(`<path d="M146 102 C146 116 134 124 122 120 L100 124 V118 L120 114 C130 114 136 106 137 94Z" fill="#cbd5e1"/>
+  <path d="M100 68 L116 69 C120 74 116 82 108 84 L100 86Z" fill="${D0}"/>
+  <path d="M100 98 C112 98 124 104 129 116" stroke="${D0}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M110 100 L120 105 L114 88Z" fill="${W}" stroke="${D0}" stroke-width="1.6" stroke-linejoin="round"/>`)+
+  `<path d="M100 86 V98" stroke="${D0}" stroke-width="3"/>`+
+  `<g transform="translate(0 -7)">`+OL(5,`<path d="M32 158 L38 118 C64 138 136 138 162 118 L168 158Z" fill="#dc2626"/>`)+
+  `<path d="M34 144 C70 160 130 160 166 144 L168 158 L32 158Z" fill="#991b1b"/>
+  <path d="M44 138 l6 -13 l7 15z M68 147 l6 -14 l7 15z M93 150 l7 -14 l7 14z M119 148 l7 -15 l6 14z M143 140 l7 -15 l6 13z" fill="${T}" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/></g>`},
+ /* ariete di tre quarti, corna a spirale */
+ RAM:(P,T,W,K)=>OL(7,`<path d="M126 44 C134 18 174 14 186 46 C192 70 188 90 180 98 C180 82 172 62 158 54 C148 48 140 52 136 60Z" fill="#c9953f"/>
+  <path d="M34 166 L44 134 L58 140 L62 118 L80 128 L120 120 L150 134 L160 146 L172 166Z" fill="${W}"/>
+  <circle cx="70" cy="86" r="34" fill="#3b3350"/>
+  <path d="M96 58 L104 46 L112 36 L121 43 L130 34 L138 46 L152 60 L156 82 L174 108 C180 122 174 136 160 138 L146 140 L128 132 L112 114 L100 92Z" fill="${W}"/>`)+
+  `<path d="M150 27 L152 48 M171 33 L163 56 M185 56 L172 66 M188 80 L178 82" stroke="#6b4416" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M44 150 L60 144 L84 150 L120 140 L150 146 L162 150 L172 166 L34 166Z" fill="#cbd5e1"/>
+  <path d="M100 92 L112 114 L128 132 L146 140 L160 138 C148 130 140 114 136 98 L120 84 L104 78Z" fill="#cbd5e1"/>
+  <path d="M112 114 L128 132 L146 140 L160 138 C146 136 132 128 122 114Z" fill="#94a3b8"/>
+  <path d="M164 110 L175 110 C180 122 174 134 164 137 L156 128Z" fill="#334155"/><path d="M168 122 l5 -2 l-2 5z" fill="${D0}"/>
+  <path d="M163 137 L146 128 L136 131" stroke="${D0}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M106 66 L142 82 L140 91 L112 80Z" fill="${D0}"/>
+  <path d="M114 81 L138 90 L123 96Z" fill="#fde047" stroke="${D0}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="126" cy="89.5" r="2.5" fill="${D0}"/>
+  <path d="M148 80 L158 68 L159 78 L153 87Z" fill="${D0}"/>`+
+  OL(4,`<path d="M100 88 L68 92 L84 104Z" fill="#cbd5e1"/>`)+`<path d="M95 91 L76 93 L85 100Z" fill="#94a3b8"/>`+
+  OL(7,`<path d="M106 46 C92 30 60 26 40 42 C16 60 14 100 38 122 C60 142 96 138 108 112 C114 98 106 86 94 84 C100 96 94 110 80 114 C62 120 44 106 42 86 C40 68 54 54 72 56 C84 57 92 64 96 72Z" fill="#e2b565"/>`)+
+  `<path d="M40 42 C16 60 14 100 38 122 C60 142 96 138 108 112 C96 128 66 132 46 116 C26 98 26 64 40 42Z" fill="#a8742c"/>
+  <path d="M104 46 C92 32 62 28 44 42 C62 34 86 36 100 50Z" fill="${T}"/>
+  <path d="M70 57 L69 31 M49 63 L37 51 M41 84 L20 84 M50 104 L37 117 M70 114 L70 134 M88 110 L98 126 M92 62 L101 42" stroke="#6b4416" stroke-width="2.5" stroke-linecap="round"/>`,/* pellicano di profilo, becco enorme, sguardo cattivo */
+ PEL:(P,T,W,K)=>OL(7,`<path d="M20 165 C22 140 38 124 56 116 C54 104 56 94 62 86 C52 78 46 66 46 54 L20 60 L38 45 L16 32 L48 32 C56 18 74 10 92 12 C110 14 124 26 126 42 L122 76 C118 92 110 100 106 108 L112 112 C134 122 152 142 160 165 Z" fill="${W}"/>`)+
+  `<path d="M46 54 L20 60 L38 45 L16 32 L48 32 L56 46 Z" fill="#cbd5e1"/>
+  <path d="M106 110 C92 106 80 98 70 84 C72 100 78 114 88 124 L118 126 Z" fill="#cbd5e1"/>
+  <path d="M20 165 C22 138 40 120 62 112 L72 126 L54 131 L64 142 L46 146 L56 156 L40 165 Z" fill="#64748b"/>
+  <path d="M160 165 C152 142 134 122 112 110 L110 124 L126 131 L120 142 L136 148 L132 158 L146 165 Z" fill="#94a3b8"/>`+
+  OL(6,`<path d="M106 62 C136 74 160 90 179 107 C172 140 136 148 116 128 C103 112 102 84 106 62 Z" fill="#fcd34d"/>
+  <path d="M108 33 L124 32 C152 44 176 70 189 100 C191 109 184 114 179 107 C160 90 136 74 106 62 Z" fill="${T}"/>`)+
+  `<path d="M179 107 C172 140 136 148 116 128 C138 136 158 128 167 98 Z" fill="#f59e0b"/>
+  <path d="M114 78 C116 96 124 112 136 122 M131 86 C135 100 143 110 153 116" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M122 37 C144 47 164 64 178 86 C158 68 140 57 118 48 Z" fill="${shade0(T,-.45)}"/>
+  <path d="M179 107 C184 114 191 109 189 100 L181 93 L173 100 Z" fill="#7c2d12"/>
+  <path d="M134 52 l10 5" stroke="${D0}" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M64 27 L108 41 L106 50 L70 42 Z" fill="${D0}"/>
+  <path d="M75 44 L105 50 L90 61 Z" fill="#fde047" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/><circle cx="91" cy="52.5" r="2.8" fill="${D0}"/>
+  <path d="M60 22 C70 16 82 14 94 16 C82 18 72 22 64 30 Z" fill="#e2e8f0"/>`,
+ /* mago: cappello a punta, barba bianca, sguardo torvo */
+ WIZ:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,N="#312e81",N2="#1e1b4b";
+  return OL(7,`<path d="M100 114 L60 116 L28 131 L14 165 H186 L172 131 L140 116 Z" fill="${N}"/>`)+
+  `<path d="M140 116 L172 131 L186 165 L162 165 C160 146 152 128 140 116 Z" fill="${N2}"/>`+
+  OL(5,`<path d="M64 64 H136 L134 106 L100 116 L66 106 Z" fill="#e8b48a"/>`)+
+  `<path d="M64 64 H136 L135 86 H65 Z" fill="#b9805a"/>`+
+  OL(6,`<path d="M100 112 L118 106 L128 88 L139 86 L147 114 L139 122 L147 141 L131 140 L130 156 L114 152 L100 167 L86 152 L70 156 L69 140 L53 141 L61 122 L53 114 L61 86 L72 88 L82 106 Z" fill="${W}"/>`)+
+  `<path d="M139 122 L147 141 L131 140 L130 156 L114 152 L100 167 L86 152 L70 156 L69 140 C84 150 116 150 132 120 Z" fill="#cbd5e1"/>
+  <path d="M88 122 L112 122 L100 134 Z" fill="#7f1d1d" stroke="${D0}" stroke-width="2"/>`+
+  OL(4,m(`<path d="M100 112 C112 103 130 108 146 127 C128 126 112 129 100 123 Z" fill="${W}"/>`)+`<path d="M100 88 L112 108 L100 118 L88 108 Z" fill="#d99a6c"/>`)+
+  `<path d="M100 88 L112 108 L100 118 Z" fill="#b9805a"/>`+
+  m(`<path d="M109 100 L133 91 L131 101 L116 105 Z" fill="${T}" stroke="${D0}" stroke-width="1.5"/><circle cx="122" cy="99" r="2.8" fill="${D0}"/>`)+
+  OL(4,m(`<path d="M102 94 L134 78 L147 84 L132 91 L108 101 Z" fill="${W}"/>`))+
+  OL(7,`<path d="M54 56 L86 20 C100 6 128 2 152 10 L170 24 C152 22 140 26 134 34 L148 56 Z" fill="${N}"/>
+  <path d="M12 68 C40 50 70 46 100 46 C130 46 160 50 188 68 C160 80 130 76 100 76 C70 76 40 80 12 68 Z" fill="${N}"/>`)+
+  `<path d="M134 34 L146 52 L120 46 C122 32 130 20 152 10 L170 24 C152 22 140 26 134 34 Z" fill="${N2}"/>
+  <path d="M64 44 L90 21 C98 14 108 11 118 10 C104 18 92 30 82 44 Z" fill="#4f46e5"/>
+  <path d="M12 68 C40 78 70 74 100 74 C130 74 160 78 188 68 C160 63 130 65 100 65 C70 65 40 63 12 68 Z" fill="${N2}"/>
+  <path d="M55 55 C80 47 122 47 147 55 L141 40 C120 33 84 33 66 42 Z" fill="${T}" stroke="${D0}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M90 33 H112 V55 H90 Z" fill="${shade0(T,-.5)}" stroke="${D0}" stroke-width="2.5" stroke-linejoin="round"/><path d="M96 39 H106 V49 H96 Z" fill="${D0}"/>
+  <path d="M136 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="${T}"/>`},
+ /* elmo da cavaliere di tre quarti, pennacchio rosso */
+ KNI:(P,T,W,K)=>OL(7,`<path d="M16 165 C18 140 40 126 66 124 L140 124 C162 126 182 140 184 165 Z" fill="#475569"/>
+  <path d="M100 26 C92 8 64 2 42 14 C22 26 8 50 14 80 L25 75 L21 98 L33 93 L33 115 L44 108 C40 94 44 82 52 72 C50 54 62 38 84 36 Z" fill="${T}"/>`)+
+  `<path d="M44 108 C40 94 44 82 52 72 C50 54 62 38 84 36 C62 30 42 44 38 62 C30 76 32 96 44 108 Z" fill="${shade0(T,.35)}"/>
+  <path d="M88 16 C70 8 50 12 38 26 C52 20 70 20 84 26 Z" fill="${shade0(T,-.45)}"/>
+  <path d="M26 44 C22 56 22 68 26 80 M34 30 C30 36 28 40 27 44" stroke="${shade0(T,.35)}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M16 165 C18 140 40 126 66 124 L74 138 C54 140 40 150 36 165 Z" fill="#334155"/>
+  <path d="M140 124 C162 126 182 140 184 165 L170 165 C166 148 154 136 136 134 Z" fill="#94a3b8"/>`+
+  OL(7,`<path d="M52 134 L46 72 C48 42 72 22 102 22 C130 22 150 38 156 60 L178 100 L152 114 L144 140 L100 150 Z" fill="#7b8ba3"/>`)+
+  `<path d="M52 134 L46 72 C48 52 58 38 74 29 C66 54 68 104 80 144 Z" fill="#4b5a70"/>
+  <path d="M96 28 C118 25 138 34 148 54 C134 44 116 38 94 38 Z" fill="#e2e8f0"/>
+  <path d="M134 60 L178 100 L152 114 L144 140 L128 144 L132 110 Z" fill="#9fb0c6"/>
+  <path d="M134 84 L176 99 L152 113 L134 108 Z" fill="#e2e8f0"/>
+  <path d="M82 62 L134 58 L158 58 L168 80 L134 86 L86 84 Z" fill="${D0}"/>
+  <path d="M132 22 L136 58 L134 110 L128 144" stroke="${D0}" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+  <path d="M98 68 L126 66 L124 76 L104 78 Z M142 66 L158 65 L161 74 L144 77 Z" fill="${T}"/>
+  <path d="M106 70 L120 69 L119 73 L108 74 Z M146 68 L155 68 L156 72 L147 73 Z" fill="#fde047"/>
+  <path d="M96 100 V124 M108 100 V128 M120 100 V130 M142 104 V122 M152 106 V114" stroke="${D0}" stroke-width="4" stroke-linecap="round"/>
+  <path d="M52 134 L100 150 L144 140 L142 150 L100 160 L54 144 Z" fill="#fbbf24" stroke="${D0}" stroke-width="2.5" stroke-linejoin="round"/>
+  <g fill="#fbbf24" stroke="${D0}" stroke-width="1.5"><circle cx="64" cy="76" r="3.5"/><circle cx="66" cy="112" r="3.5"/><circle cx="94" cy="24" r="6"/></g>`,
+ /* calabrone di fronte: ali aperte, pungiglione */
+ HOR:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,A="#f59e0b";
+  return OL(7,m(`<path d="M118 92 C146 92 172 104 182 126 C160 130 134 120 116 104 Z" fill="#cbd5e1"/>
+  <path d="M116 78 C136 46 166 28 188 32 C192 58 174 86 138 96 Z" fill="#f1f5f9"/>
+  <path d="M82 20 C72 6 54 6 40 20" fill="none" stroke-width="10"/>`)+
+  `<path d="M100 84 L124 88 L136 106 L132 126 L118 144 L108 152 L100 167 L92 152 L82 144 L68 126 L64 106 L76 88 Z" fill="${T}"/>
+  <ellipse cx="100" cy="82" rx="27" ry="19" fill="${T}"/>`)+
+  m(`<path d="M116 78 C136 46 166 28 188 32 C170 44 150 62 136 86 Z" fill="${W}"/>
+  <path d="M124 84 C142 66 162 50 184 40 M124 100 C142 104 160 112 176 122" stroke="#64748b" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M100 100 L122 96 L135 106 L133 118 L100 116 Z M100 126 L130 128 L120 142 L100 138 Z M100 66 L122 70 L126 84 L114 94 L100 96 Z" fill="${A}"/>
+  <path d="M122 96 L135 106 L133 118 L124 117 Z M130 128 L120 142 L114 141 L121 128 Z" fill="#b45309"/>`)+
+  `<path d="M100 167 L93 150 L107 150 Z" fill="#e2e8f0" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/>`+
+  OL(6,`<path d="M100 12 L122 14 L142 30 L142 52 L126 72 L112 84 L88 84 L74 72 L58 52 L58 30 L78 14 Z" fill="${T}"/>`)+
+  m(`<path d="M100 36 L110 44 L114 62 L108 74 L100 76 Z" fill="${A}"/>
+  <path d="M108 48 L138 30 L141 52 L127 68 L113 62 Z" fill="${W}" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M104 50 L140 26 L141 38 L110 56 Z" fill="${D0}"/>
+  <circle cx="124" cy="53" r="4.5" fill="#dc2626"/><circle cx="124" cy="53" r="2" fill="${D0}"/>
+  <path d="M103 74 L117 68 L114 86 L104 94 Z" fill="${W}" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/>`)},/* canguro pugile: testa di profilo, orecchie dritte, guantoni alzati */
+ KAN:(P,T,W,K)=>OL(7,`<path d="M72 48 C56 34 52 16 60 6 C76 14 88 30 90 44 Z M94 44 C88 28 94 12 108 4 C120 16 122 32 114 44 Z" fill="#c8823e"/>
+  <path d="M18 166 C20 140 34 120 56 110 L60 80 C58 62 64 50 74 44 L112 40 C128 44 140 52 150 62 L176 74 C184 78 185 88 179 93 L171 100 C158 106 146 108 136 106 C130 114 128 124 132 132 C152 138 168 150 172 166 Z" fill="#c8823e"/>`)+
+  `<path d="M72 40 C62 30 60 20 63 13 C73 20 81 30 84 42 Z M99 40 C95 28 99 18 107 11 C114 20 115 32 110 41 Z" fill="#f3c9a5"/>
+  <path d="M56 110 L60 80 C59 68 61 58 66 52 C70 76 86 96 112 104 C104 118 104 134 110 150 L100 166 L18 166 C20 140 34 120 56 110 Z" fill="#96562a"/>
+  <path d="M136 106 C130 114 128 124 132 132 C152 138 168 150 172 166 L108 166 C106 140 116 118 136 106 Z" fill="#f6dfb4"/>
+  <path d="M84 46 L112 42 C128 46 140 54 150 64 L176 76 L150 75 C136 65 116 55 84 46 Z" fill="#e6ad68"/>
+  <path d="M96 78 C108 90 124 92 141 88 C133 92 132 100 136 106 C120 106 104 96 96 78 Z" fill="#b06c30"/>
+  <path d="M180 88 L171 100 C158 106 146 108 136 106 C130 99 133 90 143 87 C156 85 168 86 180 88 Z" fill="#f6dfb4"/>
+  <path d="M177 95 L144 95 C147 102 158 105 170 101 Z" fill="#7f1d1d" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M171 95 l-7 0 l4 6z M159 95 l-6 0 l3 6z" fill="${W}"/>
+  <path d="M168 74 C180 73 187 81 183 89 C176 91 170 86 168 74 Z" fill="${D0}"/><circle cx="178" cy="79" r="1.7" fill="${W}"/>
+  <path d="M104 50 L144 62 L142 69 L110 62 Z" fill="${D0}"/>
+  <path d="M114 63 L140 69 L127 76 Z" fill="${T}" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/><circle cx="128" cy="69.5" r="2.6" fill="${D0}"/>`+
+  OL(6,`<path d="M142 148 L174 154 L172 168 L138 168 Z M28 144 L58 138 L62 168 L30 168 Z" fill="${T}"/>
+  <path d="M140 150 C130 136 134 116 150 110 C166 104 184 112 187 128 C189 142 182 152 172 156 Z M60 140 C68 126 64 106 48 100 C32 94 15 102 13 118 C11 132 19 142 29 146 Z" fill="#dc2626"/>`)+
+  `<path d="M140 150 C152 152 174 146 187 130 C188 142 182 152 172 156 Z M60 140 C48 144 26 138 13 120 C12 132 19 142 29 146 Z" fill="#991b1b"/>
+  <path d="M144 122 C148 114 158 110 168 111 C158 114 152 118 148 126 Z M22 108 C28 102 38 100 46 102 C36 104 30 108 26 114 Z" fill="#fca5a5"/>
+  <path d="M152 138 C146 130 150 120 158 120 C166 122 166 132 160 140 M48 130 C54 122 50 112 42 112 C34 114 34 124 40 132" fill="none" stroke="${D0}" stroke-width="2.5" stroke-linecap="round"/>`,
+ /* coyote di profilo che ringhia, guance a ciuffi */
+ COY:(P,T,W,K)=>OL(7,`<path d="M178 166 L184 142 L168 134 L182 114 L164 106 L170 86 L156 76 L160 10 L128 50 L112 8 L96 54 C82 58 68 66 58 74 L22 80 C12 82 8 90 14 98 L24 100 L80 110 L36 127 C46 137 64 141 80 138 L60 150 L80 151 L56 166 Z" fill="#8d8478"/>`)+
+  `<path d="M178 166 L184 142 L168 134 L182 114 L166 108 L150 124 L158 136 L138 140 L140 152 L120 150 L100 158 L80 151 L56 166 Z" fill="#5a5148"/>
+  <path d="M160 10 L154 26 L150 68 L156 76 Z" fill="#5a5148"/>
+  <path d="M154 26 L132 52 L148 68 Z M112 22 L105 52 L119 52 Z" fill="${T}"/>
+  <path d="M96 54 C82 58 68 66 58 74 L22 80 L52 83 C64 76 78 70 102 63 Z M112 8 L105 52 L96 54 Z" fill="#b9ae9d"/>
+  <path d="M100 84 C94 96 88 104 80 110 L94 116 L88 130 L106 124 L106 140 L122 128 L128 142 L138 120 C126 110 112 98 100 84 Z" fill="#f5e6c8"/>
+  <path d="M24 100 L80 110 C90 104 96 96 100 86 C80 92 50 94 20 92 Z" fill="#f5e6c8"/>
+  <path d="M80 111 L36 127 C46 137 64 141 80 138 C85 130 85 120 80 111 Z" fill="#f5e6c8"/><path d="M36 127 C46 137 64 141 80 138 C68 137 52 133 44 124 Z" fill="#c4ad84"/>
+  <path d="M26 100 L80 110 L40 125 C46 117 44 107 26 100 Z" fill="#7f1d1d"/>
+  <path d="M33 101 L42 103 L37 118 Z M48 104 L55 105.5 L52 113 Z M60 106.5 L66 108 L63 114 Z M43 123.5 L50 121 L46 109 Z M56 119 L62 117 L59 111 Z" fill="${W}" stroke="${D0}" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M28 80 C16 79 8 87 12 96 C18 98 24 93 28 80 Z" fill="${D0}"/><circle cx="18" cy="86" r="1.8" fill="${W}"/>
+  <path d="M52 85 L47 91 M42 85 L38 91" stroke="${D0}" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M96 58 L54 72 L56 78 L90 70 Z" fill="${D0}"/>
+  <path d="M84 71 L58 77 L72 85 Z" fill="#fde047" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/><circle cx="70" cy="77.5" r="2.6" fill="${D0}"/>`,
+ /* puma di fronte che ruggisce */
+ COU:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
+  return OL(7,`<path d="${sy([[100,108],[150,110],[172,122],[186,144],[186,166],[100,166]])}" fill="#b87a34"/>`)+
+  m(`<path d="M152 118 L172 124 L184 148 L184 164 L150 164 L160 140 Z" fill="#7d4a1c"/>`)+
+  OL(7,`<path d="${sy([[100,24],[120,26],[134,20],[146,8],[160,12],[166,28],[162,46],[170,64],[168,86],[178,100],[160,104],[150,124],[134,142],[118,154],[100,158]])}" fill="#d99a4e"/>`)+
+  m(`<path d="M140 22 L148 14 L157 18 L160 30 L154 42 Z" fill="#3a2412"/>
+  <path d="M170 64 L168 86 L178 100 L160 104 L150 124 L134 142 L118 154 L124 132 C142 118 152 98 154 70 Z" fill="#a8692a"/>
+  <path d="M100 30 L112 32 L109 72 L100 76 Z M122 30 L134 26 L130 50 Z" fill="#f0c27e"/>
+  <path d="M104 78 L143 56 L141 72 L114 87 Z" fill="${D0}"/>
+  <path d="M114 87 L140 74 L135 86 L119 91 Z" fill="${T}"/><circle cx="127" cy="84" r="3" fill="${D0}"/>
+  <path d="M110 90 L118 92 L116 106 L110 104 Z" fill="${D0}"/>
+  <path d="M100 106 L110 104 C124 102 135 110 133 125 L100 127 Z" fill="${W}"/>
+  <path d="M100 122 L128 124 C130 140 118 152 100 154 Z" fill="#7f1d1d" stroke="${D0}" stroke-width="2.5"/>
+  <path d="M100 139 C109 137 115 142 113 149 L100 153 Z" fill="#f87171"/>
+  <path d="M110 123 L123 124 L117 143 Z M104 152 L113 148 L110 136 Z" fill="${W}" stroke="${D0}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M100 95 L112 95 L107 105 L100 109 Z" fill="#c2566e" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="118" cy="112" r="1.4" fill="${D0}"/><circle cx="125" cy="116" r="1.4" fill="${D0}"/>`)},
+ /* toro da corrida nero, tre quarti, che sbuffa, fazzoletto rosso */
+ TOR:(P,T,W,K)=>OL(7,`<path d="M16 166 C14 126 30 98 58 86 L150 96 C170 110 184 136 186 166 Z" fill="#222d3f"/>
+  <path d="M62 56 C40 54 22 38 22 8 C34 28 50 36 74 38 Z M122 36 C146 34 162 24 168 6 C174 30 160 48 136 50 Z" fill="${T}"/>
+  <path d="M66 40 L126 32 L140 44 L150 56 L172 54 L156 70 C156 76 154 80 152 84 L166 98 C176 106 178 120 172 128 C164 136 150 136 138 132 L112 128 C92 122 70 108 60 88 L50 78 L22 74 L46 58 L58 56 Z" fill="#2e3b52"/>`)+
+  `<path d="M62 56 C40 54 22 38 22 8 C26 34 42 48 66 48 Z M136 50 C160 48 174 30 168 6 C168 26 154 40 128 42 Z" fill="${shade0(T,.28)}"/>
+  <path d="M16 166 C15 150 18 136 24 124 C50 142 90 154 130 156 L150 166 Z" fill="${D0}"/><path d="M28 114 C36 100 48 92 58 88 L64 96 C52 100 42 108 36 120 Z" fill="#46556e"/>
+  <path d="M60 88 C70 108 92 122 112 128 L138 132 C118 122 100 108 94 88 L74 70 L50 78 Z M30 72 L46 64 L50 74 Z" fill="#111a29"/>
+  <path d="M72 44 L122 37 L132 48 L112 58 L84 60 Z M114 62 L132 58 L160 98 L150 102 Z" fill="#46556e"/>
+  <path d="M76 60 L114 71 L112 78 L80 69 Z M130 60 L152 53 L153 59 L135 66 Z" fill="#6b7a93"/>
+  <path d="M84 71 L111 79 L98 87 Z M136 67 L152 61 L148 71 Z" fill="${W}" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="79.5" r="3" fill="#dc2626"/><circle cx="146" cy="65.5" r="2.4" fill="#dc2626"/>
+  <path d="M150 100 L166 98 C176 106 178 120 172 128 C164 136 150 136 138 132 C134 120 140 106 150 100 Z" fill="#59657a" stroke="${D0}" stroke-width="2.5"/>
+  <ellipse cx="164" cy="111" rx="5" ry="3.4" transform="rotate(30 164 111)" fill="${D0}"/><ellipse cx="149" cy="116" rx="5" ry="3.4" transform="rotate(-10 149 116)" fill="${D0}"/>
+  <path d="M154 121 C150 138 168 140 166 122" fill="none" stroke="${D0}" stroke-width="7" stroke-linecap="round"/><path d="M154 121 C150 138 168 140 166 122" fill="none" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+  ${OL(4,`<path d="M174 106 C178 98 188 100 187 108 C192 112 189 120 182 118 C178 120 174 116 174 106 Z M132 138 C126 140 126 148 132 148 C134 154 144 152 142 146 C144 140 138 136 132 138 Z" fill="${W}"/>`)}
+  ${OL(5,`<path d="M34 118 L14 102 L22 120 L14 138 L36 128 Z" fill="#ef4444"/><path d="M34 108 C58 128 96 140 128 142 L126 158 C92 156 54 144 28 124 Z" fill="#ef4444"/>`)}
+  <path d="M30 120 C56 140 92 152 127 152 L126 158 C92 156 54 144 28 124 Z M22 122 L14 138 L36 128 L34 123 Z" fill="#991b1b"/><path d="M52 124 l4 3 l-5 2z M76 135 l5 2 l-5 3z M102 141 l5 1 l-4 4z" fill="${W}"/>`});
 /* 4 STILI di logo: 1 pallone col nastro · 2 scudo · 3 sigillo rotondo con la scritta in cerchio · 4 mascotte su stella con la scritta grande */
-const LSTY={};let LSTYD=9;
-const EST={ORC:1967,COM:1966,BAR:1946,JAC:2004,FIR:1968,BIS:1949,GAT:1988,MUS:1972,SHA:1995,OWL:1961,RAT:2008,COR:1963,ROA:1976,POL:1989,CUD:1998,RHI:1970,DRA:1971,KRA:2021,SCO:1996,PAN:2001,CON:1980,FLA:1988,YET:1959,TIT:1957};
+const LSTY={};const LDRT={};let LSTYD=15;
+const EST={BEA:1953,TIG:1978,BDG:1947,RAM:1984,PEL:1992,WIZ:1962,KNI:1951,HOR:1987,KAN:2000,COY:1974,COU:1991,TOR:1969,ORC:1967,COM:1966,BAR:1946,JAC:2004,FIR:1968,BIS:1949,GAT:1988,MUS:1972,SHA:1995,OWL:1961,RAT:2008,COR:1963,ROA:1976,POL:1989,CUD:1998,RHI:1970,DRA:1971,KRA:2021,SCO:1996,PAN:2001,CON:1980,FLA:1988,YET:1959,TIT:1957};
 function logoSvg(t,sty){const x=T16[t];sty=sty||LSTY[t]||LSTYD;const dk=shade0(x.bg,.55),P=x.bg,T=x.trim,W="#f8fafc",K="#0b1220",nick=x.nick.toUpperCase(),city=x.city.toUpperCase(),nfs=nick.length>9?20:nick.length>7?23:26;
-  const lp=shade0(P,-.18),A=ART[t](P,T,W,K),TL=nick.length>8?' textLength="124" lengthAdjust="spacingAndGlyphs"':"";
+  const lp=shade0(P,-.18),A=(ART[t]||ART.ORC)(P,T,W,K),TL=nick.length>8?' textLength="124" lengthAdjust="spacingAndGlyphs"':"";
   const head=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200"><defs><radialGradient id="g" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${lp}"/><stop offset="1" stop-color="${shade0(P,.28)}"/></radialGradient></defs>`;
   /* 5 · mascotte libera: adesivo col bordo bianco e la scritta ad arco */
   if(sty===5)return head+`<filter id="h" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="5"/><feFlood flood-color="#f8fafc"/><feComposite operator="in" in2="SourceAlpha" result="o"/><feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d"/><feFlood flood-color="#f8fafc"/><feComposite operator="in" in2="d" result="w"/><feMerge><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -662,6 +883,17 @@ function logoSvg(t,sty){const x=T16[t];sty=sty||LSTY[t]||LSTYD;const dk=shade0(x
     if(sty===10)return head+wg+art+cty(`x="100" y="${150-fs*.52}" text-anchor="middle"`,city)+lay(`x="100" y="186" text-anchor="middle"`,nick)+`</svg>`;
     if(sty===11)return head+wg+`<path id="c" d="M14 192 Q100 156 186 192" fill="none"/><path id="c2" d="M30 ${166-fs*.62} Q100 ${146-fs*.62} 170 ${166-fs*.62}" fill="none"/>`+art+cty("",`<textPath xlink:href="#c2" href="#c2" startOffset="50%" text-anchor="middle">${city}</textPath>`)+lay("",`<textPath xlink:href="#c" href="#c" startOffset="50%" text-anchor="middle">${nick}</textPath>`)+`</svg>`;
     return head+wg+art+`<g transform="rotate(-7 100 170)">`+cty(`x="12" y="${152-fs*.5}"`,city)+lay(`x="100" y="186" text-anchor="middle"`,nick)+`<path d="M10 194 H190" stroke="${D0}" stroke-width="7" stroke-linecap="round"/><path d="M10 194 H190" stroke="${TT}" stroke-width="3" stroke-linecap="round"/></g></svg>`}
+  /* 13-15 · stile "targa": busto della mascotte appoggiato su una scritta a blocco. 13 targa scura col bordo colorato · 14 targa del colore squadra · 15 scritta bianca col doppio contorno */
+  if(sty>=13&&sty<=15){const F2='font-family="Barlow Condensed,Arial Narrow,Impact,sans-serif" font-weight="800"',fs=nick.length>10?31:nick.length>8?36:nick.length>6?41:44,w=Math.round(Math.min(168,nick.length*fs*.56)),pw=Math.min(192,w+26),x0=100-pw/2,x1=100+pw/2,
+    art=`<g transform="translate(13 -2) scale(.87)">${A}</g>`,navy="#0b1630",col=lumH(P)>.72?shade0(P,.25):P,
+    plate=(fill,brd)=>`<path d="M${x0} 142 H${x1} V190 H${x0} Z" fill="${D0}" stroke="${D0}" stroke-width="9" stroke-linejoin="round"/><path d="M${x0} 142 H${x1} V190 H${x0} Z" fill="${fill}" stroke="${brd}" stroke-width="3.5" stroke-linejoin="miter"/>`,
+    txt=(fill,st,sw)=>`<text x="100" y="${166+fs*.34}" text-anchor="middle" ${F2} font-size="${fs}" fill="${fill}" stroke="${st}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round" textLength="${w}" lengthAdjust="spacingAndGlyphs">${nick}</text>`;
+    if(sty===13)return head+art+plate(navy,col)+txt("#ffffff",D0,3)+`</svg>`;
+    if(sty===14)return head+art+plate(col,"#ffffff")+txt("#ffffff",D0,4.5)+`</svg>`;
+    /* 15 · scritta e mascotte sono una cosa sola: la scritta sale sopra il busto, leggermente ad arco, con un unico alone colorato */
+    const f3=fs+6,w3=Math.min(178,Math.round(nick.length*f3*.58)),cv=LDRT[t]?0:7,pid=`<path id="c" d="M${100-w3/2-2} 181 Q100 ${181-cv*2} ${100+w3/2+2} 181" fill="none"/>`,tp=`<textPath xlink:href="#c" href="#c" startOffset="50%" text-anchor="middle" textLength="${w3}" lengthAdjust="spacingAndGlyphs">${nick}</textPath>`,
+      art3=`<g transform="translate(13 9) scale(.87)">${A}</g>`;
+    return head+pid+`<text ${F2} font-size="${f3}" fill="none" stroke="${col}" stroke-width="17" stroke-linejoin="round">${tp}</text><g stroke="${col}" stroke-width="9" stroke-linejoin="round" opacity="1"><g transform="translate(13 9) scale(.87)" fill="none">${""}</g></g>`+art3+`<text ${F2} font-size="${f3}" fill="none" stroke="${D0}" stroke-width="9" stroke-linejoin="round">${tp}</text><text ${F2} font-size="${f3}" fill="#ffffff" stroke="${col}" stroke-width="1.2">${tp}</text></svg>`}
   /* 9 · solo la mascotte, senza sfondo */
   if(sty===9)return head+`<g transform="translate(-4 10) scale(1.04)">${A}</g></svg>`;
   if(sty===2)return head+`<path d="M100 5 L187 28 V102 C187 150 150 182 100 196 C50 182 13 150 13 102 V28 Z" fill="url(#g)" stroke="${D0}" stroke-width="7" stroke-linejoin="round"/>
@@ -686,10 +918,10 @@ function logoSvg(t,sty){const x=T16[t];sty=sty||LSTY[t]||LSTYD;const dk=shade0(x
   <g transform="translate(10 4) scale(.9)">${A}</g>
   <path d="M22 156 L178 156 L170 190 L30 190 Z" fill="${dk}" stroke="${D0}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/><path d="M28 160 L172 160 L166 186 L34 186 Z" fill="none" stroke="${T}" stroke-width="2.5"/>
   <text x="100" y="182" text-anchor="middle" ${FONT} font-size="${nfs}" fill="#ffffff" stroke="${D0}" stroke-width="4" paint-order="stroke" letter-spacing="1.5"${TL}>${nick}</text></svg>`}
-const LURL={};ALL.forEach(t=>{LURL[t]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(logoSvg(t))});
+const LURL={},LURS={};ALL.forEach(t=>{LURL[t]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(logoSvg(t));LURS[t]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(logoSvg(t,9))});
 const logoUrl=t=>LURL[t]||"";
-const badgeT=t=>`<span class="badge logo" role="img" aria-label="${TM[t].nick}" style="background-image:url(&quot;${logoUrl(t)}&quot;)"></span>`;
-const lg=(t,z)=>`<span class="drlg ${z||""}" style="--tc:${TM[t].bg}">${badgeT(t)}</span>`;
+const badgeT=(t,sm)=>`<span class="badge logo" role="img" aria-label="${TM[t].nick}" style="background-image:url(&quot;${sm?LURS[t]:logoUrl(t)}&quot;)"></span>`;
+const lg=(t,z)=>`<span class="drlg ${z||""}" style="--tc:${TM[t].bg}">${badgeT(t,z==="s")}</span>`;
 const tf=t=>{try{return drTfH(TM[t].bg)}catch(e){return"#fff"}};
 
 
@@ -967,7 +1199,7 @@ function nuovaStagione(){if(!G||!G.base||typeof STAGIONE_CORRENTE==="undefined"|
 /* ============ CHAT: messaggi privati con ogni GM bot e chat di gruppo della lega (come WhatsApp) ============ */
 /* forma del momento: media delle ultime 4 partite (solo se ha giocato negli ultimi 10 giorni) */
 function hot(n){const o=PL[n];if(!o||o.g.length<3)return 0;const L=o.g.slice(-4);if(dAdd(L[L.length-1].d,10)<oggiUS())return 0;return L.reduce((a,x)=>a+x.v,0)/L.length*1.08}
-const VOICE={DRA:{e:"🐉",ciao:"Salve"},KRA:{e:"🐙",ciao:"Ehilà"},SCO:{e:"🦂",ciao:"Ciao"},PAN:{e:"🐆",ciao:"Buongiorno"},CON:{e:"🦅",ciao:"Grande"},FLA:{e:"🦩",ciao:"Ciao caro"},YET:{e:"❄️",ciao:"Ciao amico"},TIT:{e:"⚔️",ciao:"Allora"},ORC:{e:"🐋",ciao:"Ehi"},COM:{e:"☄️",ciao:"Yo"},BAR:{e:"🎩",ciao:"Buongiorno"},JAC:{e:"🃏",ciao:"Ciao bello"},FIR:{e:"🔥",ciao:"Ciao"},BIS:{e:"🦬",ciao:"Salve"},GAT:{e:"🐊",ciao:"Ciao"},MUS:{e:"📊",ciao:"Ciao"},SHA:{e:"🦈",ciao:"Ehi"},OWL:{e:"🦉",ciao:"Ciao"},RAT:{e:"🐍",ciao:"Ehi tu"},COR:{e:"🏴‍☠️",ciao:"Ahoy"},ROA:{e:"💨",ciao:"Ciao"},POL:{e:"🧊",ciao:"Buongiorno"},CUD:{e:"🎲",ciao:"Ciao"},RHI:{e:"🦏",ciao:"Ciao"}};
+const VOICE={BEA:{e:"🐻",ciao:"Oh"},TIG:{e:"🐯",ciao:"Ehi"},BDG:{e:"🐶",ciao:"Ehi tu"},RAM:{e:"🐏",ciao:"Salve"},PEL:{e:"🎣",ciao:"Ciao"},WIZ:{e:"🧙",ciao:"Saluti"},KNI:{e:"🛡️",ciao:"Onore a te"},HOR:{e:"🐝",ciao:"Bzz, ciao"},KAN:{e:"🦘",ciao:"Hop, ciao"},COY:{e:"🐺",ciao:"Ehi"},COU:{e:"🐾",ciao:"Ciao"},TOR:{e:"🐂",ciao:"Yee-haw"},DRA:{e:"🐉",ciao:"Salve"},KRA:{e:"🐙",ciao:"Ehilà"},SCO:{e:"🦂",ciao:"Ciao"},PAN:{e:"🐆",ciao:"Buongiorno"},CON:{e:"🦅",ciao:"Grande"},FLA:{e:"🦩",ciao:"Ciao caro"},YET:{e:"❄️",ciao:"Ciao amico"},TIT:{e:"⚔️",ciao:"Allora"},ORC:{e:"🐋",ciao:"Ehi"},COM:{e:"☄️",ciao:"Yo"},BAR:{e:"🎩",ciao:"Buongiorno"},JAC:{e:"🃏",ciao:"Ciao bello"},FIR:{e:"🔥",ciao:"Ciao"},BIS:{e:"🦬",ciao:"Salve"},GAT:{e:"🐊",ciao:"Ciao"},MUS:{e:"📊",ciao:"Ciao"},SHA:{e:"🦈",ciao:"Ehi"},OWL:{e:"🦉",ciao:"Ciao"},RAT:{e:"🐍",ciao:"Ehi tu"},COR:{e:"🏴‍☠️",ciao:"Ahoy"},ROA:{e:"💨",ciao:"Ciao"},POL:{e:"🧊",ciao:"Buongiorno"},CUD:{e:"🎲",ciao:"Ciao"},RHI:{e:"🦏",ciao:"Ciao"}};
 const VE=t=>(VOICE[t]||{e:"🏀"}).e;
 const CH=()=>{if(!G.chat)G.chat={th:{},seen:{},done:{},nid:0,lastNews:0};return G.chat};
 function say(th,f,txt,o){const C=CH();o=o||{};const L=C.th[th]||(C.th[th]=[]);const ts=Math.min(Date.now(),o.ts||Date.now());const m={id:"c"+(++C.nid)+ts.toString(36),f,txt,ts,k:o.k||"t",x:o.x||null};if(o.tag)m.tag=1;if(o.q)m.q=o.q;L.push(m);L.sort((a,b)=>a.ts-b.ts);if(L.length>400)L.splice(0,L.length-400);return m}
@@ -1292,7 +1524,7 @@ function cvNight(){const o=oggiUS();for(let i=1;i<=4;i++){const d=dAdd(o,-i),L=T
 const cvOwn=()=>{const R=roseNow(),m={};ORD.forEach(t=>(R[t]||[]).forEach(n=>m[n]=t));return m};
 const cvTon=t=>{const o=oggiUS(),R=roseNow()[t]||[];return R.filter(n=>{const g=PL[n]&&gOf(PL[n].nba,o);return g&&g[5]==="S"&&!injOut2(n)})};
 /* la frase "di carattere" del GM, ogni tanto */
-const CVTIC={DRA:["Il talento non si svaluta mai.","Io colleziono, non scambio figurine."],KRA:["Tutto ha un prezzo. Tutto.","I crediti non si infortunano mai."],SCO:["Ultimo oggi, primo al draft domani.","Perdere bene è un'arte."],PAN:["I conti si fanno a primavera.","Io la speciale ce l'ho già pronta in cassa."],CON:["Io compro col cuore.","Certi nomi non si discutono, si amano."],FLA:["Compro quando piangete, vendo quando ridete.","Il picco è il momento di vendere."],YET:["I miei ragazzi non si toccano.","La fedeltà paga, prima o poi."],TIT:["Il futuro è per chi non sa vincere oggi.","All-in. Sempre."],ORC:["Io guardo a tre anni da qui.","Pazienza, ragazzi. Pazienza."],COM:["Le stelle vincono i titoli, punto.","Io voglio lo spettacolo."],BAR:["Io guardo solo il rapporto qualità/prezzo.","Ogni credito sprecato è un peccato."],JAC:["Chi è caldo gioca, chi è freddo si vende.","Io intanto ho già tre trattative aperte."],FIR:["Datemi una guardia che crea e sono felice.","Il basket è dei playmaker."],BIS:["I veterani non tradiscono mai.","L'esperienza non si compra al draft."],GAT:["Chi controlla l'area controlla la partita.","Rimbalzi e stoppate, il resto è contorno."],MUS:["I numeri non mentono.","Guardate le medie, non le serate."],SHA:["Io sento odore di occasione.","Dove c'è un infortunato c'è un affare."],OWL:["Il potenziale prima di tutto.","Tra due anni ne riparliamo."],RAT:["A me servono quelli che ne fanno 50.","Meglio un'esplosione che dieci serate normali."],COR:["All'arrembaggio!","Le ali vincono le partite."],ROA:["Velocità, ragazzi. Velocità.","Chi corre vince."],POL:["Io non ho fretta.","Calma. Il mercato premia chi aspetta."],CUD:["Io rischio, sempre.","Chi non scommette non vince."],RHI:["Tredici giocatori veri, non tre stelle e dieci comparse.","La profondità paga sul lungo periodo."]};
+const CVTIC={BEA:["La mia tana non si tocca.","Sotto canestro comando io."],TIG:["Quando punto uno, è già mio.","Io non rilancio: azzanno."],BDG:["Io non mollo. Mai.","Si tratta finché non vinco io."],RAM:["Un passo alla volta, ma sempre in salita.","Chi corre in montagna cade."],PEL:["Ogni settimana si butta la rete.","Il mare dei free agent è pieno di pesci."],WIZ:["Guardate bene la mano destra…","Due per uno e siamo tutti contenti. Io di più."],KNI:["Una parola è una parola.","Si vince con onore o non si vince."],HOR:["Bzzz. Vi do fastidio? Bene.","Se non la vinco io, almeno la pagate cara."],KAN:["Ho cambiato idea. Di nuovo.","Oggi si compra. Domani vediamo."],COY:["Quello che buttate voi, lo mangio io.","Io aspetto. Qualcuno sbaglia sempre."],COU:["Io caccio da sola.","Non mi servono soci."],TOR:["Testa bassa e carica!","Io non giro intorno: travolgo."],DRA:["Il talento non si svaluta mai.","Io colleziono, non scambio figurine."],KRA:["Tutto ha un prezzo. Tutto.","I crediti non si infortunano mai."],SCO:["Ultimo oggi, primo al draft domani.","Perdere bene è un'arte."],PAN:["I conti si fanno a primavera.","Io la speciale ce l'ho già pronta in cassa."],CON:["Io compro col cuore.","Certi nomi non si discutono, si amano."],FLA:["Compro quando piangete, vendo quando ridete.","Il picco è il momento di vendere."],YET:["I miei ragazzi non si toccano.","La fedeltà paga, prima o poi."],TIT:["Il futuro è per chi non sa vincere oggi.","All-in. Sempre."],ORC:["Io guardo a tre anni da qui.","Pazienza, ragazzi. Pazienza."],COM:["Le stelle vincono i titoli, punto.","Io voglio lo spettacolo."],BAR:["Io guardo solo il rapporto qualità/prezzo.","Ogni credito sprecato è un peccato."],JAC:["Chi è caldo gioca, chi è freddo si vende.","Io intanto ho già tre trattative aperte."],FIR:["Datemi una guardia che crea e sono felice.","Il basket è dei playmaker."],BIS:["I veterani non tradiscono mai.","L'esperienza non si compra al draft."],GAT:["Chi controlla l'area controlla la partita.","Rimbalzi e stoppate, il resto è contorno."],MUS:["I numeri non mentono.","Guardate le medie, non le serate."],SHA:["Io sento odore di occasione.","Dove c'è un infortunato c'è un affare."],OWL:["Il potenziale prima di tutto.","Tra due anni ne riparliamo."],RAT:["A me servono quelli che ne fanno 50.","Meglio un'esplosione che dieci serate normali."],COR:["All'arrembaggio!","Le ali vincono le partite."],ROA:["Velocità, ragazzi. Velocità.","Chi corre vince."],POL:["Io non ho fretta.","Calma. Il mercato premia chi aspetta."],CUD:["Io rischio, sempre.","Chi non scommette non vince."],RHI:["Tredici giocatori veri, non tre stelle e dieci comparse.","La profondità paga sul lungo periodo."]};
 const cvTic=(b,...k)=>rng("tic",b,...k)<.22&&CVTIC[b]?"<br>"+CVTIC[b][Math.floor(rng("ti2",b,...k)*CVTIC[b].length)]:"";
 /* ---- argomenti: ognuno ritorna {key, m:[[squadra, testo], ...]} oppure null ---- */
 const CVT={
@@ -1472,7 +1704,7 @@ function lenteT(c,a,seed){const P=TM[c].P,R=roseNow()[a]||[],age=etaM(R),s=saldo
   if(!V.length)V.push(gio?`${A} ${p}° in classifica. Vediamo tra un mese`:`Io aspetto di vedere il campo prima di parlare`);
   return V[Math.floor(rng("lnt",c,a,seed)*V.length)]}
 /* la replica di carattere a chi ti ha punzecchiato */
-const CVBACK={DRA:["Tra due anni vorrete tutti i miei.","Io ho il talento, voi le chiacchiere.","Le prime scelte non si regalano."],KRA:["Parla quanto vuoi, intanto la mia cassa cresce.","Fammi un'offerta invece di fare battute.","Ogni tua parola mi costa zero. Perfetto."],SCO:["Ridete pure della classifica. Io guardo il premio.","Il mio campionato si gioca al draft.","Più perdo, più incasso. Chi è il furbo?"],PAN:["Ci vediamo ai playoff, quando voi sarete senza crediti.","Io ho un piano. Tu hai una speranza.","A primavera ne riparliamo."],CON:["Almeno io tifo per i miei giocatori.","Tu hai un foglio di calcolo, io ho una squadra.","Il cuore non si misura in PDK."],FLA:["Grazie per avermelo venduto al minimo.","Io l'ho preso quando nessuno lo voleva.","Chi compra al picco paga il mio pranzo."],YET:["Io i miei non li tradisco per due crediti.","Scambiate, scambiate. Io resto qui.","La mia rosa è una famiglia."],TIT:["Io gioco per vincere adesso. Tu per cosa giochi?","Il secondo posto è il primo dei perdenti.","Risparmia tu. Io alzo trofei."],ORC:["Io costruisco. Voi inseguite il turno di domani.","Ne riparliamo tra due stagioni, con calma.","La fretta è nemica dei progetti seri."],COM:["Parlate, parlate. Io intanto compro stelle.","Lo spettacolo lo faccio io, voi guardate.","Chi vince ha sempre ragione."],BAR:["Ogni credito che non spreco è un credito che mi ritrovo a marzo.","Io i conti li so fare. Voi?","Si chiama gestione. Cercatela sul dizionario."],JAC:["Mentre scrivi ho già chiuso un'altra trattativa.","Chi dorme non piglia giocatori.","Io mi muovo, voi commentate."],FIR:["Senza un playmaker non si va da nessuna parte.","Il basket si gioca con la palla in mano alle guardie.","Tu guarda i centimetri, io guardo gli assist."],BIS:["Ho visto più stagioni io di tutti voi messi insieme.","I ragazzini fanno i numeri a novembre. I veterani ad aprile.","Calma. L'esperienza paga sempre."],GAT:["Chi prende i rimbalzi vince le partite.","Sotto canestro comando io.","Fatemi sapere quando trovate un centro vero."],MUS:["Portami i numeri, non le opinioni.","Il campione è piccolo. Aspettiamo altre dieci partite.","Statisticamente hai torto."],SHA:["Io aspetto. Prima o poi qualcuno sbaglia.","Le occasioni arrivano a chi sa guardare.","Sento odore di affare."],OWL:["Il potenziale non si vede dal tabellino di ieri.","Tra due anni mi darete ragione.","Io studio. Voi tifate."],RAT:["Una serata da 50 vale dieci serate normali.","Io voglio quelli che esplodono.","Noioso. Il prossimo."],COR:["All'arrembaggio. Chi si ferma è perduto.","Io uno scambio lo trovo sempre.","Le ali vincono le guerre."],ROA:["Veloci a parlare, lenti in campo.","Chi è in forma gioca. Fine.","Beep beep. Ci vediamo in classifica."],POL:["Io non ho fretta.","Preferisco non fare un affare che farne uno sbagliato.","Con calma. Sempre."],CUD:["Chi non rischia non vince.","Io punto tutto. Voi contate gli spiccioli.","Almeno io mi diverto."],RHI:["Mattone dopo mattone.","Dodici giocatori veri battono due stelle.","Io lavoro, voi sognate."]};
+const CVBACK={BEA:["Vieni a prenderteli, i miei lunghi.","Io sto bene nella mia tana. Tu?","Abbaiate pure, io ruggisco a fine turno."],TIG:["Ti ho già puntato.","Ridi adesso, poi ti porto via il migliore all'asta.","Le prede parlano tanto."],BDG:["Posso andare avanti tutto il giorno.","Tu ti stanchi, io no.","Ho detto no. E domani dico no di nuovo."],RAM:["Io intanto salgo.","Ne riparliamo in cima.","Piano piano vi passo tutti."],PEL:["Io ho pescato tre titolari gratis. Tu?","Ridi, ridi. Io butto la rete.","Il pesce grosso lo paghi, quello buono lo trovi."],WIZ:["Attento, che poi sparisce anche la tua classifica.","Era un trucco, e ci sei cascato.","Vuoi vedere una magia? Guarda il tuo saldo."],KNI:["Risolviamola sul campo, da gentiluomini.","Io non rispondo alle provocazioni. Rispondo ai turni.","L'onore non si compra con i crediti."],HOR:["Punto e scappo.","Ti ho fatto pagare 6 crediti in più e sono felice.","Bzz bzz. Ti pizzica?"],KAN:["Aspetta, da che parte stavo?","Io salto, tu resti lì.","Tra un mese ti do ragione. Forse."],COY:["Grazie per lo svincolato, a proposito.","Tu spendi, io raccolgo.","Sbaglia pure, sono qui apposta."],COU:["Non ho chiesto il tuo parere.","Io parlo poco e graffio.","Fate pure i vostri scambietti."],TOR:["Spostati.","Io carico, tu fai i conti.","Parla con le corna."],DRA:["Tra due anni vorrete tutti i miei.","Io ho il talento, voi le chiacchiere.","Le prime scelte non si regalano."],KRA:["Parla quanto vuoi, intanto la mia cassa cresce.","Fammi un'offerta invece di fare battute.","Ogni tua parola mi costa zero. Perfetto."],SCO:["Ridete pure della classifica. Io guardo il premio.","Il mio campionato si gioca al draft.","Più perdo, più incasso. Chi è il furbo?"],PAN:["Ci vediamo ai playoff, quando voi sarete senza crediti.","Io ho un piano. Tu hai una speranza.","A primavera ne riparliamo."],CON:["Almeno io tifo per i miei giocatori.","Tu hai un foglio di calcolo, io ho una squadra.","Il cuore non si misura in PDK."],FLA:["Grazie per avermelo venduto al minimo.","Io l'ho preso quando nessuno lo voleva.","Chi compra al picco paga il mio pranzo."],YET:["Io i miei non li tradisco per due crediti.","Scambiate, scambiate. Io resto qui.","La mia rosa è una famiglia."],TIT:["Io gioco per vincere adesso. Tu per cosa giochi?","Il secondo posto è il primo dei perdenti.","Risparmia tu. Io alzo trofei."],ORC:["Io costruisco. Voi inseguite il turno di domani.","Ne riparliamo tra due stagioni, con calma.","La fretta è nemica dei progetti seri."],COM:["Parlate, parlate. Io intanto compro stelle.","Lo spettacolo lo faccio io, voi guardate.","Chi vince ha sempre ragione."],BAR:["Ogni credito che non spreco è un credito che mi ritrovo a marzo.","Io i conti li so fare. Voi?","Si chiama gestione. Cercatela sul dizionario."],JAC:["Mentre scrivi ho già chiuso un'altra trattativa.","Chi dorme non piglia giocatori.","Io mi muovo, voi commentate."],FIR:["Senza un playmaker non si va da nessuna parte.","Il basket si gioca con la palla in mano alle guardie.","Tu guarda i centimetri, io guardo gli assist."],BIS:["Ho visto più stagioni io di tutti voi messi insieme.","I ragazzini fanno i numeri a novembre. I veterani ad aprile.","Calma. L'esperienza paga sempre."],GAT:["Chi prende i rimbalzi vince le partite.","Sotto canestro comando io.","Fatemi sapere quando trovate un centro vero."],MUS:["Portami i numeri, non le opinioni.","Il campione è piccolo. Aspettiamo altre dieci partite.","Statisticamente hai torto."],SHA:["Io aspetto. Prima o poi qualcuno sbaglia.","Le occasioni arrivano a chi sa guardare.","Sento odore di affare."],OWL:["Il potenziale non si vede dal tabellino di ieri.","Tra due anni mi darete ragione.","Io studio. Voi tifate."],RAT:["Una serata da 50 vale dieci serate normali.","Io voglio quelli che esplodono.","Noioso. Il prossimo."],COR:["All'arrembaggio. Chi si ferma è perduto.","Io uno scambio lo trovo sempre.","Le ali vincono le guerre."],ROA:["Veloci a parlare, lenti in campo.","Chi è in forma gioca. Fine.","Beep beep. Ci vediamo in classifica."],POL:["Io non ho fretta.","Preferisco non fare un affare che farne uno sbagliato.","Con calma. Sempre."],CUD:["Chi non rischia non vince.","Io punto tutto. Voi contate gli spiccioli.","Almeno io mi diverto."],RHI:["Mattone dopo mattone.","Dodici giocatori veri battono due stelle.","Io lavoro, voi sognate."]};
 function cvBack(a,c,s){const R=roseNow(),gio=classifica().some(q=>q.n),F=[];if(gio&&pos(c)>pos(a))F.push(`Detto da chi è ${pos(c)}° in classifica. Io sono ${pos(a)}°`);if(saldo(c)<saldo(a)-20)F.push(`Con ${saldo(c)} crediti in cassa puoi solo guardare`);
   return pk((CVBACK[a]||["Vedremo."]).concat(F),"cvbk"+a,c,s)}
 /* trova il giocatore di cui si sta parlando (il primo nome in grassetto che è in una rosa) */
@@ -1642,7 +1874,7 @@ const TEMI={
   if(m)V.push({n:m.n,x:pk([`${cvP(m.n)} è un pezzo da collezione. Listone ${m.o.q}. Non mi interessa cosa fa stasera, mi interessa cosa è`,`Io compro talento puro. ${cvP(m.n)} oggi fa ${f1(m.avg)}, ma il talento prima o poi presenta il conto`],"cvtt"+b,s)});
   if(z)V.push({n:z.n,t:z.t,x:`${cvP(z.n)} (${z.o.age} anni, listone ${z.o.q}) mi manca in collezione. ${z.t===ME?cvTag(ME):nk(z.t)}, non vi chiedo se è in vendita: vi chiedo quanto`});return V}};
 /* gli argomenti di ogni GM: i primi sono quelli più suoi */
-const TEMGM={ORC:["giovani","giovani","pazienza"],COM:["stelle","stelle","subito"],BAR:["conti","conti","numeri"],JAC:["forma","mercato","forma"],FIR:["ruolo","cuore","ruolo"],BIS:["veterani","veterani","subito"],GAT:["ruolo","ruolo","minuti"],MUS:["numeri","numeri","numeri","forma"],SHA:["occasioni","occasioni","mercato"],OWL:["giovani","talento","giovani"],RAT:["botti","botti","stelle"],COR:["mercato","ruolo","mercato"],ROA:["forma","ruolo","forma"],POL:["pazienza","pazienza","conti"],CUD:["botti","occasioni","botti"],RHI:["minuti","minuti","numeri"],DRA:["talento","talento","giovani"],KRA:["mercato","conti","mercato"],SCO:["fondo","fondo","giovani"],PAN:["primavera","primavera","conti"],CON:["cuore","cuore","stelle"],FLA:["forma","mercato","conti"],YET:["fedele","fedele","ruolo"],TIT:["subito","subito","stelle"]};
+const TEMGM={BEA:["ruolo","fedele","minuti"],TIG:["stelle","occasioni","botti"],BDG:["conti","pazienza","conti"],RAM:["minuti","numeri","pazienza"],PEL:["occasioni","mercato","forma"],WIZ:["mercato","mercato","talento"],KNI:["veterani","fedele","subito"],HOR:["botti","occasioni","mercato"],KAN:["forma","mercato","giovani"],COY:["conti","occasioni","forma"],COU:["fedele","talento","stelle"],TOR:["subito","stelle","botti"],ORC:["giovani","giovani","pazienza"],COM:["stelle","stelle","subito"],BAR:["conti","conti","numeri"],JAC:["forma","mercato","forma"],FIR:["ruolo","cuore","ruolo"],BIS:["veterani","veterani","subito"],GAT:["ruolo","ruolo","minuti"],MUS:["numeri","numeri","numeri","forma"],SHA:["occasioni","occasioni","mercato"],OWL:["giovani","talento","giovani"],RAT:["botti","botti","stelle"],COR:["mercato","ruolo","mercato"],ROA:["forma","ruolo","forma"],POL:["pazienza","pazienza","conti"],CUD:["botti","occasioni","botti"],RHI:["minuti","minuti","numeri"],DRA:["talento","talento","giovani"],KRA:["mercato","conti","mercato"],SCO:["fondo","fondo","giovani"],PAN:["primavera","primavera","conti"],CON:["cuore","cuore","stelle"],FLA:["forma","mercato","conti"],YET:["fedele","fedele","ruolo"],TIT:["subito","subito","stelle"]};
 function temaDi(b,s){const L=TEMGM[b]||["numeri"],k=L[Math.floor(rng("tmk",b,s)*L.length)];let V=[];try{V=(TEMI[k](b,s)||[]).filter(z=>z&&z.x)}catch(e){V=[]}if(!V.length)return null;const z=V[Math.floor(rng("tmv",b,s)*V.length)];z.k=k;return z}
 CVT.tema=function(s,D){if(!roseBase())return null;const C=CH();C.tmL=C.tmL||[];const B=BOT.slice().sort((x,y)=>rng("tmb",s,x)+(C.tmL.includes(x)?1:0)-rng("tmb",s,y)-(C.tmL.includes(y)?1:0));
   for(const b of B.slice(0,4)){const z=temaDi(b,s);if(!z)continue;const key="tm"+b+z.k+(z.n||z.t||"")+Math.floor(s/60);if(D[key])continue;C.tmL.push(b);if(C.tmL.length>Math.max(2,Math.floor(BOT.length/2)))C.tmL.shift();
