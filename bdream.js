@@ -1113,10 +1113,27 @@ function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot r
 /* regola del listone (art. 3): differenza fino a 3 cr ok; oltre, chi risparmia paga 10 volte l'eccedenza a chi ci perde */
 /* nella Lega Bot gli scambi si pesano con i valori Dreamers del calcolatore: nessuna compensazione automatica di listone */
 function compens(a,b,da,ricevi){return null}
-function eseguiScambio(a,b,da,ricevi,cr){cr=cr||0;if(!stessiRuoli(da,ricevi))return{ok:false,motivo:RUOLI_TXT};const k=effK(),c=compens(a,b,da,ricevi);const need={[a]:(c&&c.da===a?c.v:0)+Math.max(0,cr),[b]:(c&&c.da===b?c.v:0)+Math.max(0,-cr)};if(saldo(a)<need[a]||saldo(b)<need[b])return{ok:false,motivo:`crediti insufficienti per chiudere (${TM[saldo(a)<need[a]?a:b].nick})`};if(cr){const p=cr>0?a:b,r=cr>0?b:a;mov(p,-Math.abs(cr),`Crediti inseriti nello scambio con ${TM[r].nick}`);mov(r,Math.abs(cr),`Crediti ricevuti nello scambio con ${TM[p].nick}`)}
+/* ============ DEBITI (come nel Dreamers) ============
+   Negli scambi si possono promettere crediti oltre la cassa:
+   - PORTAFOGLIO: fino a 10 cr per tutti (meno i debiti di portafoglio ancora aperti); si salda appena la cassa lo permette;
+   - POST-DRAFT: fino al premio MINIMO che la squadra è sicura di prendere a fine regular season (il premio della migliore posizione
+     ancora raggiungibile: chi può ancora arrivare 1° ha garantiti solo ${30} cr), meno i debiti post-Draft già aperti; si salda a fine anno coi premi. */
+const PFLIM=10;
+const debAperti=(t,tp)=>(G.debiti||[]).filter(x=>x.da===t&&!x.ok&&(!tp||x.tipo===tp));
+function postMax(t){try{const st=classifica(),me=st.find(x=>x.t===t);if(!me)return{max:0,lim:0,best:1};const rem={};ORD.forEach(x=>rem[x]=0);for(let k=Math.max(k0(),curK());k<=NREG;k++){if(week(k).closed)continue;pairs(k).forEach(([a,b])=>{rem[a]++;rem[b]++})}
+  const best=1+st.filter(x=>x.t!==t&&x.w>me.w+rem[t]).length,lim=premioRS(best,N),owed=debAperti(t,"post").reduce((a,x)=>a+x.v,0);return{lim,best,owed,max:Math.max(0,lim-owed)}}catch(e){return{max:0,lim:0,best:1}}}
+const pfMax=t=>Math.max(0,PFLIM-debAperti(t,"pf").reduce((a,x)=>a+x.v,0));
+const capCr=t=>Math.max(0,saldo(t))+(effK()<=NREG?pfMax(t)+postMax(t).max:0);
+/* paga v crediti: prima la cassa, poi portafoglio, poi post-Draft. Ritorna la descrizione */
+function pagaCr(p,r,v,why){const c=Math.min(v,Math.max(0,saldo(p)));let rest=v-c;const out=[];if(c){mov(p,-c,`${why}: ${c} cr ai ${TM[r].nick}`);mov(r,c,`${why}: ${c} cr dai ${TM[p].nick}`);out.push(`${c} subito`)}
+  G.debiti=G.debiti||[];const pf=Math.min(rest,pfMax(p));if(pf){G.debiti.push({da:p,a:r,v:pf,tipo:"pf",s:G.cfg.season,d:oggiIT(),c:why});rest-=pf;out.push(`${pf} di portafoglio`)}
+  if(rest>0){G.debiti.push({da:p,a:r,v:rest,tipo:"post",s:G.cfg.season,d:oggiIT(),c:why});out.push(`${rest} post-Draft (debito)`)}return out.join(" + ")}
+/* i debiti di portafoglio si saldano appena c'è cassa; i post-Draft a fine anno (dopo i premi) */
+function saldaDebiti(fine){let ch=false;(G.debiti||[]).forEach(x=>{if(x.ok)return;if(x.tipo==="pf"||fine){const s=saldo(x.da);if(fine||s>=x.v){mov(x.da,-x.v,`Debito ${x.tipo==="pf"?"di portafoglio":"post-Draft"} saldato ai ${TM[x.a].nick}`);mov(x.a,x.v,`Debito ${x.tipo==="pf"?"di portafoglio":"post-Draft"} saldato dai ${TM[x.da].nick}`);x.ok=oggiIT();ch=true}}});return ch}
+function eseguiScambio(a,b,da,ricevi,cr){cr=cr||0;if(!stessiRuoli(da,ricevi))return{ok:false,motivo:RUOLI_TXT};const k=effK(),c=compens(a,b,da,ricevi);const need={[a]:(c&&c.da===a?c.v:0)+Math.max(0,cr),[b]:(c&&c.da===b?c.v:0)+Math.max(0,-cr)};if(capCr(a)<need[a]||capCr(b)<need[b])return{ok:false,motivo:`crediti insufficienti per chiudere (${TM[capCr(a)<need[a]?a:b].nick}), anche contando portafoglio e post-Draft`};let pg="";if(cr){const p=cr>0?a:b,r=cr>0?b:a;pg=pagaCr(p,r,Math.abs(cr),`Scambio con ${TM[r].nick}`.replace(`con ${TM[r].nick}`,`${TM[p].nick}–${TM[r].nick}`))}
   G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"tr",a,b,da:da.slice(),ricevi:ricevi.slice(),comp:c,cr,k,ts:Date.now()});
   if(c){mov(c.da,-c.v,`Compensazione scambio con ${TM[c.a].nick} (listone +${Math.round(c.diff*10)/10} cr)`);mov(c.a,c.v,`Compensazione scambio con ${TM[c.da].nick}`)}
-  news(`🔁 Scambio ${TM[a].nick}–${TM[b].nick}: ai ${TM[b].nick} ${da.join(", ")}; ai ${TM[a].nick} ${ricevi.join(", ")}${c?` · ${TM[c.da].nick} pagano ${c.v} cr di compensazione`:""}${cr?` · ${TM[cr>0?a:b].nick} aggiungono ${Math.abs(cr)} cr`:""} · dal turno ${kL(k)}`,a,"tr",{ev:"tr",a,b,da,ricevi});
+  news(`🔁 Scambio ${TM[a].nick}–${TM[b].nick}: ai ${TM[b].nick} ${da.join(", ")}; ai ${TM[a].nick} ${ricevi.join(", ")}${c?` · ${TM[c.da].nick} pagano ${c.v} cr di compensazione`:""}${cr?` · ${TM[cr>0?a:b].nick} aggiungono ${Math.abs(cr)} cr (${pg})`:""} · dal turno ${kL(k)}`,a,"tr",{ev:"tr",a,b,da,ricevi});
   RC={};POC=null;gSave();return{ok:true,k,c}}
 
 /* ---------- aste FA ---------- */
@@ -1223,7 +1240,7 @@ function simulaStd(ts){const oggi=oggiIT(ts),tardi=oraITmin(ts)>=20*60+30;if(!G.
   if(d<=oggi){try{while(d<=oggi){simClock(d);scad(A=>A.close<d);ch=simGiorno(d)||ch;G.sim.std=d;d=dAdd(d,1)}}finally{simClock(null)}}
   scad(A=>A.close<oggi||(A.close===oggi&&tardi));
   if(!ts)fineStagione();if(ch){RC={};POC=null}gSave();return ch}
-function simGiorno(d){let ch=false;const k=curK();if(k>NT)return false;const R=roseNow(),wk=wd(d);
+function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;const k=curK();if(k>NT)return false;const R=roseNow(),wk=wd(d);
   /* 1) speciali scadute: il bot svincola il meno utile (deve tornare a 13) */
   G.mosse.filter(m=>m.tipo==="sp"&&m.fine<k&&!m.chiusa).forEach(m=>{m.chiusa=true;if(!BOT.includes(m.t)){if(m.t===ME)news(`⏰ La tua trade speciale è scaduta: ${m.out} torna disponibile. Se hai più di ${NROSA} giocatori svincolane uno dalla pagina Free agent.`,ME,"sp");return}
     const L=(roseNow()[m.t]||[]);if(L.length<=NROSA)return;const out=L.slice().sort((x,y)=>bv(m.t,x)-bv(m.t,y)).find(n=>{const c=cntR(L.filter(z=>z!==n));return c.G>=QUOTE.G&&c.F>=QUOTE.F&&c.C>=QUOTE.C});if(out){G.mosse.push({id:"m"+Date.now().toString(36)+out.length,tipo:"rel",t:m.t,out,k:effK(),ts:Date.now()});news(`${TM[m.t].nick}: finita la speciale, svincolato ${out}`,m.t,"rel");RC={};ch=true}});
@@ -1265,7 +1282,7 @@ function scambioBot(a,b){const R=roseNow();let best=null;const A=(R[a]||[]).filt
 /* ============ FINE STAGIONE: premi in cassa e sala trofei (dinastia) ============ */
 function fineStagione(){const P=po();if(!P.done||!G||G.chiusi[G.cfg.season])return;const st=classifica(),ord=ORD.slice().sort((a,b)=>P.place[a]-P.place[b]);
   G.chiusi[G.cfg.season]=true;G.storia.push({anno:G.cfg.anno,season:G.cfg.season,ordine:ord,rs:st[0].t,rsOrd:st.map(x=>x.t)});
-  st.forEach((x,i)=>mov(x.t,premioRS(i+1,N),`Premio regular season ${G.cfg.season}: ${i+1}° posto`));ord.forEach((t,i)=>{const p=premioPO(i+1,N);if(p)mov(t,p,`Premio playoff ${G.cfg.season}: ${i+1}° posto`)});
+  st.forEach((x,i)=>mov(x.t,premioRS(i+1,N),`Premio regular season ${G.cfg.season}: ${i+1}° posto`));saldaDebiti(true);ord.forEach((t,i)=>{const p=premioPO(i+1,N);if(p)mov(t,p,`Premio playoff ${G.cfg.season}: ${i+1}° posto`)});
   news(`🏆 ${TM[ord[0]].name} campioni ${G.cfg.season}! Premi di fine anno in cassa.`,ord[0],"fine")}
 /* stagione nuova (quando l'app passa alla stagione dopo): si riparte con le rose di fine anno e le casse con i premi */
 function nuovaStagione(){if(!G||!G.base||typeof STAGIONE_CORRENTE==="undefined"||STAGIONE_CORRENTE===G.cfg.season||!G.chiusi[G.cfg.season])return;const R=roseAt(NT);G.base=JSON.parse(JSON.stringify(R));G.mosse=[];G.aste=[];G.offerte=[];G.cfg.season=STAGIONE_CORRENTE;G.cfg.anno++;G.cfg.k0=1;RC={};SC=null;POC=null;news(`Inizia la stagione ${STAGIONE_CORRENTE}: anno ${G.cfg.anno} della dinastia.`,null,"fine");gSave()}
@@ -1478,7 +1495,7 @@ function soglia(b,dai,ricevi,crToB,det,bb){const P=TM[b].P,S=statoB(b),f=S.f,R=r
   if(S.mom==="inizio")add(.01,"presto");if(S.mom==="finale"&&f==="compra"&&S.prog>.85)add(-.01,"scadenza");
   const ko=his.filter(n=>injOut2(n)&&!ricevi.includes(n)).map(n=>PL[n].r);if(dai.some(n=>!injOut2(n)&&ko.includes(PL[n].r)))add(-.015,"buco");
   if(dai.some(n=>injOut2(n))&&f!=="vende"&&b!=="SHA")add(.02,"rotto");
-  const s=saldo(b);if(crToB>0){if(s<35)add(-.015*P.cash,"cassa");else if(s>110)add(.01,"ricco")}else if(crToB<0)add(Math.min(.04,-crToB/Math.max(1,s)*.08)*P.cash,"paga");
+  const s=saldo(b);if(crToB>0){if(s<35)add(-.015*P.cash,"cassa");else if(s>110)add(.01,"ricco")}else if(crToB<0){add(Math.min(.04,-crToB/Math.max(1,s)*.08)*P.cash,"paga");if(-crToB>Math.max(0,s))add(.015+Math.min(.03,(-crToB-Math.max(0,s))/100),"debito")}
   /* GUSTI PERSONALI: l'incedibile non si cede (o costa carissimo), per un pallino si fa uno sconto, e ogni carattere ha i suoi no */
   const inc=incedibile(b),pu=pupilli(b),np=dai.filter(n=>pu.includes(n)).length,hitInc=!!inc&&ricevi.includes(inc);
   if(hitInc)add(np?.025:.05,"incedibile");if(np)add(np>1?-.04:-.03,"pupillo");
@@ -1490,8 +1507,8 @@ function soglia(b,dai,ricevi,crToB,det,bb){const P=TM[b].P,S=statoB(b),f=S.f,R=r
   if(!bb&&!STDL()){const r=rel(b);add(.015*r.irr,"irritato");add(-.01*r.no,"vuole");add(-.005*Math.min(2,affari(b)),"fiducia")}add((rng("md",b,oggiIT())-.5)*.03,"umore");
   th=Math.max(-.05,Math.min(.12,th));return det?{th,W}:th}
 function tEv(b,dai,ricevi,c,sc){const cr=c||0;
-  if(cr>saldo(ME))return{ok:false,gain:-1,th:.1,motivo:`servirebbero ${cr} crediti e in cassa ne hai ${saldo(ME)}`};
-  if(-cr>saldo(b))return{ok:false,gain:-1,th:.1,motivo:`dovrei tirare fuori ${-cr} crediti e in cassa ne ho ${saldo(b)}`};
+  if(cr>capCr(ME))return{ok:false,gain:-1,th:.1,motivo:`servirebbero ${cr} crediti e puoi metterne al massimo ${capCr(ME)} (cassa ${saldo(ME)} + portafoglio + post-Draft)`};
+  if(-cr>capCr(b))return{ok:false,gain:-1,th:.1,motivo:`dovrei tirare fuori ${-cr} crediti e al massimo posso arrivare a ${capCr(b)} (cassa ${saldo(b)} + portafoglio + post-Draft)`};
   return tradeEval(b,dai,ricevi,c,1,Math.max(-.05,soglia(b,dai,ricevi,c)-(sc||0)))}
 
 /* ---------- capire quello che scrive Francesco ---------- */
@@ -2487,9 +2504,13 @@ function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};
   <p class="note">Regolamento Dreamers: la differenza di listone tra quello che dai e quello che ricevi può arrivare a ${SOGLIA_LIST} cr; oltre, chi risparmia listone paga all'altro 10 volte l'eccedenza. Gli scambi valgono dal turno ${kL(Math.min(NT,k))}. I bot si scambiano anche tra loro e il lunedì ti fanno proposte.</p>`}
 
 /* ============ CASSA ============ */
+function debBox(t){const D=(G.debiti||[]).filter(x=>(x.da===t||x.a===t)),A=D.filter(x=>!x.ok),pm=postMax(t);
+  return`<h4 class="drplh">Debiti · ${TM[t].nick}<span>${A.length} aperti</span></h4><div class="cdcta" style="margin-bottom:8px"><span>Negli scambi i ${TM[t].nick} possono mettere fino a <b>${capCr(t)} cr</b>: cassa ${Math.max(0,saldo(t))} + portafoglio ${pfMax(t)} (su ${PFLIM}) + post-Draft ${pm.max} (premio minimo garantito ${pm.lim} cr: possono ancora arrivare ${pm.best}°${pm.owed?`, meno ${pm.owed} già promessi`:""}).</span></div>
+  <div class="cdnews">${D.slice().reverse().map(x=>`<div class="cdnw"><span>${x.da===t?`Deve ai ${TM[x.a].nick}`:`Credito dai ${TM[x.da].nick}`} · ${x.tipo==="pf"?"portafoglio":"post-Draft"}${x.ok?` · saldato il ${dIt(x.ok)}`:""} <small>· ${dIt(x.d)}</small></span><em class="${x.ok?"":x.da===t?"neg":"pos"}">${x.da===t?"−":"+"}${x.v}</em></div>`).join("")||`<div class="cempty">Nessun debito.</div>`}</div>`}
 function vCassa(){if(!roseBase())return needRose();const L=ORD.map(t=>({t,s:saldo(t)})).sort((a,b)=>b.s-a.s),M=G.cassa.filter(x=>x.t===(BDV.ct||ME)).slice().reverse(),ct=BDV.ct||ME;
   return`<button class="gback" data-cd="team" data-t="${ct}">‹ ${TM[ct].nick}</button>${HDR("Cassa",`<em>crediti delle franchigie</em>`)}<div class="drcla">${L.map((x,i)=>`<div class="drcr tint${x.t===ct?" lead":""}" style="--tc:${TM[x.t].bg};--tf:${tf(x.t)};cursor:pointer" data-cd="ct" data-t="${x.t}" role="button"><span class="drpos">${i+1}</span>${lg(x.t,"l")}<div class="drci"><b>${TM[x.t].name}${x.t===ME?" · tu":""}</b><small>${x.t===ME?"GM: tu":H(TM[x.t].gm)}</small></div><div class="drcwl"><b class="avg">${x.s}<small>CR</small></b></div></div>`).join("")}</div>
   <h4 class="drplh">Movimenti · ${TM[ct].nick}<span></span></h4><div class="cdnews">${M.map(x=>`<div class="cdnw"><span>${H(x.c)} <small>· ${dIt(x.d)}</small></span><em class="${x.v>=0?"pos":"neg"}">${x.v>=0?"+":""}${x.v}</em></div>`).join("")||`<div class="cempty">Nessun movimento.</div>`}</div>
+  ${debBox(ct)}
   <p class="note">Dopo il draft ogni franchigia parte con ${CASSA0} cr (i crediti del draft avanzati si perdono). Si spendono per aste FA (${COMM} di commissione + offerta), trade speciali (30/40/50) e compensazioni degli scambi; a fine anno arrivano i premi: regular season (più crediti a chi arriva dietro, da ${premioRS(1,N)} a ${premioRS(N,N)}) ${NPO(N)?" e playoff":""}.</p>`}
 
 /* ============ SALA TROFEI ============ */
@@ -2736,7 +2757,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="feedmore"){BDV.feedN=(BDV.feedN||25)+25;top=false}
   else if(a==="chcomp"){BDV.comp=BDV.comp?null:{dai:[],ricevi:[],cr:0};top=false}
   else if(a==="chp"){const L=d.w==="d"?BDV.comp.dai:BDV.comp.ricevi,i=L.indexOf(d.n);if(i>=0)L.splice(i,1);else L.push(d.n);BDV.scrollChat=false;top=false}
-  else if(a==="chcr"){BDV.comp.cr=Math.max(-Math.min(50,saldo(BDV.th)),Math.min(saldo(ME),BDV.comp.cr+ +d.d));BDV.scrollChat=false;top=false}
+  else if(a==="chcr"){BDV.comp.cr=Math.max(-capCr(BDV.th),Math.min(capCr(ME),BDV.comp.cr+ +d.d));BDV.scrollChat=false;top=false}
   else if(a==="chgo"){const b2=BDV.th,T=BDV.comp;if(!T||!T.dai.length||T.dai.length!==T.ricevi.length)return;say(b2,ME,"",{k:"prop",x:{dai:T.dai.slice(),ricevi:T.ricevi.slice(),cr:T.cr}});BDV.comp=null;const P={dai:T.dai.slice(),ricevi:T.ricevi.slice(),cr:T.cr};
     job(b2,"prop",P);gSave();top=false}
   else if(a==="chq"){const b2=BDV.th,q=d.q;say(b2,ME,q==="cerca"?"Che cerchi?":q==="vendi"?"Chi vendi?":"Fammi un'offerta");
@@ -2812,8 +2833,8 @@ function vChat(){const C=CH();if(BDV.th)return vThread(BDV.th);
   const T=["GRP",...BOT].map(th=>{const L=C.th[th]||[],l=L[L.length-1];return{th,l,u:unread(th),tg:L.some(m=>m.tag&&m.ts>(C.seen[th]||0)),ts:l?l.ts:0}}).sort((a,b)=>(a.th==="GRP"?-1:b.th==="GRP"?1:0)||b.ts-a.ts);
   return`<div class="bdwa"><div class="bdwah"><b>Chat</b><small>${unreadAll()?`${unreadAll()} non letti`:"tutto letto"}</small></div>
   ${T.map(x=>`<div class="bdwar" data-cd="cht" data-t="${x.th}" role="button"><span class="bdwav${x.th==="GRP"?" grp":""}"${x.th==="GRP"?"":` style="--tc:${TM[x.th].bg};--tr:${TM[x.th].trim}"`}>${x.th==="GRP"?`<span class="bdgrpic">${ORD.slice(0,4).map(t=>badgeT(t)).join("")}</span>`:badgeT(x.th)}</span><div class="bdwai"><b>${H(thName(x.th))}</b><small>${x.l?`${x.l.f===ME?"Tu: ":x.th==="GRP"&&x.l.f!=="sys"?TM[x.l.f].nick+": ":""}${H(plain(x.l.k==="poster"?"📋 Locandina del turno":x.l.k==="offer"||x.l.k==="cnt"?"🔁 "+plain(x.l.txt):x.l.k==="prop"?"🔁 Proposta di scambio":x.l.txt)).slice(0,70)}`:x.th==="GRP"?"Il gruppo di tutta la lega":H(TM[x.th].gm+" · "+TM[x.th].stile).slice(0,70)}</small></div><div class="bdwat"><small${x.u?' class="u"':""}>${x.l?(dRome(x.ts)===oggiIT()?hhmm(x.ts):dIt(dRome(x.ts))):""}</small>${x.u?`<span class="bdwau">${x.tg?`<i class="tg">@</i>`:""}<i>${x.u}</i></span>`:""}</div></div>`).join("")}</div>`}
-const crLab=v=>v>0?`Metti tu ${v} cr`:v<0?`Chiedi ${-v} cr`:"Nessun credito";
-const crPct=(v,b)=>{const mn=-Math.min(50,saldo(b)),mx=saldo(ME);return mx>mn?Math.round((v-mn)/(mx-mn)*100):50};
+const crLab=v=>{const s=v>0?saldo(ME):v<0?saldo(BDV.th):0,a=Math.abs(v),deb=a>Math.max(0,s)?` (${a-Math.max(0,s)} a debito)`:"";return v>0?`Metti tu ${v} cr${deb}`:v<0?`Chiedi ${a} cr${deb}`:"Nessun credito"};
+const crPct=(v,b)=>{const mn=-capCr(b),mx=capCr(ME);return mx>mn?Math.round((v-mn)/(mx-mn)*100):50};
 /* livella dei crediti: si aggiorna mentre la sposti, senza ridisegnare la chat (lo schermo non salta) */
 document.addEventListener("input",e=>{const t=e.target;if(!t.classList||!t.classList.contains("bdcrr")||!BDV.comp)return;const v=+t.value;BDV.comp.cr=v;const l=document.getElementById("bdcrl");if(l)l.textContent=crLab(v);{const z=crPct(0,BDV.th),p=crPct(v,BDV.th);t.style.setProperty("--a",Math.min(z,p)+"%");t.style.setProperty("--b",Math.max(z,p)+"%")}});
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest(".bdcr0");if(!t||!BDV.comp)return;e.preventDefault();e.stopPropagation();const r=document.querySelector(".bdcrr");BDV.comp.cr=0;if(r){r.value=0;r.dispatchEvent(new Event("input",{bubbles:true}))}},true);
@@ -2825,8 +2846,8 @@ function vThread(th){const C=CH(),L=C.th[th]||[];C.seen[th]=Date.now();
     const lst=(L2,sel,w)=>L2.slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)).map(n=>`<button class="cdpick${sel.includes(n)?" on":""}" data-cd="chp" data-w="${w}" data-n="${H(n)}"><span>${RS[PL[n].r]}</span><b>${H(n)}</b><em>${f1(val(n))}<small> · ${PL[n].q}</small></em></button>`).join("");
     const ok=T.dai.length&&T.dai.length===T.ricevi.length;
     comp=`<div class="bdcomp"><div class="bdcomph"><b>🔁 Proposta ai ${TM[b].nick}</b><button data-cd="chcomp">✕</button></div><div class="cdtr"><div><h5>Dai</h5>${lst(my,T.dai,"d")}</div><div><h5>Ricevi</h5>${lst(his,T.ricevi,"r")}</div></div>
-    <div class="bdcrw"><div class="bdcrh"><b id="bdcrl">${crLab(T.cr)}</b><small>cassa: tu ${saldo(ME)} · loro ${saldo(b)}</small></div>
-    <input type="range" class="bdcrr" min="${-Math.min(50,saldo(b))}" max="${saldo(ME)}" step="1" value="${T.cr}" aria-label="Crediti nello scambio" style="--a:${Math.min(crPct(0,b),crPct(T.cr,b))}%;--b:${Math.max(crPct(0,b),crPct(T.cr,b))}%">
+    <div class="bdcrw"><div class="bdcrh"><b id="bdcrl">${crLab(T.cr)}</b><small>max: tu ${capCr(ME)} · loro ${capCr(b)}</small></div>
+    <input type="range" class="bdcrr" min="${-capCr(b)}" max="${capCr(ME)}" step="1" value="${T.cr}" aria-label="Crediti nello scambio" style="--a:${Math.min(crPct(0,b),crPct(T.cr,b))}%;--b:${Math.max(crPct(0,b),crPct(T.cr,b))}%">
     <div class="bdcrs"><span>← chiedi a loro</span><button type="button" class="bdcr0">0</button><span>metti tu →</span></div></div>
     <button class="cdbtn" data-cd="chgo"${ok?"":" disabled"}>${ok?"Invia la proposta":"Stesso numero di giocatori dalle due parti"}</button></div>`}
   return`<div class="bdwa thr${BDV.thIn===th?"":" opn"}"><div class="bdwth"><button data-cd="chx" aria-label="Indietro">‹</button><span class="bdwav${grp?" grp":""}"${grp?"":` style="--tc:${TM[th].bg};--tr:${TM[th].trim}"`}>${grp?`<span class="bdgrpic">${ORD.slice(0,4).map(t=>badgeT(t)).join("")}</span>`:badgeT(th)}</span><div><b>${H(thName(th))}</b><small>${grp?(TY&&TY!=="…"?`${TM[TY].nick} sta scrivendo…`:ORD.map(t=>t===ME?"Tu":TM[t].nick).join(", ")):TY?"sta scrivendo…":`${H(TM[th].gm)} · ${ritTxt(th)} · cassa ${saldo(th)} cr`}</small></div>${grp?"":`<button class="bdwtb" data-cd="team" data-t="${th}" aria-label="Rosa">👥</button>`}</div>
@@ -3021,12 +3042,12 @@ function uffTxt(m){const L=[`LEGA BOT · DA UFFICIALIZZARE`,`Lega: ${SAVE?SAVE.n
 const uffMsg=()=>({ok:1,t:"📝 Segnato come <b>da ufficializzare</b>: copia il prompt da Trade live e mandalo a Claude. Finché non viene pubblicato per tutti, nell'app non cambia nulla."});
 /* mossa di una persona vera: resta in attesa, non tocca rose e crediti */
 function uffPend(op){op.ts=Date.now();op.k=effK();op.id="p"+op.ts.toString(36)+Math.floor(hash(JSON.stringify(op))*1296).toString(36);op.chi=ME;G.prompts=G.prompts||[];G.prompts.push({id:op.id,ts:op.ts,op,txt:uffTxt(op),ok:0});gSave();return op}
-function uffStato(){return{v:1,rev:G.rev||0,nome:SAVE?SAVE.nome:"",cfg:Object.assign({},G.cfg,{umani:[ME,...HUM].filter(Boolean)}),base:G.base,cassa:G.cassa,mosse:G.mosse,aste:G.aste||[],sim:G.sim,news:(G.news||[]).slice(-120),storia:G.storia||[],chiusi:G.chiusi||{},uff:(G.uffL||[]).slice(-200)}}
+function uffStato(){return{v:1,rev:G.rev||0,nome:SAVE?SAVE.nome:"",cfg:Object.assign({},G.cfg,{umani:[ME,...HUM].filter(Boolean)}),base:G.base,cassa:G.cassa,mosse:G.mosse,aste:G.aste||[],sim:G.sim,news:(G.news||[]).slice(-120),storia:G.storia||[],chiusi:G.chiusi||{},debiti:G.debiti||[],uff:(G.uffL||[]).slice(-200)}}
 function uffLega(){const o=uffStato();return`LEGA BOT · PUBBLICA QUESTA LEGA PER TUTTI\nLega: ${o.nome} · codice ${G.cfg.seed} · ${N} squadre · versione ${o.rev}\nPersone vere: ${[ME,...HUM].map(t=>TM[t].name).join(", ")}\nBot: ${BOT.map(t=>TM[t].name).join(", ")}\nStato al ${uffOra(Date.now())} (ora italiana)\nDati: ${JSON.stringify(o)}`}
 const uffScan=()=>STDL()&&G.base?(G.prompts=G.prompts||[]):[];
 /* carica la lega ufficiale pubblicata: sostituisce rose, casse, mosse e aste; restano mie la squadra che guido e le chat */
 function uffCarica(j){const io=G.cfg.io,um=(j.cfg.umani||[]);G.cfg=Object.assign({},j.cfg,{io,hum:um.filter(t=>t!==io)});delete G.cfg.umani;
-  for(const k of["base","cassa","mosse","aste","sim","news","storia","chiusi"])if(j[k]!=null)G[k]=j[k];G.rev=j.rev||0;G.uffL=j.uff||[];G.pub=1;
+  for(const k of["base","cassa","mosse","aste","sim","news","storia","chiusi","debiti"])if(j[k]!=null)G[k]=j[k];G.rev=j.rev||0;G.uffL=j.uff||[];G.pub=1;
   const U={};G.uffL.forEach(u=>U[u.id]=u);(G.prompts||[]).forEach(p=>{const u=U[p.id];if(u){p.ok=u.ok?2:3;p.motivo=u.motivo||""}});
   setOrd();RC={};WC={};POC=null;SC=null;gSave()}
 let UFFT=0;
@@ -3116,7 +3137,9 @@ function cdCrea(C){const T=DRK.slice();let k=1;for(;k<DR_REG;k++){if(!drWeek(k).
   /* trade speciali ancora in corso nel Dreamers vero: chi è entrato va tolto dalla base e rientra con la speciale; chi è uscito resta suo ma non gioca fino alla scadenza */
   G.mosse=[];try{let S=[];try{S=SPECIALI}catch(e){}S.forEach((s,i)=>{const kk=Math.max(1,s.inizio-OFF),fn=s.scad-OFF;if(fn<k||!T.includes(s.t))return;const B=G.base[s.t];if(!B.includes(s.entra))return;
     B.splice(B.indexOf(s.entra),1);G.mosse.push({id:"mdr"+i,tipo:"sp",t:s.t,in:s.entra,out:s.esce,sp:s.tipo,k:kk,fine:fn,ts:Date.UTC(2026,9,1)+i,dr:1})})}catch(e){}
-  G.cassa=T.map(t=>({t,v:+CREDITI[t]||0,c:"Cassa copiata dal Dreamers",d:oggiIT(),k,ts:Date.now()}));G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
+  G.cassa=T.map(t=>({t,v:+CREDITI[t]||0,c:"Cassa copiata dal Dreamers",d:oggiIT(),k,ts:Date.now()}));
+  /* debiti ancora aperti nel Dreamers vero (portafoglio e post-Draft) */
+  G.debiti=[];try{DEBITI.forEach(x=>{if(!x.saldato&&T.includes(x.da)&&T.includes(x.a))G.debiti.push({da:x.da,a:x.a,v:x.v,tipo:x.tipo==="portafoglio"?"pf":"post",s:G.cfg.season,d:oggiIT(),c:"Debito copiato dal Dreamers"})})}catch(e){}G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
   news(`Lega copiata dal Dreamers: stesse rose, casse, calendario e classifica. Si riparte dal turno ${kL(k)}.`,null,"draft");prezzi.c=null;SC=null;RC={};WC={};POC=null;gSave();
   BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega creata copiando il Dreamers: tu sei i <b>${H(TM[ME].name)}</b>, ${BOT.length} squadre ai bot${HUM.length?` e ${HUM.length} ad altre persone vere`:""}.`}}
 
@@ -3125,6 +3148,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,capCr,postMax,pfMax,saldaDebiti,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
