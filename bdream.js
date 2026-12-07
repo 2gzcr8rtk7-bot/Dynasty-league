@@ -2683,8 +2683,8 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="sptp"){BDV.spt=+d.v;top=false}
   else if(a==="spgo"){const n=BDV.spn,out=BDV.spo,tp=BDV.spt||30;if(!n||!out||effK()>NREG||!liberi().some(o=>o.n===n)||!(roseNow()[ME]||[]).includes(out))return;if(STDL()){uffPend({tipo:"sp",t:ME,in:n,out,sp:tp});BDV.spn=null;BDV.msg=uffMsg();rr(false);return}const r=attivaSp(ME,n,out,tp);BDV.spn=null;BDV.msg=r.ok?{ok:1,t:`⭐ Trade speciale ${tp} attiva: dentro <b>${H(n)}</b>, fuori ${H(out)} (turni ${kL(r.k)}-${kL(r.fine)}).`}:{ok:0,t:`Speciale non attivata: ${r.motivo}.`};top=false}
   /* scambi */
-  else if(a==="trwith"){BDV.tr={b:d.t,dai:[],ricevi:[d.n]};BDV.pl=null;BDV.tab="merc"}
-  else if(a==="trb"){BDV.tr={b:d.t,dai:[],ricevi:[]};if(d.go){BDV.sq=null;BDV.tab="merc"}else top=false}
+  else if(a==="trwith"){BDV.tr={b:d.t,dai:(BDV.tr&&BDV.tr.dai||[]).slice(),ricevi:[d.n]};/* i miei giocatori scelti restano selezionati */BDV.pl=null;BDV.tab="merc"}
+  else if(a==="trb"){BDV.tr={b:d.t,dai:(BDV.tr&&BDV.tr.dai||[]).slice(),ricevi:BDV.tr&&BDV.tr.b===d.t?BDV.tr.ricevi.slice():[]};/* cambiando squadra restano selezionati i miei giocatori */if(d.go){BDV.sq=null;BDV.tab="merc"}else top=false}
   else if(a==="trp"){const L=d.w==="d"?BDV.tr.dai:BDV.tr.ricevi,i=L.indexOf(d.n);if(i>=0)L.splice(i,1);else L.push(d.n);top=false}
   else if(a==="trgo"){const T=BDV.tr;BDV.tab="chat";BDV.th=T.b;BDV.comp={dai:T.dai.slice(),ricevi:T.ricevi.slice(),cr:0};BDV.sq=null}
   else if(a==="ofok"||a==="ofno"){const o=(G.offerte||[]).find(x=>x.id===d.id);if(!o||o.stato!=="aperta")return;if(a==="ofno"){o.stato="rifiutata";relNo(o.b);say(o.b,ME,"No grazie 🙅");job(o.b,"no",{id:o.id});gSave();top=false}
