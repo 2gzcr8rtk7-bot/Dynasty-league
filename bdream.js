@@ -1097,9 +1097,9 @@ return campoScontro})(k=>week(k),(k,t,W)=>squadra(k,t,W),new Proxy({},{get:(o,t)
 
 /* ============ STATO E VISTE ============ */
 const BDV=window.BDV={tab:"home",sub:"turno",k:null,open:null,pl:null,sq:null,f:{q:""},tr:{b:null,dai:[],ricevi:[]},msg:null,fa:null,stat:"",nl:null};
-const NAVB=[["home","Home"],["dr","Dreamers"],["tv","Dynasty TV"],["gest","Centro gestione"],["stat","Statistiche"],["calc","Calcolatore"],["merc","Scambi"],["cassa","Cassa"],["trofei","Sala trofei"],["draft","Draft"],["fa","Trade live"],["chat","Chat"],["salvi","Salvataggi"]];
+const NAVB=[["home","Home"],["dr","Dreamers"],["tv","Dynasty TV"],["stat","Statistiche"],["gest","Centro gestione"],["merc","Scambi"],["trofei","Sala trofei"],["draft","Draft"],["fa","Trade live"],["chat","Chat"],["salvi","Salvataggi"]];
 const SUBT={turno:"Turno",cal:"Calendario",cla:"Classifica",po:"Playoff"};
-const NSEL=()=>BDV.pl||BDV.sq?"":BDV.open?"dr":SUBT[BDV.tab]?"dr":BDV.tab;
+const NSEL=()=>BDV.pl||BDV.sq?"":BDV.open?"dr":SUBT[BDV.tab]?"dr":BDV.tab==="calc"?"merc":BDV.tab;
 const HDR=(t,sub)=>`<h2><span class="t"><span>${t}</span></span>${sub||""}</h2>`;
 const nomeB=n=>{const p=String(n).split(" ");return p.length>1?p[0][0]+". "+p.slice(1).join(" "):n};
 const nbaN=c=>(TV.teams[c]||[c])[0];
@@ -1244,7 +1244,10 @@ function vSquadra(t){const c=TM[t],st=classifica(),pos=st.findIndex(x=>x.t===t),
   const R=(roseAt(k)[t]||[]).slice().sort((a,b)=>["G","F","C"].indexOf(PL[a].r)-["G","F","C"].indexOf(PL[b].r)||val(b)-val(a)),lst=R.reduce((s,n)=>s+(PL[n]?PL[n].q:0),0);
   const head=`<div class="teamhead" style="background:linear-gradient(115deg,${c.bg} 0%,color-mix(in srgb,${c.bg} 70%,#000) 100%);color:#fff;border-bottom:4px solid ${c.trim}"><img class="hlogo" src="${logoUrl(t)}" alt=""><div><h3>${c.nick}</h3><p>${c.city}</p></div><div class="hstats"><div class="rec">${me.w}-${me.l}<small>RECORD</small></div></div></div>`;
   const tit=(G.storia||[]).filter(s=>s.ordine[0]===t).length;
-  const info=`<div class="cdsqi" style="--tc:${c.bg}"><div><small>Posizione</small><b>${me.n?pos+1+"°":"—"}</b></div><div><small>Cassa</small><b>${saldo(t)}<i> cr</i></b></div><div><small>Listone</small><b>${Math.round(lst)}<i> cr</i></b></div><div class="g"><small>${t===ME?"GM":"GM bot"}</small><b>${t===ME?"Tu":H(c.gm)}</b></div></div>${t!==ME?`<p class="note cdgm">${H(c.gm)}: ${H(c.stile)}.${tit?` · ${tit} ${tit===1?"titolo":"titoli"} 🏆`:""}</p>`:tit?`<p class="note cdgm">${tit} ${tit===1?"titolo":"titoli"} 🏆</p>`:""}`;
+  const mov=(G.cassa||[]).filter(x=>x.t===t),ent=mov.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0),usc=mov.filter(x=>x.v<0).reduce((a,x)=>a-x.v,0);
+  const info=`<div class="cassa clink bdcassa" data-cd="cassa" data-t="${t}" role="button" tabindex="0" aria-label="Apri la cassa"><div class="csal"><small>Cassa</small><b>${saldo(t)}<i>cr</i></b><em>Disponibili</em></div>
+  <div class="ctab"><span></span><span>Entrate</span><span>Uscite</span><span class="rl p">Stagione</span><b class="${ent?"p":"z"}">${ent?"+"+ent:"—"}</b><b class="${usc?"n":"z"}">${usc?"−"+usc:"—"}</b><span class="rl">Listone</span><b class="z" style="grid-column:span 2">${Math.round(lst)} cr</b></div>
+  <div class="cgo">Registro e bilancio ›</div></div>${t!==ME?`<p class="note cdgm">GM bot ${H(c.gm)}: ${H(c.stile)}.</p>`:""}`;
   return`<button class="gback" data-cd="sqx">‹ Indietro</button>${head}${info}${tab}
   <div class="court" style="--tc:${c.bg};border-color:${shade(c.bg,.45)};border-left:0;border-right:0">${court}${onC}</div>${panca}
   ${fuori.length?`<p class="note">Fuori per trade speciale (restano in rosa, non giocano): ${fuori.map(H).join(", ")}.</p>`:""}
@@ -1351,8 +1354,9 @@ function vFA(){if(!roseBase())return needRose();const k=effK(),aperte=(G.aste||[
   <p class="note">Regolamento Dreamers: per chiamare un free agent paghi ${COMM} cr di commissione più l'offerta (minimo = listone arrotondato per difetto) e dichiari prima chi svincoli. Se chiami entro le 17:00 l'asta si chiude alle 20:30 dello stesso giorno, dopo le 17 alle 20:30 del giorno dopo. Tutti i GM rilanciano o mettono X. Trade speciali: 30 (${SP[30].dur} turni, ${SP[30].cr} cr), 40 (${SP[40].dur} turni, ${SP[40].cr} cr), 50 (tutta la stagione, ${SP[50].cr} cr); chi esce resta in rosa ma non gioca fino alla scadenza. Le mosse valgono dal turno ${kL(Math.min(NT,k))}.</p>`}
 
 /* ============ MERCATO: scambi ============ */
-function vMerc(){if(!roseBase())return needRose();const ms=BDV.ms||"merc";
-  return`<div class="drtabs cdsub bdms">${[["merc","Mercato"],["sto","Storico trade"]].map(([k,l])=>`<button data-cd="ms" data-k="${k}" aria-pressed="${ms===k}">${l}</button>`).join("")}</div>${ms==="sto"?vStorico():vMerc0()}`}
+const msBar=ms=>`<div class="drtabs cdsub bdms">${[["merc","Mercato"],["calc","Calcolatore"],["sto","Storico trade"]].map(([k,l])=>`<button data-cd="ms" data-k="${k}" aria-pressed="${ms===k}">${l}</button>`).join("")}</div>`;
+function vMerc(){if(!roseBase())return needRose();const ms=BDV.ms==="sto"?"sto":"merc";
+  return`${msBar(ms)}${ms==="sto"?vStorico():vMerc0()}`}
 function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};const k=effK(),aperto=k<=NREG;
   const R=roseNow(),T=BDV.tr,b=T.b,my=(R[ME]||[]),his=(R[b]||[]);T.dai=T.dai.filter(n=>my.includes(n));T.ricevi=T.ricevi.filter(n=>his.includes(n));
   const of=(G.offerte||[]).filter(o=>o.stato==="aperta");
@@ -1374,7 +1378,7 @@ function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};
 
 /* ============ CASSA ============ */
 function vCassa(){if(!roseBase())return needRose();const L=ORD.map(t=>({t,s:saldo(t)})).sort((a,b)=>b.s-a.s),M=G.cassa.filter(x=>x.t===(BDV.ct||ME)).slice().reverse(),ct=BDV.ct||ME;
-  return`${HDR("Cassa",`<em>crediti delle franchigie</em>`)}<div class="drcla">${L.map((x,i)=>`<div class="drcr tint${x.t===ct?" lead":""}" style="--tc:${TM[x.t].bg};--tf:${tf(x.t)};cursor:pointer" data-cd="ct" data-t="${x.t}" role="button"><span class="drpos">${i+1}</span>${lg(x.t,"l")}<div class="drci"><b>${TM[x.t].name}${x.t===ME?" · tu":""}</b><small>${x.t===ME?"GM: tu":H(TM[x.t].gm)}</small></div><div class="drcwl"><b class="avg">${x.s}<small>CR</small></b></div></div>`).join("")}</div>
+  return`<button class="gback" data-cd="team" data-t="${ct}">‹ ${TM[ct].nick}</button>${HDR("Cassa",`<em>crediti delle franchigie</em>`)}<div class="drcla">${L.map((x,i)=>`<div class="drcr tint${x.t===ct?" lead":""}" style="--tc:${TM[x.t].bg};--tf:${tf(x.t)};cursor:pointer" data-cd="ct" data-t="${x.t}" role="button"><span class="drpos">${i+1}</span>${lg(x.t,"l")}<div class="drci"><b>${TM[x.t].name}${x.t===ME?" · tu":""}</b><small>${x.t===ME?"GM: tu":H(TM[x.t].gm)}</small></div><div class="drcwl"><b class="avg">${x.s}<small>CR</small></b></div></div>`).join("")}</div>
   <h4 class="drplh">Movimenti · ${TM[ct].nick}<span></span></h4><div class="cdnews">${M.map(x=>`<div class="cdnw"><span>${H(x.c)} <small>· ${dIt(x.d)}</small></span><em class="${x.v>=0?"pos":"neg"}">${x.v>=0?"+":""}${x.v}</em></div>`).join("")||`<div class="cempty">Nessun movimento.</div>`}</div>
   <p class="note">Dopo il draft ogni franchigia parte con ${CASSA0} cr (i crediti del draft avanzati si perdono). Si spendono per aste FA (${COMM} di commissione + offerta), trade speciali (30/40/50) e compensazioni degli scambi; a fine anno arrivano i premi: regular season (più crediti a chi arriva dietro, da ${premioRS(1,N)} a ${premioRS(N,N)}) ${NPO(N)?" e playoff":""}.</p>`}
 
@@ -1516,7 +1520,7 @@ document.addEventListener("change",e=>{if(cur!=="bdream")return;const t=e.target
   if(fs||fr){if(!BDV.F)BDV.F=F0();if(fs)BDV.F[fs.dataset.cfs]=fs.dataset.cfs==="eta"?+fs.value:fs.value;else if(fr.dataset.cfr==="not")BDV.fnot=+fr.value;else BDV.F.min=+fr.value;BDV.fa=null;rr(false)}});
 document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.closest("[data-cd]");if(!b||!b.closest(".bdroom"))return;const d=b.dataset,a=d.cd;let top=true;BDV.msg=null;
   if(a==="exit"){cur="home";if(SV().list.length)BDV.tab="salvi";BDV.pl=null;BDV.open=null;BDV.sq=null;BDV.th=null;try{document.body.classList.remove("dreamfs");document.documentElement.classList.remove("dreamfs")}catch(_){}render();scrollTo(0,0);return}
-  if(a==="trs"){BDV.trs=d.k;top=false}else if(a==="ms"){BDV.ms=d.k;top=false}
+  if(a==="trs"){BDV.trs=d.k;top=false}else if(a==="ms"){if(d.k==="calc")BDV.tab="calc";else{BDV.tab="merc";BDV.ms=d.k}top=false}else if(a==="cassa"){BDV.ct=d.t;BDV.sq=null;BDV.tab="cassa"}
   else if(a==="otool"){try{if(d.k==="trend"){TRN.from="bdream";cur="trend";render();scrollTo(0,0)}else if(d.k==="cup"){window.BD_RET=Date.now();cur="effcup";render();scrollTo(0,0)}else{window.BD_RET=0;cur="efficienza";render();const x=document.querySelector("[data-colgo]");if(x)x.click();window.BD_RET=Date.now()}}catch(e){console.error(e)}return}
   else if(a==="gs"){BDV.gs=d.k;top=false}else if(a==="gt"){BDV.gt=d.t;top=false}else if(a==="greg"){BDV.tab="gest";BDV.gs="reg";BDV.open=null;BDV.pl=null;BDV.sq=null}
   else if(a==="tab"){if(d.k!=="tv")BDV.tvIn=0;if(d.k==="stat"&&BDV.tab==="stat")BDV.stat="";if(d.k==="chat"&&BDV.tab==="chat")BDV.th=null;BDV.tab=d.k;BDV.open=null;BDV.pl=null;BDV.fa=null;BDV.spn=null;BDV.sq=null}
@@ -1694,7 +1698,7 @@ function clList(){const R=roseNow(),own={};ORD.forEach(t=>(R[t]||[]).forEach(n=>
   return`<input id="bdclq" class="bdhq" style="margin:8px 0;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font-size:15px" type="search" placeholder="🔍 Cerca giocatore o squadra" autocomplete="off" value="${H(BDV.cl.q||"")}"><div class="bdvl">${all.map(row).join("")}</div>
   <p class="note">Valori Dreamers al ${H(valAgg())}: gli stessi dell'app originale, aggiornati da soli ogni domenica alle 18:00 (massimo ±15% a settimana). I free agent non in lista hanno il valore stimato dall'app. 🌱 = coefficiente giovani della lega bot: chi è al 1° o 2° anno NBA vale più del valore Dreamers (fino a +60% per un rookie che già produce), perché in una dinastia sono i più cercati. Punti trade = (valore/1000)<sup>${(()=>{try{return VAL_EXP}catch(e){return 1.4}})()}</sup> × 1000.</p>`}
 function vCalc(){if(!roseBase())return needRose();const C=clState();
-  return`<h4 class="drplh" style="margin-top:0">Calcolatore scambi<span>${H(valAgg().slice(0,5))}</span></h4>${tkBot()}
+  return`${msBar("calc")}<h4 class="drplh" style="margin-top:0">Calcolatore scambi<span>${H(valAgg().slice(0,5))}</span></h4>${tkBot()}
   <div class="cdbots bdclt"><button data-cl="tab" data-k="calc" aria-pressed="${C.tab==="calc"}">2 squadre</button><button data-cl="tab" data-k="list" aria-pressed="${C.tab==="list"}">Valori lega</button></div>
   ${C.tab==="list"?clList():`<div id="bdclres">${clRes(C)}</div><div class="bdclg">${clCard(C,"a")}${clCard(C,"b")}</div><button class="cdbtn alt" data-cl="reset">Azzera</button>
   <p class="note">Stessa formula del calcolatore Dreamers: ogni giocatore vale (valore/1000)<sup>${(()=>{try{return VAL_EXP}catch(e){return 1.4}})()}</sup> × 1000 punti trade, 1 credito = ${CRP().toFixed(2).replace(".",",")} punti (300 crediti ≈ un giocatore da 1150). Sotto il 10% di differenza la trade è equilibrata, fino al 40% c'è un vincitore, oltre è una grande truffa. I GM bot partono da questi valori e li correggono solo con il loro progetto (età, ruolo preferito, forma). Valori al ${H(valAgg())}.</p>`}`}
