@@ -10535,7 +10535,7 @@ function render(){if(window.GR_ANIM&&cur==="grafico"){window.GR_PEND=1;return}FI
   m.querySelectorAll(".ichip").forEach(b=>b.onclick=()=>{injTeam=b.dataset.it;render()});
   m.querySelectorAll("[data-pln]").forEach(b=>{const from=cur;b.onclick=()=>{curTeam=b.dataset.plt;curPlayer=b.dataset.pln;gFrom=from;cur=(from==="valtrade"&&b.classList.contains("vtrow"))?"valpl":"giocatore";render();window.scrollTo(0,0)}});
   {const vb=m.querySelector("[data-vrgback]");if(vb)vb.onclick=()=>{cur="valtrade";VT.tab="list";render();window.scrollTo(0,0)};const vp=m.querySelector("[data-vrgpro]");if(vp)vp.onclick=()=>{gFrom="valtrade";cur="giocatore";render();window.scrollTo(0,0)}}
-  {const hn6=m.querySelector(".hn6");if(hn6)bindHomeNotte(hn6)}
+  {const hn6=m.querySelector(".hn6");if(hn6&&!hn6.closest(".cdroom"))/* la Home di College Dreamers usa la stessa grafica ma ha i suoi comandi */bindHomeNotte(hn6)}
   m.querySelectorAll(".htile").forEach(b=>b.onclick=()=>{curTeam=b.dataset.team;try{localStorage.setItem("team",curTeam)}catch(e){}cur="campo";render();window.scrollTo(0,0)});
   m.querySelectorAll(".echip").forEach(b=>b.onclick=()=>{effTeam=b.dataset.t;render()});
   m.querySelectorAll("[data-effsq]").forEach(b=>{const go=()=>{effSq=b.dataset.effsq;effSqPick=false;cur="effsquadra";render();window.scrollTo(0,0)};b.onclick=go;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
