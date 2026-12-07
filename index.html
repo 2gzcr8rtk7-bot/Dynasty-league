@@ -17210,7 +17210,9 @@ VIEWS.cdream=()=>{if(st===0){st=1;add("cdream-data.js",()=>add("cdream.js",()=>{
  return st===-1?`<div class="cempty">College Dreamers non si è caricato: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Area segreta</button>`:`<div class="cempty" style="margin-top:40px">Carico College Dreamers…</div>`}})();
 /* (8/12) GIOCHI › LEGA BOT: il gioco è in bdream.js (usa i dati NBA già caricati: tv-data.js, ROSTER, FA, VALORI), caricato solo quando si entra */
 (function(){let st=0;VIEWS.bdream=()=>{if(st===0){st=1;const e=document.createElement("script");e.src="bdream.js";e.onload=()=>{st=2};e.onerror=()=>{st=-1;if(cur==="bdream")render()};document.head.appendChild(e)}
- return st===-1?`<div class="cempty">Lega Bot non si è caricata: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Giochi</button>`:`<div class="cempty" style="margin-top:40px">Carico la Lega Bot…</div>`}})();
+ return st===-1?`<div class="cempty">Lega Bot non si è caricata: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Giochi</button>`:`<div class="cempty" style="margin-top:40px">Carico la Lega Bot…</div>`};
+ /* aggiorna dal logo della Lega Bot (o nuova versione): dopo il ricarico si torna DENTRO la Lega Bot, sulla stessa schermata (lo stato lo ripristina bdream.js) */
+ try{const r=JSON.parse(sessionStorage.getItem("bd_reload")||"null");if(r&&Date.now()-r.t<30000){cur="bdream";render()}}catch(e){}})();
 </script>
 <script>/* (5/12) AREA SEGRETA DAX › CLASSIFICA DREAMERS
    In Dreamers ogni giocatore vale il suo MIGLIOR PDK del turno, e di solito un turno = 2 partite a giocatore (a volte 3, raramente).
