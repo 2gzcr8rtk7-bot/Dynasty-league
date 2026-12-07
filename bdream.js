@@ -620,7 +620,7 @@ Object.assign(ART,{/* orca: testa che sfonda l'acqua, fauci aperte */
   `<path d="M50 156 C44 126 46 98 58 76 C58 104 66 132 82 156 Z M98 130 C100 140 106 148 114 156 L154 156 L150 140 C134 146 114 142 98 130 Z M150 94 L157 122 L168 124 L162 92 Z" fill="#5b6577"/><path d="M66 62 C84 40 116 36 140 50 C118 44 92 50 76 70 C66 84 62 100 62 116 C56 98 58 76 66 62 Z M124 112 L144 116 L147 128 C138 122 130 118 124 112 Z" fill="${T}"/>
   <path d="M104 86 C122 72 146 72 160 80 L161 90 C146 82 126 82 112 92 Z" fill="#3f4858"/><path d="M126 98 L148 102 L130 106 Z" fill="${W}"/><circle cx="92" cy="140" r="3" fill="#3f4858"/><circle cx="60" cy="140" r="3" fill="${T}"/>`});
 /* 4 STILI di logo: 1 pallone col nastro · 2 scudo · 3 sigillo rotondo con la scritta in cerchio · 4 mascotte su stella con la scritta grande */
-const LSTY={};let LSTYD=3;
+const LSTY={};let LSTYD=9;
 const EST={ORC:1967,COM:1966,BAR:1946,JAC:2004,FIR:1968,BIS:1949,GAT:1988,MUS:1972,SHA:1995,OWL:1961,RAT:2008,COR:1963,ROA:1976,POL:1989,CUD:1998,RHI:1970,DRA:1971,KRA:2021,SCO:1996,PAN:2001,CON:1980,FLA:1988,YET:1959,TIT:1957};
 function logoSvg(t,sty){const x=T16[t];sty=sty||LSTY[t]||LSTYD;const dk=shade0(x.bg,.55),P=x.bg,T=x.trim,W="#f8fafc",K="#0b1220",nick=x.nick.toUpperCase(),city=x.city.toUpperCase(),nfs=nick.length>9?20:nick.length>7?23:26;
   const lp=shade0(P,-.18),A=ART[t](P,T,W,K),TL=nick.length>8?' textLength="124" lengthAdjust="spacingAndGlyphs"':"";
