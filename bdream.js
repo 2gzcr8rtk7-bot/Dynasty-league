@@ -1023,25 +1023,40 @@ function classifica(){const S={};ORD.forEach(t=>S[t]={t,w:0,l:0,pf:0,pa:0,n:0,f:
    Fase 1 (5 turni dopo la regular season) = semifinali 1-4 e 2-3; Fase 2 (gli ultimi 5) = finali (1°-2° e 3°-4° di ogni tabellone).
    Gruppo da 3: semifinale 2-3, poi finale contro la 1ª; gruppo da 2: solo la finale; a parità di punteggio in una gara vince la testa di serie migliore. */
 let POC=null;
-function po(){if(POC)return POC;const st=classifica(),regFin=week(NREG).closed,seed=st.map(x=>x.t),F1=[NREG+1,NREG+5],F2=[NREG+6,NT],T={},S=[],place={};
-  const serie=(a,b,k1,k2,lab,g)=>{/* a = testa di serie migliore */const s={a,b,lab,g,w:{[a]:0,[b]:0},gare:[],k1,k2,done:false,win:null,los:null};
-    for(let k=k1;k<=k2;k++){if(s.done)break;(T[k]=T[k]||[]).push(s);const W=week(k);if(!W.closed){continue}const A=squadra(k,a,W).score||0,B=squadra(k,b,W).score||0,w=A>=B?a:b;s.w[w]++;s.gare.push({k,A,B,w});if(s.w[w]>=3){s.done=true;s.win=w;s.los=w===a?b:a}}
+let POTEST=null;/* solo per i test: risultati finti */
+function po(){if(POC)return POC;const st=classifica(),regFin=POTEST?true:week(NREG).closed,seed=st.map(x=>x.t),F1=[NREG+1,NREG+5],F2=[NREG+6,NT],T={},S=[],place={},BIG=N>8;
+  /* serie: chi arriva prima a "need" vittorie; se i turni finiscono in parità (es. 2-2) passa chi ha fatto più punti in totale, poi la testa di serie migliore */
+  const serie=(a,b,k1,k2,lab,g,need)=>{need=need||3;const s={a,b,lab,g,need,w:{[a]:0,[b]:0},pt:{[a]:0,[b]:0},gare:[],k1,k2,done:false,win:null,los:null};let tutte=true;
+    for(let k=k1;k<=k2;k++){if(s.done)break;(T[k]=T[k]||[]).push(s);const W=POTEST?{closed:true}:week(k);if(!W.closed){tutte=false;continue}const A=POTEST?POTEST(k,a):squadra(k,a,W).score||0,B=POTEST?POTEST(k,b):squadra(k,b,W).score||0,w=A>=B?a:b;s.w[w]++;s.pt[a]+=A;s.pt[b]+=B;s.gare.push({k,A,B,w});if(s.w[w]>=need){s.done=true;s.win=w;s.los=w===a?b:a}}
+    if(!s.done&&tutte){const w=s.w[a]!==s.w[b]?(s.w[a]>s.w[b]?a:b):s.pt[a]>=s.pt[b]?a:b;s.done=true;s.win=w;s.los=w===a?b:a;s.spareggio=1}
     S.push(s);return s};
-  const groups=[];if(NPO(N))for(let i=0;i<seed.length;i+=4)groups.push(seed.slice(i,i+4));
-  const gLab=gi=>gi===0?"Titolo":`${gi*4+1}°-${gi*4+groups[gi].length}° posto`;
+  const groups=[],base=[];
+  if(NPO(N)){if(BIG){groups.push(seed.slice(0,8));base.push(0);groups.push(seed.slice(8));base.push(8)}else for(let i=0;i<seed.length;i+=4){groups.push(seed.slice(i,i+4));base.push(i)}}
+  const gLab=gi=>gi===0?"Titolo":`${base[gi]+1}°-${base[gi]+groups[gi].length}° posto`;
   if(!NPO(N)){if(regFin)seed.forEach((t,i)=>place[t]=i+1)}
-  groups.forEach((g,gi)=>{const base=gi*4,lab=gLab(gi);
+  /* tabellone a 8 (leghe da più di 8): quarti al meglio delle 3 (3 turni), semifinali al meglio delle 3 (3 turni), finale e finale 3° posto al meglio delle 5 nei 4 turni che restano (a 2-2 contano i punti totali).
+     Se le squadre sono meno di 8, le prime teste di serie passano direttamente le semifinali (bye). Chi esce nei quarti: posti 5-8 secondo la classifica. */
+  const R1=[NREG+1,NREG+3],R2=[NREG+4,NREG+6],R3=[NREG+7,NT];
+  const otto=(g,gi)=>{const b0=base[gi],lab=gLab(gi),m=g.length,P=[[0,7],[3,4],[1,6],[2,5]],adv=[],qfL=[];let ok=true;
+    P.forEach(([x,y])=>{const A=g[x],B=g[y];if(!A){adv.push(null);return}if(!B){adv.push(A);return}const q=serie(A,B,R1[0],R1[1],"Quarti "+lab,gi,2);if(q.done){adv.push(q.win);qfL.push(q.los)}else{adv.push(null);ok=false}});
+    if(!ok&&adv.some(x=>x===null))return;
+    const s1=serie(adv[0],adv[1],R2[0],R2[1],"Semifinale "+lab,gi,2),s2=serie(adv[2],adv[3],R2[0],R2[1],"Semifinale "+lab,gi,2);
+    qfL.sort((x,y)=>g.indexOf(x)-g.indexOf(y)).forEach((t,i)=>{if(regFin)place[t]=b0+5+i});
+    if(s1.done&&s2.done){const f=serie(s1.win,s2.win,R3[0],R3[1],gi===0?"Finale per il titolo":`Finale ${b0+1}° posto`,gi,3),f3=serie(s1.los,s2.los,R3[0],R3[1],`Finale ${b0+3}° posto`,gi,3);
+      if(f.done){place[f.win]=b0+1;place[f.los]=b0+2}if(f3.done){place[f3.win]=b0+3;place[f3.los]=b0+4}}};
+  groups.forEach((g,gi)=>{const b0=base[gi],lab=gLab(gi);
+    if(BIG&&g.length>4)return otto(g,gi);
     if(g.length===4){const s1=serie(g[0],g[3],F1[0],F1[1],"Semifinale "+lab,gi),s2=serie(g[1],g[2],F1[0],F1[1],"Semifinale "+lab,gi);
-      if(s1.done&&s2.done){const f=serie(s1.win,s2.win,F2[0],F2[1],gi===0?"Finale per il titolo":`Finale ${base+1}° posto`,gi),f3=serie(s1.los,s2.los,F2[0],F2[1],`Finale ${base+3}° posto`,gi);
-        if(f.done){place[f.win]=base+1;place[f.los]=base+2}if(f3.done){place[f3.win]=base+3;place[f3.los]=base+4}}}
-    else if(g.length===3){const s=serie(g[1],g[2],F1[0],F1[1],"Semifinale "+lab,gi);if(s.done){const f=serie(g[0],s.win,F2[0],F2[1],`Finale ${base+1}° posto`,gi);place[s.los]=base+3;if(f.done){place[f.win]=base+1;place[f.los]=base+2}}}
-    else if(g.length===2){const f=serie(g[0],g[1],F2[0],F2[1],`Finale ${base+1}° posto`,gi);if(f.done){place[f.win]=base+1;place[f.los]=base+2}}
-    else if(g.length===1)place[g[0]]=base+1});
+      if(s1.done&&s2.done){const f=serie(s1.win,s2.win,F2[0],F2[1],gi===0?"Finale per il titolo":`Finale ${b0+1}° posto`,gi),f3=serie(s1.los,s2.los,F2[0],F2[1],`Finale ${b0+3}° posto`,gi);
+        if(f.done){place[f.win]=b0+1;place[f.los]=b0+2}if(f3.done){place[f3.win]=b0+3;place[f3.los]=b0+4}}}
+    else if(g.length===3){const s=serie(g[1],g[2],F1[0],F1[1],"Semifinale "+lab,gi);if(s.done){const f=serie(g[0],s.win,F2[0],F2[1],`Finale ${b0+1}° posto`,gi);place[s.los]=b0+3;if(f.done){place[f.win]=b0+1;place[f.los]=b0+2}}}
+    else if(g.length===2){const f=serie(g[0],g[1],F2[0],F2[1],`Finale ${b0+1}° posto`,gi);if(f.done){place[f.win]=b0+1;place[f.los]=b0+2}}
+    else if(g.length===1)place[g[0]]=b0+1});
   const done=regFin&&ORD.every(t=>place[t]);
-  return POC={seed,groups,T,S,place,done,regFin,champ:done?ORD.find(t=>place[t]===1):null,F1,F2,npo:NPO(N)}}
-const fase=k=>k<=NREG?"Regular season":k<=NREG+5?"Playoff · fase 1 (semifinali)":"Playoff · fase 2 (finali)";
+  return POC={seed,groups,base,T,S,place,done,regFin,champ:done?ORD.find(t=>place[t]===1):null,F1,F2,R1,R2,R3,big:BIG,npo:NPO(N)}}
+const fase=k=>k<=NREG?"Regular season":N>8?(k<=NREG+3?"Playoff · quarti":k<=NREG+6?"Playoff · semifinali":"Playoff · finali"):k<=NREG+5?"Playoff · fase 1 (semifinali)":"Playoff · fase 2 (finali)";
 /* nome del tabellone: titolo, 5°-8°, e sotto chi è rimasto fuori dai playoff */
-const tabNome=(gi,len)=>gi===0?"Playoff · tabellone per il titolo (1ª-4ª)":gi===1?`Playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`:`Fuori dai playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`;
+const tabNome=(gi,len)=>N>8?(gi===0?"Playoff · tabellone per il titolo (1ª-8ª)":`Playoff degli esclusi · ${9}°-${8+len}° posto (premi)`):gi===0?"Playoff · tabellone per il titolo (1ª-4ª)":gi===1?`Playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`:`Fuori dai playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`;
 
 /* ============ CASSA ============ */
 const saldo=t=>G?G.cassa.filter(x=>x.t===t).reduce((a,x)=>a+x.v,0):0;
@@ -2385,9 +2400,9 @@ function vPO(){if(!roseBase())return needRose();const P=po(),st=classifica();
   if(!P.npo)return`${HDR("Playoff",`<em>solo regular season</em>`)}<div class="cdcta"><b>Con ${N} squadre non ci sono playoff</b><span>Si gioca solo la regular season fino al turno ${kL(NT)}: il titolo va alla prima in classifica. I playoff partono dalle leghe a 8 squadre.</span></div>${P.champ?`<div class="cdcta win"><b>🏆 ${TM[P.champ].name} campioni ${H(G.cfg.season)}</b><span>Premi di fine anno già in cassa: guarda la Sala trofei.</span></div>`:""}`;
   return`${HDR("Playoff",`<em>${P.regFin?"regular season finita":`dopo il turno ${kL(NREG)}`}</em>`)}
   ${P.champ?`<div class="cdcta win"><b>🏆 ${TM[P.champ].name} campioni ${H(G.cfg.season)}</b><span>Premi di fine anno già in cassa: guarda la Sala trofei.</span></div>`:""}
-  ${P.groups.map((g,gi)=>{const S=P.S.filter(s=>s.g===gi);return`${gi===2?`<div class="bdcut out">fuori dai playoff: ${N-8} squadre si giocano le ultime posizioni</div>`:""}<h4 class="drplh">${tabNome(gi,g.length)}<span></span></h4>
-    <div class="bdseed">${g.map((t,i)=>`<span>${gi*4+i+1}. ${lg(t,"s")}${TM[t].nick}</span>`).join("")}</div>${S.map(ser).join("")||`<p class="note">${g.length===1?"Un posto solo: niente serie.":"Le serie partono dopo la regular season."}</p>`}`}).join("")}
-  <p class="note">${P.regFin?"":"Tabelloni provvisori, con la classifica di oggi. "}Serie al meglio delle 5 (vince chi arriva a 3): fase 1 = semifinali 1ª-4ª e 2ª-3ª (turni ${kL(NREG+1)}-${kL(NREG+5)}), fase 2 = finali per il 1° e il 3° posto (turni ${kL(NREG+6)}-${kL(NT)}). A parità di punteggio in una gara vince la testa di serie migliore.</p>`}
+  ${P.groups.map((g,gi)=>{const S=P.S.filter(s=>s.g===gi);return`${(P.big?gi===1:gi===2)?`<div class="bdcut out">fuori dai playoff per il titolo: le altre ${N-8} squadre fanno il loro playoff per i premi</div>`:""}<h4 class="drplh">${tabNome(gi,g.length)}<span></span></h4>
+    <div class="bdseed">${g.map((t,i)=>`<span>${P.base[gi]+i+1}. ${lg(t,"s")}${TM[t].nick}</span>`).join("")}</div>${S.map(ser).join("")||`<p class="note">${g.length===1?"Un posto solo: niente serie.":"Le serie partono dopo la regular season."}</p>`}`}).join("")}
+  <p class="note">${P.regFin?"":"Tabelloni provvisori, con la classifica di oggi. "}${P.big?`Le prime 8 si giocano il titolo, le altre ${N-8} un loro playoff per i premi dal 9° posto in giù. Quarti al meglio delle 3 (turni ${kL(P.R1[0])}-${kL(P.R1[1])}: 1ª-8ª, 4ª-5ª, 2ª-7ª, 3ª-6ª), semifinali al meglio delle 3 (turni ${kL(P.R2[0])}-${kL(P.R2[1])}), finale e finale 3° posto al meglio delle 5 negli ultimi 4 turni (${kL(P.R3[0])}-${kL(P.R3[1])}: se finisce 2-2 vince chi ha fatto più punti in totale). Chi esce nei quarti prende i posti dal 5° all'8° secondo la classifica; con meno di 8 squadre le prime teste di serie saltano i quarti. A parità di punteggio in una gara vince la testa di serie migliore.`:`Serie al meglio delle 5 (vince chi arriva a 3): fase 1 = semifinali 1ª-4ª e 2ª-3ª (turni ${kL(NREG+1)}-${kL(NREG+5)}), fase 2 = finali per il 1° e il 3° posto (turni ${kL(NREG+6)}-${kL(NT)}). A parità di punteggio in una gara vince la testa di serie migliore.`}</p>`}
 
 /* ============ DUELLO ============ */
 function vDuel(){const[k,a,b]=BDV.open,W=week(k),A=squadra(k,a,W),B=squadra(k,b,W);BDV.k=k;
@@ -3148,6 +3163,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,capCr,postMax,pfMax,saldaDebiti,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
