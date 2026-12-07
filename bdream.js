@@ -653,6 +653,15 @@ function logoSvg(t,sty){const x=T16[t];sty=sty||LSTY[t]||LSTYD;const dk=shade0(x
   <path d="M11 146 H189 V154 Q189 189 154 189 H46 Q11 189 11 154 Z" fill="${TT}" stroke="${D0}" stroke-width="5" stroke-linejoin="round"/>
   <text x="100" y="178" text-anchor="middle" ${FONT} font-size="${nfs+1}" fill="${lumT<.5&&lumT>=.3?"#ffffff":D0}" letter-spacing="2"${nick.length>8?' textLength="150" lengthAdjust="spacingAndGlyphs"':""}>${nick}</text></svg>`;
   const lumT=(()=>{const n=parseInt(T.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255})(),TT=lumT<.3?"#f8fafc":T,ini=(x.mono||nick[0])[0];
+  /* 10-12 · mascotte libera con la scritta grande attaccata sotto (come i loghi Dreamers): 10 dritta · 11 ad arco · 12 in salita */
+  if(sty>=10&&sty<=12){const fs=nick.length>10?30:nick.length>8?35:nick.length>6?42:nick.length>5?48:54,tl=` textLength="${Math.round(Math.min(sty===11?160:178,nick.length*fs*.6))}" lengthAdjust="spacingAndGlyphs"`,cfs=city.length>12?11:13,
+    wg=`<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="${shade0(P,-.75)}"/><stop offset=".55" stop-color="${shade0(P,-.3)}"/><stop offset="1" stop-color="${shade0(P,.1)}"/></linearGradient>`,
+    lay=(at,inner)=>`<text ${at} ${FONT} font-size="${fs}" fill="none" stroke="${D0}" stroke-width="13" stroke-linejoin="round" letter-spacing="1"${tl}>${inner}</text><text ${at} ${FONT} font-size="${fs}" fill="none" stroke="${shade0(P,.3)}" stroke-width="7" stroke-linejoin="round" letter-spacing="1"${tl}>${inner}</text><text ${at} ${FONT} font-size="${fs}" fill="url(#w)" stroke="#ffffff" stroke-width="1.2" letter-spacing="1"${tl}>${inner}</text>`,
+    cty=(at,inner)=>`<text ${at} ${FONT} font-size="${cfs}" fill="#ffffff" stroke="${D0}" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round" letter-spacing="2.5">${inner}</text>`;
+    const art=`<g transform="translate(14 6) scale(.86)">${A}</g>`;
+    if(sty===10)return head+wg+art+cty(`x="100" y="${150-fs*.52}" text-anchor="middle"`,city)+lay(`x="100" y="186" text-anchor="middle"`,nick)+`</svg>`;
+    if(sty===11)return head+wg+`<path id="c" d="M14 192 Q100 156 186 192" fill="none"/><path id="c2" d="M30 ${166-fs*.62} Q100 ${146-fs*.62} 170 ${166-fs*.62}" fill="none"/>`+art+cty("",`<textPath xlink:href="#c2" href="#c2" startOffset="50%" text-anchor="middle">${city}</textPath>`)+lay("",`<textPath xlink:href="#c" href="#c" startOffset="50%" text-anchor="middle">${nick}</textPath>`)+`</svg>`;
+    return head+wg+art+`<g transform="rotate(-7 100 170)">`+cty(`x="12" y="${152-fs*.5}"`,city)+lay(`x="100" y="186" text-anchor="middle"`,nick)+`<path d="M10 194 H190" stroke="${D0}" stroke-width="7" stroke-linecap="round"/><path d="M10 194 H190" stroke="${TT}" stroke-width="3" stroke-linecap="round"/></g></svg>`}
   /* 9 · solo la mascotte, senza sfondo */
   if(sty===9)return head+`<g transform="translate(-4 10) scale(1.04)">${A}</g></svg>`;
   if(sty===2)return head+`<path d="M100 5 L187 28 V102 C187 150 150 182 100 196 C50 182 13 150 13 102 V28 Z" fill="url(#g)" stroke="${D0}" stroke-width="7" stroke-linejoin="round"/>
@@ -1383,7 +1392,7 @@ const CVT={
 };
 /* una conversazione per lo slot s (8 minuti). Ritorna true se ha parlato qualcuno */
 function cvRun(s,ts){const C=CH(),D=C.done;if(BOT.length<2)return false;C.tk=C.tk||[];
-  const W={notte:3,flop:4,batosta:2.5,sfida:3,classifica:2,valori:2,infortuni:1.5,fa:1.5,stasera:2,partita:2.5,voci:2.5,giovani:1.5,record:1,forma:1.5,cassa:.7,live:4,draft:1.3,filosofia:1.6,pupillo:2.4,affare:3.2,sondaggio:1.1,obiettivo:1.7};
+  const W={notte:3,flop:4,batosta:2.5,sfida:3,classifica:2,valori:2,infortuni:1.5,fa:1.5,stasera:2,partita:2.5,voci:2.5,giovani:1.5,record:1,forma:1.5,cassa:.7,live:4,draft:1.3,filosofia:1.6,pupillo:2.4,affare:3.2,sondaggio:1.1,obiettivo:1.7,tema:5};
   const ord=Object.keys(CVT).map(k=>[k,rng("cvw",s,k)/(W[k]||1)*(C.tk.slice(-3).includes(k)?6:C.tk.slice(-6).includes(k)?2:1)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   for(const k of ord){let r=null;try{r=CVT[k](s,D)}catch(e){r=null}if(!r||!r.m||!r.m.length||D[r.key])continue;D[r.key]=1;C.tk.push(k);if(C.tk.length>12)C.tk.shift();
     /* ognuno risponde coi SUOI tempi (chi subito, chi dopo qualche minuto); se passa più di un minuto cita il messaggio a cui risponde */
@@ -1555,6 +1564,93 @@ function sfotto(b,dai,ricevi,ev){if(!dai.length)return"";const P=TM[b].P,w=dai.s
   if(gap>.14)L.push(`${risata(...K,5)} ${H(lista(dai))} per ${H(lista(ricevi))}? Sei un truffatore. Simpatico, ma truffatore`,`Ladro! 🚨 Chiamo la polizia della lega. ${H(ricevi[0])} per ${X}… ma ti senti quando parli?`,`Ho fatto vedere la tua offerta a mia nonna. Ride ancora ${risata(...K,6)}`,`Questa la incornicio. "Come provare a rapinare un GM", capitolo uno`,`No. E cancella il mio numero ${risata(...K,7)}`,`${X}? Me lo dovresti pagare tu per prenderlo`);
   else if(fit(b,w)<=-.06)L.push(`${X}? ${risata(...K,8)} No dai, serio: sto bidone tienitelo tu`,`Mi vuoi rifilare ${X}? Non sono nato ieri 😂`,`${X} non lo voglio nemmeno gratis. Proponimi qualcuno di serio`);
   if(!L.length)return"";return pk(L,"cvsf"+b,w,dai.join(),ricevi.join(),Date.now()%7)+(CVTIC[b]&&rng("sft",b,w)<.35?"<br>"+CVTIC[b][Math.floor(rng("sf2",b,w)*CVTIC[b].length)]:"")}
+
+/* ============ PARLANO DA GM: ogni carattere ha i SUOI argomenti (in più, non al posto delle altre conversazioni) ============ */
+const tmS=n=>{const o=PL[n],g=o.g,k=g.length,avg=o.avg||0,l5=k>=5?g.slice(-5).reduce((a,x)=>a+x.v,0)/5:null,mn=k?g.reduce((a,x)=>a+x.min,0)/k:0,bst=k?Math.max(...g.map(x=>x.v)):0,wst=k?Math.min(...g.map(x=>x.v)):0,sd=k>1?Math.sqrt(g.reduce((a,x)=>a+(x.v-avg)*(x.v-avg),0)/k):0;return{n,o,k,avg,l5,mn,bst,wst,sd}};
+const tmOwn=()=>{const m=cvOwn();return Object.keys(m).filter(n=>PL[n]&&PL[n].g.length>=4).map(n=>Object.assign(tmS(n),{t:m[n]}))};
+const tmMy=b=>(roseNow()[b]||[]).filter(n=>PL[n]&&PL[n].g.length>=4).map(tmS);
+const tmTop=(L,f,i)=>L.slice().sort((x,y)=>f(y)-f(x))[i||0]||null;
+const tmGl=t=>/^(s[^aeiou]|[aeiouy])/i.test(nk(t));const tmI=t=>(tmGl(t)?"gli ":"i ")+nk(t),tmII=t=>(tmGl(t)?"Gli ":"I ")+nk(t),tmDei=t=>(tmGl(t)?"degli ":"dei ")+nk(t),tmAi=t=>(tmGl(t)?"Agli ":"Ai ")+nk(t);
+const tmDi=t=>t===ME?cvTag(ME):"i "+nk(t);
+const RLN={G:"guardie",F:"ali",C:"centri"},RL1={G:"guardia",F:"ala",C:"centro"};
+const TEMI={
+ giovani(b,s){const M=tmMy(b).filter(z=>z.o.age<=23),z=tmTop(M,z=>z.avg);const age=etaM(roseNow()[b]||[]),old=ORD.filter(t=>t!==b).map(t=>[t,etaM(roseNow()[t]||[])]).sort((x,y)=>y[1]-x[1])[0],V=[];
+  if(z)V.push({n:z.n,x:pk([`${cvP(z.n)} ha ${z.o.age} anni e fa già ${f1(z.avg)} di media. Tra due stagioni questa conversazione la rileggiamo`,`Progetto: ${cvP(z.n)}, ${z.o.age} anni, ${Math.round(z.mn)} minuti a sera. I minuti a quell'età valgono più dei punti`,`Io guardo la carta d'identità prima del tabellino: ${cvP(z.n)}, ${z.o.age} anni, ${f1(z.avg)} PDK. Ho detto tutto`],"cvtg"+b,s)});
+  if(old)V.push({t:old[0],x:`Età media della mia rosa: ${f1(age)} anni. Quella ${old[0]===ME?"di "+cvTag(ME):tmDei(old[0])}: ${f1(old[1])}. Una dinastia non si costruisce coi trentenni`});
+  const ro=tmOwn().filter(z=>z.t!==b&&z.o.age<=21),r=tmTop(ro,z=>radar(z.n).i);if(r)V.push({n:r.n,t:r.t,x:`${r.t!==ME?tmAi(r.t):cvTag(ME)}: ${cvP(r.n)} (${r.o.age} anni) io lo terrei stretto. Indice di crescita ${radar(r.n).i}/100. Se lo vendete, vendetelo a me`});return V},
+ veterani(b,s){const M=tmMy(b).filter(z=>z.o.age>=30),z=tmTop(M,z=>z.avg),yo=ORD.filter(t=>t!==b).map(t=>[t,etaM(roseNow()[t]||[])]).sort((x,y)=>x[1]-y[1])[0],V=[];
+  if(z)V.push({n:z.n,x:pk([`${cvP(z.n)}, ${z.o.age} anni, ${f1(z.avg)} di media. I ragazzini fanno i video, i veterani fanno i turni`,`${z.o.age} anni e ${Math.round(z.mn)} minuti a sera: ${cvP(z.n)} non salta una partita che conta. L'esperienza non si compra al draft`,`Ho visto passare cento promesse. ${cvP(z.n)} è ancora qui a ${f1(z.avg)} PDK`],"cvtv"+b,s)});
+  if(yo)V.push({t:yo[0],x:`${yo[0]===ME?cvTag(ME):nk(yo[0])}, età media ${f1(yo[1])}: bella l'asilo nido. Ne riparliamo ai playoff, quando la palla scotta`});return V},
+ numeri(b,s){const O=tmOwn(),V=[],c=tmTop(O.filter(z=>z.avg>=22&&z.k>=8),z=>-z.sd/z.avg),m=tmTop(O,z=>z.mn),e=tmTop(O.filter(z=>z.mn>=15),z=>z.avg/z.mn),f=tmTop(O.filter(z=>z.avg>=25&&z.k>=8),z=>z.sd/z.avg);
+  if(c)V.push({n:c.n,t:c.t,x:`Dato del giorno: il più costante della lega è ${cvP(c.n)} (${nk(c.t)}). ${f1(c.avg)} di media, scarto ${f1(c.sd)}. Sai sempre cosa ti porta a casa`});
+  if(e)V.push({n:e.n,t:e.t,x:`PDK al minuto, classifica della lega: primo ${cvP(e.n)} con ${(e.avg/e.mn).toFixed(2).replace(".",",")} (${f1(e.avg)} in ${Math.round(e.mn)}'). Se gli danno 5 minuti in più cambia tutto`});
+  if(m)V.push({n:m.n,t:m.t,x:`${cvP(m.n)} gioca ${f1(m.mn)} minuti a sera, più di tutti tra quelli in rosa. I minuti sono l'unico numero che non mente`});
+  if(f)V.push({n:f.n,t:f.t,x:`Occhio alla varianza: ${cvP(f.n)} va da ${f1(f.wst)} a ${f1(f.bst)}. La media (${f1(f.avg)}) da sola racconta metà della storia`});return V},
+ conti(b,s){const M=tmMy(b),z=tmTop(M.filter(z=>z.o.q>0),z=>z.avg/z.o.q),O=tmOwn().filter(z=>z.t!==b&&z.o.q>=12),w=tmTop(O,z=>-z.avg/z.o.q),po=ORD.filter(t=>t!==b).map(t=>[t,saldo(t)]).sort((x,y)=>x[1]-y[1])[0],V=[];
+  if(z)V.push({n:z.n,x:pk([`${cvP(z.n)}: listone ${z.o.q}, ${f1(z.avg)} di media. ${(z.avg/z.o.q).toFixed(1).replace(".",",")} PDK per credito. Questo è un investimento, il resto è shopping`,`Il mio miglior affare resta ${cvP(z.n)}: costa ${z.o.q} e rende ${f1(z.avg)}. Io i crediti li rispetto`],"cvtc"+b,s)});
+  if(w)V.push({n:w.n,t:w.t,x:`${cvP(w.n)} (${nk(w.t)}): listone ${w.o.q} per ${f1(w.avg)} di media. A quel prezzo io avrei preso due giocatori`});
+  if(po&&po[1]<saldo(b)-4)V.push({t:po[0],x:`Bilancio: io ho ${saldo(b)} crediti, ${po[0]===ME?cvTag(ME)+" ne ha":tmI(po[0])+" ne hanno"} ${po[1]}. A febbraio la cassa vale più di un titolare`});return V},
+ stelle(b,s){const O=tmOwn(),z=tmTop(O,z=>z.bst),a=tmTop(O,z=>z.avg),m=tmTop(tmMy(b),z=>z.avg),V=[];
+  if(z)V.push({n:z.n,t:z.t,x:`Il massimo della stagione resta ${f1(z.bst)} PDK di ${cvP(z.n)}. Sono queste le serate per cui si gioca. I gregari non riempiono i palazzetti`});
+  if(m)V.push({n:m.n,x:pk([`${cvP(m.n)}: ${f1(m.avg)} di media, massimo ${f1(m.bst)}. Io voglio il nome sulla locandina, il resto si aggiusta`,`Si vince con le stelle. ${cvP(m.n)} a ${f1(m.avg)} PDK è il motivo per cui vi guardo dall'alto`],"cvts"+b,s)});
+  if(a&&a.t!==b)V.push({n:a.n,t:a.t,x:`${a.t===ME?cvTag(ME):nk(a.t)}, ${cvP(a.n)} a ${f1(a.avg)} di media è il migliore della lega. Ditemi il prezzo: quando voglio un nome non guardo il conto`});return V},
+ forma(b,s){const O=tmOwn().filter(z=>z.l5!=null&&z.avg>=15),h=tmTop(O,z=>z.l5/z.avg),c=tmTop(O,z=>-z.l5/z.avg),V=[];
+  if(h&&h.l5>=h.avg*1.1)V.push({n:h.n,t:h.t,x:pk([`Il più caldo della lega: ${cvP(h.n)} (${nk(h.t)}), ${f1(h.l5)} nelle ultime 5 contro ${f1(h.avg)} di media. Queste strisce si cavalcano, non si studiano`,`${cvP(h.n)} +${Math.round((h.l5/h.avg-1)*100)}% nelle ultime 5. Chi ce l'ha se lo goda, chi non ce l'ha è in ritardo`],"cvtf"+b,s)});
+  if(c&&c.l5<=c.avg*.9)V.push({n:c.n,t:c.t,x:`In caduta: ${cvP(c.n)} (${nk(c.t)}), ${f1(c.l5)} nelle ultime 5 contro ${f1(c.avg)} di media. ${TM[b].P.form<0?"È adesso che si compra, quando tutti scappano":"Io l'avrei già venduto la settimana scorsa"}`});return V},
+ ruolo(b,s){const rf=ruoloFisso(b)||"C",M=tmMy(b).filter(z=>z.o.r===rf),z=tmTop(M,z=>z.avg),O=tmOwn().filter(z=>z.o.r===rf&&z.t!==b),q=tmTop(O,z=>z.avg),V=[],cnt=t=>(roseNow()[t]||[]).filter(n=>PL[n]&&PL[n].r===rf).length,few=ORD.filter(t=>t!==b).sort((x,y)=>cnt(x)-cnt(y))[0];
+  if(z)V.push({n:z.n,x:pk([`Si parte sempre dalle ${RLN[rf]==="centri"?"fondamenta: i centri":RLN[rf]}. ${cvP(z.n)} ${f1(z.avg)} di media: la mia squadra gira intorno a lui`,`${cvP(z.n)}: ${f1(z.avg)} PDK. Chi dice che ${rf==="C"?"i lunghi non servono più":rf==="G"?"le guardie sono tutte uguali":"le ali sono ruoli di contorno"} non guarda le partite`],"cvtr"+b,s)});
+  if(q)V.push({n:q.n,t:q.t,x:`${q.t===ME?cvTag(ME):nk(q.t)}: ${cvP(q.n)} è ${rf==="F"?"l'ala":rf==="G"?"la guardia":"il centro"} che mi manca. ${f1(q.avg)} di media. Fate un prezzo, per ${rf==="C"?"un centro":rf==="G"?"una guardia":"un'ala"} così pago`});
+  if(few&&cnt(few)<=4)V.push({t:few,x:`${few===ME?cvTag(ME)+" ha":tmII(few)+" hanno"} ${cnt(few)} ${RLN[rf]} in rosa. ${cnt(few)}. Poi ci si chiede perché certe sere manca il titolare`});return V},
+ occasioni(b,s){const m=cvOwn(),I=Object.keys(m).filter(n=>m[n]!==b&&PL[n]&&injOut2(n)&&(PL[n].avg||0)>=20).map(tmS),z=tmTop(I,z=>z.avg),F=liberi().filter(o=>o.g.length>=4).map(o=>tmS(o.n)),r=tmTop(F,z=>radar(z.n).i),V=[];
+  if(z)V.push({n:z.n,t:m[z.n],x:pk([`${cvP(z.n)} è fermo e il suo valore scende ogni domenica. ${m[z.n]===ME?cvTag(ME):nk(m[z.n])}, quando ti stanchi di aspettarlo fammi un fischio`,`Sento odore di sangue: ${cvP(z.n)} infortunato, ${f1(z.avg)} di media quando gioca. È il momento di comprare, non di piangere`],"cvto"+b,s)});
+  if(r&&radar(r.n).i>=50)V.push({n:r.n,x:`Tra i free agent c'è ${cvP(r.n)}: indice ${radar(r.n).i}/100, ${Math.round(r.mn)} minuti. Nessuno lo guarda. Io sì`});
+  V.push({x:`Io la cassa la tengo per le occasioni: ${saldo(b)} crediti pronti. Un infortunio giusto e parte la trade speciale`});return V},
+ botti(b,s){const O=tmOwn(),z=tmTop(O,z=>z.bst),m=tmTop(tmMy(b),z=>z.bst-z.avg),V=[],d=cvNight(),N=d?O.map(z=>({z,x:z.o.byD[d]})).filter(q=>q.x).sort((p,q)=>q.x.v-p.x.v)[0]:null;
+  if(m)V.push({n:m.n,x:pk([`${cvP(m.n)}: media ${f1(m.avg)}, ma quando si accende fa ${f1(m.bst)}. Io gioco per quelle sere lì`,`Meglio uno che una volta fa ${f1(m.bst)} che uno che fa sempre ${f1(m.avg)}. ${cvP(m.n)} è il mio tipo di giocatore`],"cvtb"+b,s)});
+  if(N&&N.x.v>=40)V.push({n:N.z.n,t:N.z.t,x:`${f1(N.x.v)} PDK di ${cvP(N.z.n)} ${cvD(d)}. Ecco, QUESTA è pallacanestro. Un turno così lo vinci da solo`});
+  if(z)V.push({n:z.n,t:z.t,x:`Record stagionale ancora di ${cvP(z.n)}: ${f1(z.bst)}. Scommetto 5 crediti che entro fine mese qualcuno lo batte. Chi ci sta?`});return V},
+ minuti(b,s){const dep=t=>(roseNow()[t]||[]).filter(n=>PL[n]&&PL[n].g.length>=4&&tmS(n).mn>=28).length,me=dep(b),lo=ORD.filter(t=>t!==b).sort((x,y)=>dep(x)-dep(y))[0],z=tmTop(tmMy(b),z=>z.mn),V=[];
+  V.push({x:`Ho ${me} giocatori sopra i 28 minuti a sera. Una rosa si costruisce mattone su mattone, non con due nomi e undici comparse`});
+  if(lo)V.push({t:lo,x:`${lo===ME?cvTag(ME)+" ha":tmII(lo)+" hanno"} ${dep(lo)} giocatori sopra i 28 minuti. Al primo infortunio crolla tutto`});
+  if(z)V.push({n:z.n,x:`${cvP(z.n)}: ${f1(z.mn)} minuti di media. Niente fuochi d'artificio, ma c'è tutte le notti. È questo che vince i turni lunghi`});return V},
+ mercato(b,s){const O=tmOwn().filter(z=>z.t!==b),up=tmTop(O,z=>trend(z.o)),V=[],nm=(G.mosse||[]).length;
+  if(up&&trend(up.o)>=1.06)V.push({n:up.n,t:up.t,x:pk([`${cvP(up.n)} sta salendo di valore (${Math.round(up.o.D)}). ${up.t===ME?cvTag(ME):nk(up.t)}, si vende quando sale: fammi un prezzo`,`Valore di ${cvP(up.n)}: ${Math.round(up.o.D)} e cresce. Tra un mese costa il doppio. Io tratto oggi`],"cvtm"+b,s)});
+  V.push({x:pk([`${nm} operazioni chiuse finora in lega. Poche. Qui dentro c'è gente che ha paura di premere un bottone`,`Ho ${saldo(b)} crediti e voglia di trattare. Chi ha un giocatore di troppo mi scriva in privato`,`Regola numero uno: nessuno è incedibile, è solo questione di prezzo. Ditemi il vostro`],"cvtm2"+b,s)});return V},
+ fondo(b,s){const st=classifica(),gio=st.some(q=>q.n),p=pos(b),la=st[st.length-1],V=[],y=tmTop(tmMy(b).filter(z=>z.o.age<=22),z=>radar(z.n).i);
+  V.push({x:gio?`Sono ${p}° e va benissimo così. Voi contate le vittorie, io conto le palline del prossimo draft`:`Io la stagione la guardo dal fondo: premi, giovani e prima scelta l'anno prossimo. Chi ride adesso poi mi chiama`});
+  if(la&&la.t!==b&&gio)V.push({t:la.t,x:`${la.t===ME?cvTag(ME):nk(la.t)} ${la.t===ME?"è ultimo":"ultimi"}: attenzione che l'ultimo posto è mio. Non fatemi concorrenza`});
+  if(y)V.push({n:y.n,x:`${cvP(y.n)}, ${y.o.age} anni: non mi serve che vinca oggi. Mi serve che tra un anno valga il triplo`});
+  V.push({x:`Metto da parte: ${saldo(b)} crediti. Al draft dell'anno prossimo voglio essere quello con la cassa più piena`});return V},
+ primavera(b,s){const k=effK(),left=Math.max(0,NREG-k+1),V=[],po=ORD.filter(t=>t!==b).map(t=>[t,saldo(t)]).sort((x,y)=>x[1]-y[1])[0];
+  V.push({x:pk([`Mancano ${left} turni alla fine della regular season. Io ho ${saldo(b)} crediti fermi per le trade speciali dei playoff. I conti si fanno lì`,`Tutti a spendere adesso. Poi ad aprile si fa male il titolare e la speciale chi la paga? Io: ${saldo(b)} crediti`],"cvtp"+b,s)});
+  if(po&&po[1]<saldo(b)-4)V.push({t:po[0],x:`${po[0]===ME?cvTag(ME)+" ha":tmII(po[0])+" hanno"} ${po[1]} crediti. Ai playoff, senza speciale, basta una caviglia e sei fuori`});return V},
+ cuore(b,s){const O=tmOwn().filter(z=>z.t!==b),z=O.slice().sort((x,y)=>y.o.q-x.o.q)[Math.floor(rng("tmc",b,s)*Math.min(5,O.length))],m=tmTop(tmMy(b),z=>z.o.q),V=[];
+  if(z)V.push({n:z.n,t:z.t,x:pk([`Lo dico: ${cvP(z.n)} è il mio giocatore preferito e non è nemmeno mio. ${z.t===ME?cvTag(ME):nk(z.t)}, trattatemelo bene`,`Io ${cvP(z.n)} lo guardo anche quando gioca contro di me. Certe cose non si spiegano coi numeri`],"cvtk"+b,s)});
+  if(m)V.push({n:m.n,x:`${cvP(m.n)} potete offrirmi quello che volete. Non è una questione di valore, è una questione di cuore`});return V},
+ fedele(b,s){const n=incedibile(b),V=[],nm=(G.mosse||[]).filter(m=>m.tipo==="tr"&&(m.a===b||m.b===b)).length,z=tmTop(tmMy(b),z=>z.avg);
+  if(n)V.push({n,x:`${cvP(n)} resta qui finché ci sono io. Le squadre si fanno col tempo, non col mercato`});
+  V.push({x:nm?`Ho fatto ${nm} scambi${nm===1?"o":""} e già mi sembrano troppi. I miei ragazzi li conosco uno per uno`:`Zero scambi fatti. E dormo benissimo. I miei ragazzi sanno che domani sono ancora qui`});
+  if(z)V.push({n:z.n,x:`${cvP(z.n)} a ${f1(z.avg)} di media. L'ho preso al draft e lo porto fino in fondo. Si chiama fiducia`});return V},
+ subito(b,s){const st=classifica(),gio=st.some(q=>q.n),p=pos(b),V=[],le=st[0];
+  V.push({x:gio?`${p}° posto. ${p===1?"E resto lì":"Non mi basta"}. Il futuro è una scusa per chi perde adesso`:`Io gioco per vincere quest'anno. Poi l'anno prossimo gioco per vincere l'anno prossimo`});
+  if(le&&le.t!==b&&gio)V.push({t:le.t,x:`${le.t===ME?cvTag(ME):nk(le.t)} in testa. Bene, mi piace avere qualcuno da andare a prendere`});
+  V.push({x:`${saldo(b)} crediti in cassa sono ${saldo(b)} crediti sprecati. Io li uso: la cassa non alza trofei`});return V},
+ pazienza(b,s){const z=tmTop(tmMy(b),z=>-Math.abs(trend(z.o)-1)),V=[],nm=(G.mosse||[]).length;
+  V.push({x:pk([`${nm} operazioni in lega. Io aspetto. Chi ha fretta paga sempre di più`,`Domenica si aggiornano i valori. Prima di domenica non si muove niente, dopo si ragiona`,`La mossa migliore di oggi: nessuna. Costa zero e non sbagli mai`],"cvtz"+b,s)});
+  if(z)V.push({n:z.n,x:`${cvP(z.n)}: valore ${Math.round(z.o.D)}, stabile da settimane. Niente picchi, niente crolli. È così che mi piace`});return V},
+ talento(b,s){const O=tmOwn(),z=tmTop(O.filter(z=>z.o.age<=24&&z.t!==b),z=>z.o.q),m=tmTop(tmMy(b),z=>z.o.q),V=[];
+  if(m)V.push({n:m.n,x:pk([`${cvP(m.n)} è un pezzo da collezione. Listone ${m.o.q}. Non mi interessa cosa fa stasera, mi interessa cosa è`,`Io compro talento puro. ${cvP(m.n)} oggi fa ${f1(m.avg)}, ma il talento prima o poi presenta il conto`],"cvtt"+b,s)});
+  if(z)V.push({n:z.n,t:z.t,x:`${cvP(z.n)} (${z.o.age} anni, listone ${z.o.q}) mi manca in collezione. ${z.t===ME?cvTag(ME):nk(z.t)}, non vi chiedo se è in vendita: vi chiedo quanto`});return V}};
+/* gli argomenti di ogni GM: i primi sono quelli più suoi */
+const TEMGM={ORC:["giovani","giovani","pazienza"],COM:["stelle","stelle","subito"],BAR:["conti","conti","numeri"],JAC:["forma","mercato","forma"],FIR:["ruolo","cuore","ruolo"],BIS:["veterani","veterani","subito"],GAT:["ruolo","ruolo","minuti"],MUS:["numeri","numeri","numeri","forma"],SHA:["occasioni","occasioni","mercato"],OWL:["giovani","talento","giovani"],RAT:["botti","botti","stelle"],COR:["mercato","ruolo","mercato"],ROA:["forma","ruolo","forma"],POL:["pazienza","pazienza","conti"],CUD:["botti","occasioni","botti"],RHI:["minuti","minuti","numeri"],DRA:["talento","talento","giovani"],KRA:["mercato","conti","mercato"],SCO:["fondo","fondo","giovani"],PAN:["primavera","primavera","conti"],CON:["cuore","cuore","stelle"],FLA:["forma","mercato","conti"],YET:["fedele","fedele","ruolo"],TIT:["subito","subito","stelle"]};
+function temaDi(b,s){const L=TEMGM[b]||["numeri"],k=L[Math.floor(rng("tmk",b,s)*L.length)];let V=[];try{V=(TEMI[k](b,s)||[]).filter(z=>z&&z.x)}catch(e){V=[]}if(!V.length)return null;const z=V[Math.floor(rng("tmv",b,s)*V.length)];z.k=k;return z}
+CVT.tema=function(s,D){if(!roseBase())return null;const C=CH();C.tmL=C.tmL||[];const B=BOT.slice().sort((x,y)=>rng("tmb",s,x)+(C.tmL.includes(x)?1:0)-rng("tmb",s,y)-(C.tmL.includes(y)?1:0));
+  for(const b of B.slice(0,4)){const z=temaDi(b,s);if(!z)continue;const key="tm"+b+z.k+(z.n||z.t||"")+Math.floor(s/60);if(D[key])continue;C.tmL.push(b);if(C.tmL.length>Math.max(2,Math.floor(BOT.length/2)))C.tmL.shift();
+    const m=[[b,z.x+cvTic(b,s)]],c=(z.t&&z.t!==ME&&z.t!==b&&BOT.includes(z.t)&&rng("tmr",s)<.6?[z.t]:altri(s+"tm",b))[0];
+    if(c){let r="";try{r=z.t===c?(CVBACK[c]?pk(CVBACK[c],"cvtbk"+c,s):""):z.n?lente(c,z.n,s):(()=>{const w=temaDi(c,s+3);return w?pk(["Ognuno ha il suo metodo. ","Io invece guardo altro. ","Bella teoria. La mia: ","Rispetto, ma la penso diversamente. "],"cvtalt",s)+w.x:lenteT(c,b,s)})()}catch(e){}if(r)m.push([c,r]);
+      const d=altri(s+"tm2",b,c)[0];if(d&&rng("tm3",s)<.4){let r2="";try{const z2=temaDi(d,s+1);r2=z.n?lente(d,z.n,s+7):z2?z2.x:""}catch(e){}if(r2)m.push([d,r2])}}
+    return{key,m}}
+  return null};
 
 
 /* ============ CONVERSAZIONI CHE SI SEGUONO: i bot capiscono A CHI stai rispondendo (risposta diretta a un messaggio, tag, domanda che ti avevano fatto, discorso aperto) e rispondono a tono ============ */
@@ -2561,6 +2657,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow};
+VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT};
 if(cur==="bdream")render();
 })();
