@@ -1115,7 +1115,7 @@ function vista(){try{document.body.classList.add("dreamfs");document.documentEle
   if(SUBT[BDV.tab])BDV.sub=BDV.tab;
   setTimeout(()=>{try{const n=document.querySelector(".bdroom .cdnav"),b=n&&n.querySelector('[aria-pressed="true"]');if(b)n.scrollLeft=Math.max(0,b.offsetLeft-(n.clientWidth-b.offsetWidth)/2)}catch(e){}},0);
   const DTH=typeof CNT!=="undefined"&&CNT?0:(typeof DR!=="undefined"?DR.th:0);
-  let body="";try{body=BDV.tab==="salvi"||!SAVE&&BDV.tab!=="reg"?vSalvi():!N&&BDV.tab!=="reg"?vNuova():BDV.pl?vPlayer(BDV.pl):BDV.sq&&roseBase()?vSquadra(BDV.sq):BDV.open?vDuel():({home:vHome,chat:vChat,turno:vTurno,cal:vCal,cla:vCla,po:vPO,stat:vStat,fa:vFA,merc:vMerc,calc:vCalc,tv:vTVb,cassa:vCassa,trofei:vTrofei2,draft:vDraft,reg:vReg,gest:vGest}[BDV.tab]||vHome)()}catch(e){console.error(e);body=`<div class="cempty">Errore: ${H(e.message)}</div>`}
+  let body="";try{body=BDV.tab==="salvi"||!SAVE&&BDV.tab!=="reg"?vSalvi():!N&&BDV.tab!=="reg"?vNuova():BDV.pl?vPlayer(BDV.pl):BDV.sq&&roseBase()?vSquadra(BDV.sq):BDV.open?vDuel():({home:vHome,chat:vChat,turno:vTurno,cal:vCal,cla:vCla,po:vPO,stat:vStat,fa:vFA,merc:vMerc,calc:()=>{BDV.tab="stat";BDV.stat="val";return stValori()},tv:vTVb,cassa:vCassa,trofei:vTrofei2,draft:vDraft,reg:vReg,gest:vGest}[BDV.tab]||vHome)()}catch(e){console.error(e);body=`<div class="cempty">Errore: ${H(e.message)}</div>`}
   const of=G&&ME?(G.offerte||[]).filter(o=>o.stato==="aperta").length:0,ast=G&&G.base?unreadLive():0,chu=G&&G.base?unreadAll():0,toast=G&&G.base?toastHtml():"";
   setTimeout(()=>{try{if(BDV.tab==="chat"&&BDV.th&&!BDV.pl&&!BDV.sq){const w=document.querySelector(".bdwbody");if(w&&BDV.scrollChat!==false)window.scrollTo(0,document.body.scrollHeight)}}catch(e){}},0);
   return`<div class="drroom cdroom bdroom"${DTH?` data-th="${DR_BASE_TH[DTH]}"`:""}${DTH>5?` data-col="1"`:""}><div class="bdtop"><div class="bdtopb"><img src="img/98cb6dfa2b36.webp" alt=""><b>Lega Bot</b></div><button class="bdbk" data-cd="exit" aria-label="Torna a Dreamers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -1362,7 +1362,7 @@ function vFA(){if(!roseBase())return needRose();const k=effK(),aperte=(G.aste||[
   <p class="note">Regolamento Dreamers: per chiamare un free agent paghi ${COMM} cr di commissione più l'offerta (minimo = listone arrotondato per difetto) e dichiari prima chi svincoli. Se chiami entro le 17:00 l'asta si chiude alle 20:30 dello stesso giorno, dopo le 17 alle 20:30 del giorno dopo. Tutti i GM rilanciano o mettono X. Trade speciali: 30 (${SP[30].dur} turni, ${SP[30].cr} cr), 40 (${SP[40].dur} turni, ${SP[40].cr} cr), 50 (tutta la stagione, ${SP[50].cr} cr); chi esce resta in rosa ma non gioca fino alla scadenza. Le mosse valgono dal turno ${kL(Math.min(NT,k))}.</p>`}
 
 /* ============ MERCATO: scambi ============ */
-const msBar=ms=>`<div class="drtabs cdsub bdms">${[["merc","Mercato"],["calc","Calcolatore"],["sto","Storico trade"]].map(([k,l])=>`<button data-cd="ms" data-k="${k}" aria-pressed="${ms===k}">${l}</button>`).join("")}</div>`;
+const msBar=ms=>`<div class="drtabs cdsub bdms">${[["merc","Mercato"],["sto","Storico trade"]].map(([k,l])=>`<button data-cd="ms" data-k="${k}" aria-pressed="${ms===k}">${l}</button>`).join("")}</div>`;
 function vMerc(){if(!roseBase())return needRose();const ms=BDV.ms==="sto"?"sto":"merc";
   return`${msBar(ms)}${ms==="sto"?vStorico():vMerc0()}`}
 function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};const k=effK(),aperto=k<=NREG;
@@ -1403,9 +1403,11 @@ const fShort=n=>{const p=String(n).trim().split(/\s+/);return p.length<2?n:p[0][
 const trendP=o=>{const v=o.g.map(x=>x.v);if(v.length<5)return null;const l4=v.slice(-4).reduce((a,b)=>a+b,0)/4,pr=v.slice(0,-4),pm=pr.reduce((a,b)=>a+b,0)/pr.length;return pm?(l4/pm-1)*100:null};
 const effC=e=>e==null?'<span class="ev na">—</span>':`<span class="ev ${e<.8?"r":e<=1.1?"y":"g"}"><i></i>${(Math.round(e*100)/100).toLocaleString("it-IT",{minimumFractionDigits:2})}</span>`;
 function ownerOf(){const R=roseBase()?roseAt(kNow()):null;return n=>{if(!R)return null;for(const t of ORD)if(R[t].includes(n))return t;return null}}
-function vStat(){const s=BDV.stat;if(s==="pl")return stGioc();if(s==="sq")return stSqPick();if(s==="sqt")return stSquadra(BDV.stt||ME);
+function stValori(){if(!roseBase())return needRose();clState();return`<button class="gback" data-cd="stat" data-k="">‹ Statistiche</button>${HDR("Valori lega",`<em>${H(valAgg().slice(0,5))}</em>`)}${tkBot()}${clList()}`}
+function vStat(){const s=BDV.stat;if(s==="pl")return stGioc();if(s==="sq")return stSqPick();if(s==="sqt")return stSquadra(BDV.stt||ME);if(s==="val")return stValori();
   return`<button class="effbig pl" data-cd="stat" data-k="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Giocatori</span><i>›</i></button>
   <button class="effbig sq" data-cd="stat" data-k="sq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5.5c0 4.6-3.2 8-8 9.5-4.8-1.5-8-4.9-8-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Squadre</span><i>›</i></button>
+  <button class="effbig val" data-cd="stat" data-k="val"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Valori lega</span><i>›</i></button>
   ${statTools()}<div class="snemb">${roseBase()?stNotte():""}</div>`}
 function stNotte(){const o=oggiUS(),Nn=notti().filter(d=>d<=o&&hRighe(d).some(x=>x.x));if(!Nn.length)return`${HDR("Statistiche notte")}<p class="note">Nessuna partita registrata.</p>`;
   if(!BDV.snd||!Nn.includes(BDV.snd))BDV.snd=Nn[Nn.length-1];const d=BDV.snd,i=Nn.indexOf(d),m=BDV.snm||"box",E=m==="eff",B=m==="box";
@@ -1528,7 +1530,7 @@ document.addEventListener("change",e=>{if(cur!=="bdream")return;const t=e.target
   if(fs||fr){if(!BDV.F)BDV.F=F0();if(fs)BDV.F[fs.dataset.cfs]=fs.dataset.cfs==="eta"?+fs.value:fs.value;else if(fr.dataset.cfr==="not")BDV.fnot=+fr.value;else BDV.F.min=+fr.value;BDV.fa=null;rr(false)}});
 document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.closest("[data-cd]");if(!b||!b.closest(".bdroom"))return;const d=b.dataset,a=d.cd;let top=true;BDV.msg=null;
   if(a==="exit"){cur="home";if(SV().list.length)BDV.tab="salvi";BDV.pl=null;BDV.open=null;BDV.sq=null;BDV.th=null;try{document.body.classList.remove("dreamfs");document.documentElement.classList.remove("dreamfs")}catch(_){}render();scrollTo(0,0);return}
-  if(a==="trs"){BDV.trs=d.k;top=false}else if(a==="ms"){if(d.k==="calc")BDV.tab="calc";else{BDV.tab="merc";BDV.ms=d.k}top=false}else if(a==="cassa"){BDV.ct=d.t;BDV.sq=null;BDV.tab="cassa"}
+  if(a==="trs"){BDV.trs=d.k;top=false}else if(a==="ms"){{BDV.tab="merc";BDV.ms=d.k}top=false}else if(a==="cassa"){BDV.ct=d.t;BDV.sq=null;BDV.tab="cassa"}
   else if(a==="otool"){try{if(d.k==="trend"){TRN.from="bdream";cur="trend";render();scrollTo(0,0)}else if(d.k==="cup"){window.BD_RET=Date.now();cur="effcup";render();scrollTo(0,0)}else{window.BD_RET=0;cur="efficienza";render();const x=document.querySelector("[data-colgo]");if(x)x.click();window.BD_RET=Date.now()}}catch(e){console.error(e)}return}
   else if(a==="gs"){BDV.gs=d.k;top=false}else if(a==="gt"){BDV.gt=d.t;top=false}else if(a==="greg"){BDV.tab="gest";BDV.gs="reg";BDV.open=null;BDV.pl=null;BDV.sq=null}
   else if(a==="tab"){if(d.k!=="tv")BDV.tvIn=0;if(d.k==="stat"&&BDV.tab==="stat")BDV.stat="";if(d.k==="chat"&&BDV.tab==="chat")BDV.th=null;BDV.tab=d.k;BDV.open=null;BDV.pl=null;BDV.fa=null;BDV.spn=null;BDV.sq=null}
