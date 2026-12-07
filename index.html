@@ -11872,6 +11872,7 @@ function sala(){if(!COL.d){cur="campo";return vCampo()}
   <button class="hoftile" data-hof="colnew"><span class="hi">🎓</span><span><b>College</b><small>College History · Mock 2027 · POT, usage, profili</small></span><i>›</i></button>
   <button class="hoftile" data-hof="clsdr"><span class="hi">🏆</span><span><b>Classifica Dreamers</b><small>Quanto vale ogni giocatore in Dreamers: miglior partita su 2</small></span><i>›</i></button>
   <button class="hoftile" data-hof="cdream"><span class="hi">🎓</span><span><b>College Dreamers</b><small>Dreamers con i prospetti del college · scegli la squadra e sfida 3 GM bot</small></span><i>›</i></button>
+  <button class="hoftile" data-hof="bdream"><span class="hi">🤖</span><span><b>Lega Bot</b><small>Il Dreamers da solo contro 3-15 GM bot · NBA vera, draft, aste, speciali, playoff e dinastia</small></span><i>›</i></button>
  </div><p class="hoftt">🦆 Texas Ducks · uso interno</p></div>`}
 /* (1168) HOME · striscia in alto «Sfide Dreamers» (scelta in Personalizzazioni; di default resta il banner): tabellone a 4 colonne con loghi e punteggi del turno */
 try{if(localStorage.getItem("dl_hstr")==="semplice")localStorage.setItem("dl_hstr","sfide")}catch(e){}/* (home) tolta «Sfide semplici»: chi l'aveva passa a «Sfide Dreamers» */
@@ -13047,7 +13048,7 @@ window.gzEdizione=gzEdizione;window.gzFatti=gzFatti;window.GZ=GZ;window.gzPulisc
 /* il codice del giornale si carica dopo il primo disegno della Home: ridisegno la Home una volta, così la scheda TG compare subito (senza dover passare da altre sezioni) */
 try{if(cur==="home")render()}catch(e){}
 document.addEventListener("click",e=>{
- if(!["sala","pers","soft","orari","eq","bet","giornale","notizie","hoop","dxlogo","lab","cdream"].includes(cur))return;
+ if(!["sala","pers","soft","orari","eq","bet","giornale","notizie","hoop","dxlogo","lab","cdream","bdream"].includes(cur))return;
  if(e.target.closest("#hofback")){cur=cur==="sala"?"campo":(cur==="hoop"||cur==="bet")?"sgiochi":"sala";render();scrollTo(0,0);return}
  const h=e.target.closest("[data-hof]");if(h){cur=h.dataset.hof;render();scrollTo(0,0);return}
  const hn=e.target.closest("[data-hnl]");if(hn){const y=scrollY;hnSet(hn.dataset.hnl);render();scrollTo(0,y);return}
@@ -17207,6 +17208,9 @@ let q=0;new MutationObserver(()=>{if(q||R.every(r=>B[r[0]]))return;q=setTimeout(
 (function(){let st=0;const add=(src,ok)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{st=-1;if(cur==="cdream")render()};document.head.appendChild(e)};
 VIEWS.cdream=()=>{if(st===0){st=1;add("cdream-data.js",()=>add("cdream.js",()=>{st=2}))}
  return st===-1?`<div class="cempty">College Dreamers non si è caricato: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Area segreta</button>`:`<div class="cempty" style="margin-top:40px">Carico College Dreamers…</div>`}})();
+/* (8/12) AREA SEGRETA DUCKS › LEGA BOT: il gioco è in bdream.js (usa i dati NBA già caricati: tv-data.js, ROSTER, FA, VALORI), caricato solo quando si entra */
+(function(){let st=0;VIEWS.bdream=()=>{if(st===0){st=1;const e=document.createElement("script");e.src="bdream.js";e.onload=()=>{st=2};e.onerror=()=>{st=-1;if(cur==="bdream")render()};document.head.appendChild(e)}
+ return st===-1?`<div class="cempty">Lega Bot non si è caricata: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Area segreta</button>`:`<div class="cempty" style="margin-top:40px">Carico la Lega Bot…</div>`}})();
 </script>
 <script>/* (5/12) AREA SEGRETA DAX › CLASSIFICA DREAMERS
    In Dreamers ogni giocatore vale il suo MIGLIOR PDK del turno, e di solito un turno = 2 partite a giocatore (a volte 3, raramente).
