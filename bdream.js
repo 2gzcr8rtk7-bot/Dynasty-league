@@ -1,4 +1,4 @@
-/* LEGA BOT (8/12/2026) – AREA SEGRETA DUCKS › Lega Bot.
+/* LEGA BOT (8/12/2026) – GIOCHI › Lega Bot.
    Dreamers giocato da soli contro 3-15 GM bot (da 4 a 16 franchigie), con i giocatori NBA veri e le stesse regole del Dreamers originale:
    draft a crediti (300 crediti per 13 posti, 5 G · 5 A · 3 C; i crediti che avanzano si perdono), poi 80 crediti in cassa per ogni franchigia;
    turni del Dreamers (DR_TURNI, PDK ufficiali Dunkest dai tabellini di Dynasty TV), 10 titolari 4-4-2 con capitano ×1,5, dal 2° al 6° pieni, dal 7° al 10° metà, 3 in tribuna;
@@ -945,7 +945,7 @@ function vista(){try{document.body.classList.add("dreamfs");document.documentEle
   let body="";try{body=BDV.tab==="salvi"||!SAVE&&BDV.tab!=="reg"?vSalvi():!N&&BDV.tab!=="reg"?vNuova():BDV.pl?vPlayer(BDV.pl):BDV.sq&&roseBase()?vSquadra(BDV.sq):BDV.open?vDuel():({home:vHome,chat:vChat,turno:vTurno,cal:vCal,cla:vCla,po:vPO,stat:vStat,fa:vFA,merc:vMerc,cassa:vCassa,trofei:vTrofei,draft:vDraft,reg:vReg}[BDV.tab]||vHome)()}catch(e){console.error(e);body=`<div class="cempty">Errore: ${H(e.message)}</div>`}
   const of=G&&ME?(G.offerte||[]).filter(o=>o.stato==="aperta").length:0,ast=G&&G.base?unreadLive():0,chu=G&&G.base?unreadAll():0,toast=G&&G.base?toastHtml():"";
   setTimeout(()=>{try{if(BDV.tab==="chat"&&BDV.th&&!BDV.pl&&!BDV.sq){const w=document.querySelector(".bdwbody");if(w&&BDV.scrollChat!==false)window.scrollTo(0,document.body.scrollHeight)}}catch(e){}},0);
-  return`<div class="drroom cdroom bdroom"${DTH?` data-th="${DR_BASE_TH[DTH]}"`:""}${DTH>5?` data-col="1"`:""}><button class="drexit" data-cd="exit">‹ Area segreta Ducks</button>
+  return`<div class="drroom cdroom bdroom"${DTH?` data-th="${DR_BASE_TH[DTH]}"`:""}${DTH>5?` data-col="1"`:""}><button class="drexit" data-cd="exit">‹ Giochi</button>
   <div class="cdnav" role="tablist">${NAVB.map(([k,l])=>`<button role="tab" data-cd="tab" data-k="${k==="dr"?(BDV.sub||"turno"):k}" aria-pressed="${NSEL()===k}"><span>${l}${k==="merc"&&of?` <i class="bdbub">${of}</i>`:k==="fa"&&ast?` <i class="bdbub">${ast}</i>`:k==="chat"&&chu?` <i class="bdbub g">${chu}</i>`:""}</span></button>`).join("")}</div>
   ${!BDV.pl&&!BDV.open&&!BDV.sq&&SUBT[BDV.tab]?`<div class="drhd"><span class="drlogo">LEGA BOT</span><small>Dreamers contro i GM bot · stagione ${H(G?G.cfg.season:"")} · anno ${G?G.cfg.anno:1}</small></div><div class="drtabs cdsub">${Object.entries(SUBT).map(([k,l])=>`<button data-cd="tab" data-k="${k}" aria-pressed="${BDV.tab===k}">${l}</button>`).join("")}</div>`:""}
   ${toast}${BDV.msg?`<div class="cdmsg ${BDV.msg.ok?"ok":"ko"}">${BDV.msg.t}</div>`:""}${SAVE&&BDV.tab==="home"&&!BDV.pl&&!BDV.open&&!BDV.sq&&ME?`<button class="cdsvbar" data-cd="tab" data-k="salvi"><span>💾</span><b>${H(SAVE.nome)}</b><em>${N} squadre · anno ${G.cfg.anno} · cambia ›</em></button>`:""}${body}
@@ -1339,7 +1339,7 @@ document.addEventListener("change",e=>{if(cur!=="bdream")return;const t=e.target
   if(bf){BDV[bf.dataset.bdf]=bf.value;rr(false);return}
   if(fs||fr){if(!BDV.F)BDV.F=F0();if(fs)BDV.F[fs.dataset.cfs]=fs.dataset.cfs==="eta"?+fs.value:fs.value;else if(fr.dataset.cfr==="not")BDV.fnot=+fr.value;else BDV.F.min=+fr.value;BDV.fa=null;rr(false)}});
 document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.closest("[data-cd]");if(!b||!b.closest(".bdroom"))return;const d=b.dataset,a=d.cd;let top=true;BDV.msg=null;
-  if(a==="exit"){cur="sala";BDV.pl=null;BDV.open=null;BDV.sq=null;BDV.th=null;try{document.body.classList.remove("dreamfs");document.documentElement.classList.remove("dreamfs")}catch(_){}render();scrollTo(0,0);return}
+  if(a==="exit"){cur="sgiochi";BDV.pl=null;BDV.open=null;BDV.sq=null;BDV.th=null;try{document.body.classList.remove("dreamfs");document.documentElement.classList.remove("dreamfs")}catch(_){}render();scrollTo(0,0);return}
   if(a==="tab"){if(d.k==="stat"&&BDV.tab==="stat")BDV.stat="";if(d.k==="chat"&&BDV.tab==="chat")BDV.th=null;BDV.tab=d.k;BDV.open=null;BDV.pl=null;BDV.fa=null;BDV.spn=null;BDV.sq=null}
   else if(a==="hpg"){BDV.hpg=+d.k;top=false}
   else if(a==="hd"){const D=notti(),i=D.indexOf(BDV.hd)+ +d.d;if(D[i])BDV.hd=D[i];top=false}
