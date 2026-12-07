@@ -2438,7 +2438,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
 document.addEventListener("input",e=>{if(cur!=="bdream"||e.target.id!=="bdclq")return;const q=nrm(e.target.value);if(BDV.cl)BDV.cl.q=e.target.value;document.querySelectorAll(".bdvr").forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?"":"none"})});
 
 /* ============ DYNASTY TV dentro la Lega Bot: la stessa schermata dell'app (partite NBA, tabellini) e sotto gli scontri diretti della Lega Bot ============ */
-function botTvDr(d){try{const k=TURNI.findIndex(x=>d>=x[0]&&d<=x[1])+1;if(k<1||k>NT||k<k0()||!roseBase())return"";const W=week(k),P=pairs(k);if(!P.length)return"";
+function botTvDr(d){try{if(!roseBase())return"";let k=TURNI.findIndex(x=>d>=x[0]&&d<=x[1])+1,nx=false;if(k<1){k=TURNI.findIndex(x=>x[0]>d)+1;nx=true}if(k>=1&&k<k0()){k=k0();nx=true}if(k<1||k>NT)return"";const W=week(k),P=pairs(k);if(!P.length)return"";
   const sur=n=>{const p=n.replace(/\s+(Jr\.?|II|III|IV)$/i,"").split(" ");return p.length>1?p.slice(1).join(" "):p[0]};
   const row=(T,t,w)=>`<div class="tvt${w?" win":""}"><span class="drtvl" style="--tc:${TM[t].bg}">${badgeT(t)}</span><span class="tvnm"><b>${TM[t].nick}</b><small>${T.played}/10 titolari${W.closed?"":" finora"}</small></span><span class="tvsc">${W.started?f1(T.score):""}</span></div>`;
   const cards=P.map(([a,b])=>{const A=squadra(k,a,W),B=squadra(k,b,W),wa=W.started&&A.score>B.score,wb=W.started&&B.score>A.score;
@@ -2446,7 +2446,7 @@ function botTvDr(d){try{const k=TURNI.findIndex(x=>d>=x[0]&&d<=x[1])+1;if(k<1||k
     return`<button class="tvg drtvg${a===ME||b===ME?" bdme":""}" data-cd="open" data-k="${k}" data-a="${a}" data-b="${b}" aria-label="${TM[a].nick} contro ${TM[b].nick}"><div class="tvteams">${row(A,a,wa)}${row(B,b,wb)}</div>
       <div class="tvst">${W.closed?`<b>Finale</b><small>turno ${kL(k)} · sfida ›</small>`:W.started?`<b class="pre">In corso</b><small>${W.nights}/${W.len} notti · sfida ›</small>`:`<b class="pre">Da giocare</b><small>dal ${dIt(W.start)} · sfida ›</small>`}</div>
       ${cap?`<div class="tvtop"><span>Capitani: ${cap}</span></div>`:""}</button>`}).join("");
-  return`<h4 class="drplh bdtvh">Lega Bot<span>Turno ${kL(k)} · ${nn(W)}</span></h4><div class="tvlist">${cards}</div>`}catch(e){console.error(e);return""}}
+  return`<h4 class="drplh bdtvh">Lega Bot<span>${nx?"Prossimo turno":"Turno"} ${kL(k)} · ${nn(W)}</span></h4><div class="tvlist">${cards}</div>`}catch(e){console.error(e);return""}}
 function vTVb(){let h="";const o=window.tvDreamers,o2=window.tvOwn,OW={};try{const R=roseNow();ORD.forEach(t=>(R[t]||[]).forEach(n=>OW[nz(n)]=t))}catch(e){}
   try{window.tvOwn=n=>{const t=OW[nz(n)];return`<span class="tvown">${t?`<span class="tvob bdtvo">${badgeT(t)}</span>`:""}</span>`};window.tvDreamers=botTvDr;TVS.dr=null;if(BDV.tvIn)TVS.out=0;BDV.tvIn=1;h=vTV0()}catch(e){console.error(e);h=`<div class="cempty">Dynasty TV non disponibile.</div>`}finally{window.tvDreamers=o;window.tvOwn=o2}return`<div class="bdtv">${h}</div>`}
 document.addEventListener("click",e=>{if(cur!=="bdream"||BDV.tab!=="tv")return;const z=e.target.closest(".bdtv");if(!z)return;let T,ks;try{T=TVD();ks=Object.keys(T.days).sort()}catch(_){return}
