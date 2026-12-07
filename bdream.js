@@ -1198,12 +1198,15 @@ function attivaSp(t,inN,out,tipo){const k=effK(),S=SP[tipo];if(saldo(t)<S.cr)ret
   G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"sp",t,in:inN,out,sp:tipo,k,fine,ts:Date.now()});mov(t,-S.cr,`Trade speciale ${tipo}: dentro ${inN}, fuori ${out} (turni ${kL(k)}-${kL(fine)})`);
   news(`⭐ Trade speciale ${tipo} dei ${TM[t].nick}: dentro ${inN}, fuori ${out} fino al turno ${kL(fine)}`,t,"sp",{ev:"sp",t,in:inN,out,tipo});RC={};POC=null;gSave();return{ok:true,k,fine}}
 
-/* RIENTRO: il giocatore fuori per speciale torna in squadra e al suo posto esce un altro della rosa; la speciale continua (stessa scadenza, nessun costo) */
+/* RIENTRO (come nel Dreamers): il giocatore fuori per speciale torna in squadra e la speciale si chiude adesso (anche prima della scadenza);
+   per tornare a 13 si SVINCOLA un altro giocatore a scelta (spesso quello entrato con la speciale), che si perde: torna free agent */
+const rinCand=(t,m,k)=>(roseNow()[t]||[]).filter(n=>n!==m.out&&PL[n]&&!spFuoriB(n,t,k)&&!spAttivaSu(t,n,k)&&!G.mosse.some(x=>x!==m&&x.tipo==="sp"&&x.t===t&&x.in===n&&x.fine>=k&&!x.chiusa));
 function rientraSp(t,back,out){const k=effK(),m=spAttivaSu(t,back,k),L=roseNow()[t]||[];if(!m)return{ok:false,motivo:`${back} non è fuori per una speciale`};
-  if(!L.includes(back))return{ok:false,motivo:`${back} non è più in rosa`};if(!L.includes(out)||spEntrato(t,out,k)||spFuoriB(out,t,k)||spAttivaSu(t,out,k))return{ok:false,motivo:`${out} non può uscire`};
-  const att=L.filter(n=>n!==out&&(!spFuoriB(n,t,k)||n===back)),c=cntR(att);if(c.G<QUOTE.G-1||c.F<QUOTE.F-1||c.C<QUOTE.C-1)return{ok:false,motivo:"resterebbe scoperto un ruolo"};
-  m.chiusa=true;m.rinA=k;const fine=m.fine;m.fine=k-1;G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(hash(back+out)*999),tipo:"sp",t,in:m.in,out,sp:m.sp,k,fine,rin:1,da:back,ts:Date.now()});
-  news(`↩️ ${TM[t].nick}: rientra ${back}, esce ${out} (la speciale ${m.sp} su ${m.in} continua fino al turno ${kL(fine)})`,t,"sp",{ev:"rin",t,in:back,out});RC={};POC=null;gSave();return{ok:true,k,fine}}
+  if(!L.includes(back))return{ok:false,motivo:`${back} non è più in rosa`};if(!rinCand(t,m,k).includes(out))return{ok:false,motivo:`${out} non si può svincolare adesso`};
+  const att=L.filter(n=>n!==out&&(!spFuoriB(n,t,k)||n===back)),c=cntR(att);if(c.G<QUOTE.G||c.F<QUOTE.F||c.C<QUOTE.C)return{ok:false,motivo:"resterebbe scoperto un ruolo (servono 5 guardie, 5 ali, 3 centri)"};
+  m.chiusa=true;m.rinA=k;m.fine0=m.fine;m.fine=Math.max(m.k-1,k-1);
+  G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(hash(back+out)*999),tipo:"rel",t,out,k,rin:back,ts:Date.now()});
+  news(`↩️ ${TM[t].nick}: rientra ${back} (speciale ${m.sp} chiusa${m.fine0>k-1?" prima della scadenza":""}), svincolato ${out}`,t,"sp",{ev:"rin",t,in:back,out});RC={};POC=null;gSave();return{ok:true,k}}
 
 /* ============ SIMULAZIONE: ogni volta che si apre la partita i bot vivono i giorni passati (al massimo 10) ============ */
 function simula(){if(!G||!G.base||!G.sim||window.BD_NOSIM)return;if(STDL())return simulaStd();const oggi=oggiIT();let d=G.sim.last||oggi;if(dAdd(d,10)<oggi)d=dAdd(oggi,-10);let ch=false;
@@ -1241,7 +1244,7 @@ function simGiorno(d){let ch=false;const k=curK();if(k>NT)return false;const R=r
     if(du>=rs0/9.1*.07&&du*Math.min(SP[tipo].dur,resto)>=SP[tipo].cr*2){if(attivaSp(b,fa.n,n,tipo).ok){FAL=FAL.filter(o=>o.n!==fa.n);ch=true}}}
   /* 3b) rientri: se chi è fuori per speciale è guarito e rende più del peggiore del suo ruolo, il bot lo riprende e fa uscire quello */
   for(const b of BOT){const ek=effK();G.mosse.filter(m=>m.tipo==="sp"&&m.t===b&&!m.chiusa&&m.fine>=ek&&m.k<ek).forEach(m=>{const L=roseNow()[b]||[];if(!L.includes(m.out)||injOut2(m.out))return;
-    const w=L.filter(n=>n!==m.out&&PL[n]&&PL[n].r===PL[m.out].r&&!spFuoriB(n,b,ek)&&!spAttivaSu(b,n,ek)&&!spEntrato(b,n,ek)).sort((x,y)=>(injOut2(y)-injOut2(x))||bv(b,x)-bv(b,y))[0];
+    const w=rinCand(b,m,ek).filter(n=>PL[n].r===PL[m.out].r).sort((x,y)=>(injOut2(y)-injOut2(x))||bv(b,x)-bv(b,y))[0];
     if(w&&(injOut2(w)||bv(b,m.out)>bv(b,w)*1.12)&&rientraSp(b,m.out,w).ok)ch=true})}
   /* 4) il lunedì: proposte di scambio a Francesco e scambi tra bot */
   if(!REG)return ch;
@@ -2420,9 +2423,10 @@ function vChiama(n){const o=PL[n],mb=minBid(n),L=mieiTaglio(),s=saldo(ME),max=s-
   <small>Chiamata ora: l'asta si chiude ${chiude()}. I GM bot rispondono subito: rilancio o X.</small></div>`}
 /* il mio giocatore fuori per speciale: lo posso riprendere facendo uscire un altro */
 function vRientro(n){if(!G||!G.base||!ME)return"";const k=effK(),m=spAttivaSu(ME,n,k);if(!m||!(roseNow()[ME]||[]).includes(n))return"";
-  const L=(roseNow()[ME]||[]).filter(x=>x!==n&&!spFuoriB(x,ME,k)&&!spAttivaSu(ME,x,k)&&!spEntrato(ME,x,k)).sort((x,y)=>(PL[x].r!==PL[n].r)-(PL[y].r!==PL[n].r)||val(x)-val(y));
-  return`<div class="cdcta" style="margin-top:10px"><b>⛔ Fuori per la trade speciale ${m.sp}</b><span>Al suo posto gioca ${H(m.in)} fino al turno ${kL(m.fine)}. ${H(n)} è tuo: puoi scambiarlo, oppure farlo rientrare adesso facendo uscire un altro della rosa (la speciale continua uguale, senza costi). Non puoi metterlo in un'altra speciale.</span></div>
-  <div class="cdlist">${L.map(x=>`<button class="cdnr" data-cd="rinout" data-back="${H(n)}" data-out="${H(x)}"><span>${RS[PL[x].r]} · ${H(x)}${injOut2(x)?" 🚑":""}</span><small>VAL ${f1(val(x))}</small><em>esce</em></button>`).join("")}</div>`}
+  const L=rinCand(ME,m,k).sort((x,y)=>(y===m.in)-(x===m.in)||(PL[x].r!==PL[n].r)-(PL[y].r!==PL[n].r)||val(x)-val(y));
+  return`<div class="cdcta" style="margin-top:10px"><b>⛔ Fuori per la trade speciale ${m.sp}</b><span>Al suo posto gioca ${H(m.in)} fino al turno ${kL(m.fine)}. ${H(n)} è tuo: puoi scambiarlo, oppure <b>farlo rientrare adesso</b>, anche prima della scadenza. La speciale si chiude e, per tornare a ${NROSA}, <b>svincoli</b> un giocatore a scelta: lo perdi e torna free agent. Non puoi metterlo in un'altra speciale.</span></div>
+  <h4 class="drplh">Fai rientrare ${H(n)} e svincola…<span></span></h4>
+  <div class="cdlist">${L.map(x=>`<button class="cdnr" data-cd="rinout" data-back="${H(n)}" data-out="${H(x)}"><span>${RS[PL[x].r]} · ${H(x)}${x===m.in?" ⭐ entrato con la speciale":""}${injOut2(x)?" 🚑":""}</span><small>VAL ${f1(val(x))}</small><em>svincola</em></button>`).join("")}</div>`}
 function vSpBox(n){const o=PL[n],L=(roseNow()[ME]||[]).filter(x=>!spFuoriB(x,ME,effK())&&!spAttivaSu(ME,x,effK())&&!spEntrato(ME,x,effK())),s=saldo(ME),sel=BDV.spo||null,tp=BDV.spt||30;
   return`<div class="cdfa-box bdcall"><b>Trade speciale: entra ${H(n)} (${RN[o.r]})</b><small>Chi esce? Resta in rosa ma non gioca fino alla fine della speciale (di solito un infortunato).</small>
   ${L.slice().sort((x,y)=>(injOut2(y)-injOut2(x))||val(x)-val(y)).map(x=>`<button class="cdnr${sel===x?" on":""}" data-cd="spout" data-out="${H(x)}"><span>${RS[PL[x].r]} · ${H(x)}${injOut2(x)?" 🚑":""}</span><small>VAL ${f1(val(x))}</small><em>${sel===x?"✔":"esce"}</em></button>`).join("")}
@@ -2716,7 +2720,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="spnew"){e.stopPropagation();BDV.fa=null;BDV.spn=BDV.spn===d.n?null:d.n;BDV.sph=!!d.here;BDV.spo=null;BDV.spt=30;top=false}
   else if(a==="spout"){BDV.spo=d.out;top=false}
   else if(a==="sptp"){BDV.spt=+d.v;top=false}
-  else if(a==="rinout"){if(!confirm(`Far rientrare ${d.back} e far uscire ${d.out}?`))return;if(STDL()){uffPend({tipo:"rin",t:ME,back:d.back,out:d.out});BDV.msg=uffMsg();rr(false);return}const r=rientraSp(ME,d.back,d.out);BDV.msg=r.ok?{ok:1,t:`↩️ Rientra <b>${H(d.back)}</b>, esce ${H(d.out)} dal turno ${kL(r.k)}.`}:{ok:0,t:r.motivo};top=false}
+  else if(a==="rinout"){if(!confirm(`Far rientrare ${d.back} e svincolare ${d.out}? ${d.out} torna free agent e non è più tuo.`))return;if(STDL()){uffPend({tipo:"rin",t:ME,back:d.back,out:d.out});BDV.msg=uffMsg();rr(false);return}const r=rientraSp(ME,d.back,d.out);BDV.msg=r.ok?{ok:1,t:`↩️ Rientra <b>${H(d.back)}</b> e la speciale è chiusa; svincolato ${H(d.out)}. Vale dal turno ${kL(r.k)}.`}:{ok:0,t:r.motivo};top=false}
   else if(a==="spgo"){const n=BDV.spn,out=BDV.spo,tp=BDV.spt||30;if(!n||!out||effK()>NREG||!liberi().some(o=>o.n===n)||!(roseNow()[ME]||[]).includes(out))return;if(STDL()){uffPend({tipo:"sp",t:ME,in:n,out,sp:tp});BDV.spn=null;BDV.msg=uffMsg();rr(false);return}const r=attivaSp(ME,n,out,tp);BDV.spn=null;BDV.msg=r.ok?{ok:1,t:`⭐ Trade speciale ${tp} attiva: dentro <b>${H(n)}</b>, fuori ${H(out)} (turni ${kL(r.k)}-${kL(r.fine)}).`}:{ok:0,t:`Speciale non attivata: ${r.motivo}.`};top=false}
   /* scambi */
   else if(a==="trwith"){BDV.tr={b:d.t,dai:(BDV.tr&&BDV.tr.dai||[]).slice(),ricevi:[d.n]};/* i miei giocatori scelti restano selezionati */BDV.pl=null;BDV.tab="merc"}
@@ -3004,7 +3008,7 @@ function uffTxt(m){const L=[`LEGA BOT · DA UFFICIALIZZARE`,`Lega: ${SAVE?SAVE.n
   else if(m.tipo==="rilancio")L.push(`${uffChi(m.t)} rilancia a ${m.v} crediti per ${m.n}`,`Se vince svincola: ${m.cut}`);
   else if(m.tipo==="x")L.push(`${uffChi(m.t)} mette X sull'asta per ${m.n}`);
   else if(m.tipo==="sp")L.push(`${uffChi(m.t)} · dentro: ${m.in} · fuori: ${m.out}`);
-  else if(m.tipo==="rin")L.push(`${uffChi(m.t)} fa rientrare ${m.back} (era fuori per speciale) e fa uscire ${m.out}`);
+  else if(m.tipo==="rin")L.push(`${uffChi(m.t)} fa rientrare ${m.back} (era fuori per speciale: la speciale si chiude) e svincola ${m.out}`);
   else L.push(`${uffChi(m.t)} svincola: ${m.out}`);
   L.push(`Vale dal turno ${kL(m.k||k0())}`,`Dati: ${JSON.stringify(m)}`);return L.join("\n")}
 const uffMsg=()=>({ok:1,t:"📝 Segnato come <b>da ufficializzare</b>: copia il prompt da Trade live e mandalo a Claude. Finché non viene pubblicato per tutti, nell'app non cambia nulla."});
