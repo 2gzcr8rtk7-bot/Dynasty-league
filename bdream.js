@@ -1108,6 +1108,7 @@ function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot r
    Il conto è quello del CALCOLATORE Dreamers: punti trade dei giocatori + crediti. Il bot dice sì se il suo vantaggio è almeno la sua soglia (da -5% a +10%) */
   if(!stessiRuoli(dai,ricevi))return{ok:false,gain:-1,th:.1,motivo:RUOLI_TXT};const R=roseNow(),L=(R[b]||[]).slice(),L2=L.filter(n=>!ricevi.includes(n)).concat(dai);const c=cntR(L2);
   if(c.G<QUOTE.G||c.F<QUOTE.F||c.C<QUOTE.C)return{ok:false,gain:-1,th:.1,motivo:"resterebbe senza abbastanza giocatori per un ruolo"};
+  if(TM[b].dr&&drGG(b))return drEval(b,dai,ricevi,compToB||0,mul==null&&thX!=null);/* squadra del Dreamers vero: decide il modello del suo GM vero */
   const inn=dai.reduce((a,n)=>a+mval(n),0),out=ricevi.reduce((a,n)=>a+mval(n),0)||1,gain=(inn+(compToB||0)*CRP()-out)/out,th=thX!=null?thX:soglia(b,dai,ricevi,compToB||0,false,true);return{ok:gain>=th,gain,th}}
 /* regola del listone (art. 3): differenza fino a 3 cr ok; oltre, chi risparmia paga 10 volte l'eccedenza a chi ci perde */
 /* nella Lega Bot gli scambi si pesano con i valori Dreamers del calcolatore: nessuna compensazione automatica di listone */
@@ -1725,13 +1726,13 @@ function qFlush(){if(!G||!G.chat||!G.base||!ME)return false;const C=G.chat,now=D
   return ch}
 
 /* ---- PALLINI E INCEDIBILI: ogni GM ha tre giocatori delle altre squadre che vuole da sempre e uno dei suoi che non cede ---- */
-function pupilli(b){if(!G||!G.base)return[];const C=CH();C.pup=C.pup||{};const R=roseNow(),mine=new Set(R[b]||[]),own={};ORD.forEach(t=>{if(t!==b)(R[t]||[]).forEach(n=>own[n]=t)});
+function pupilli(b){if(!G||!G.base)return[];{const x=drPup(b);if(x)return x}const C=CH();C.pup=C.pup||{};const R=roseNow(),mine=new Set(R[b]||[]),own={};ORD.forEach(t=>{if(t!==b)(R[t]||[]).forEach(n=>own[n]=t)});
   let L=((!STDL()&&C.pup[b]&&C.pup[b].s===G.cfg.season&&C.pup[b].L)||[]).filter(n=>own[n]&&!mine.has(n)&&PL[n]);
   if(L.length<3){const cand=Object.keys(own).filter(n=>!L.includes(n)&&PL[n]&&PL[n].g.length>=3&&val(n)>=CREF*.35&&!injOut2(n)).map(n=>({n,s:fit(b,n)+.12*rng("pup",b,n,G.cfg.season)})).filter(x=>x.s>.03).sort((x,y)=>y.s-x.s);
     for(const x of cand){if(L.length>=3)break;L.push(x.n)}C.pup[b]={s:G.cfg.season,L:L.slice()}}
   return L}
 const INCC={};
-function incedibile(b){if(!G||!G.base)return null;const R=roseNow()[b]||[],key=b+"|"+effK()+"|"+R.length+"|"+(G.mosse||[]).length;if(key in INCC)return INCC[key];
+function incedibile(b){if(!G||!G.base)return null;{const x=drInc(b);if(x!==undefined)return x}const R=roseNow()[b]||[],key=b+"|"+effK()+"|"+R.length+"|"+(G.mosse||[]).length;if(key in INCC)return INCC[key];
   const L=R.filter(n=>PL[n]&&!injOut2(n)).map(n=>({n,s:bv(b,n)*(1+Math.max(0,fit(b,n)))})).sort((x,y)=>y.s-x.s);return INCC[key]=L.length?L[0].n:null}
 const ruoloFisso=b=>{const P=TM[b].P,r=["G","F","C"].sort((x,y)=>(P.role[y]||1)-(P.role[x]||1))[0];return(P.role[r]||1)>=1.08?r:null};
 
@@ -3028,6 +3029,32 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
 
 /* ============ TERZA MODALITÀ: COPIA IL DREAMERS (niente draft: stesse squadre, rose, casse, calendario, classifica e turno di oggi) ============ */
 try{for(const t in DRH){const h=DRH[t];[VOICE,CVTIC,CVBACK,TEMGM,EST].forEach(O=>{if(O&&O[h]&&!O[t])O[t]=O[h]})}}catch(e){}
+/* ---- I GM VERI DEL DREAMERS: quando una squadra copiata la guida un bot, ragiona come il suo GM vero.
+   Si usa il modello già tarato nell'app Dreamers (GM_GUSTI: proposte, valutazioni, confronti e scambi veri di ogni GM),
+   l'obiettivo dichiarato (GM_OBJ: titolo / ricostruzione / dinastia) e le dichiarazioni dirette (GM_DICH: protetti e cedibili). ---- */
+const drGG=t=>{try{return GM_GUSTI[t]||null}catch(e){return null}};
+const drObj=t=>{try{return(GM_DICH[t]&&GM_DICH[t].obj)||GM_OBJ[t]||null}catch(e){return null}};
+const drDich=t=>{try{return GM_DICH[t]||null}catch(e){return null}};
+const drV=n=>PL[n]?PL[n].D0||0:0,drA=n=>PL[n]?PL[n].age||26:26;
+function drEval(b,dai,ricevi,cr,bb){/* dai = giocatori che il bot riceve, ricevi = quelli che cede, cr = crediti che incassa */
+  const M=drGG(b),D=drDich(b),CR=CRP(),vr=dai.reduce((a,n)=>a+drV(n),0)+Math.max(0,cr)*CR,vg=ricevi.reduce((a,n)=>a+drV(n),0)+Math.max(0,-cr)*CR;
+  const ag=L=>{const s=L.reduce((a,n)=>a+drV(n),0)||1;return L.reduce((a,n)=>a+drV(n)*drA(n),0)/s};
+  const d=(vr-vg)/Math.max(vg,vr,1)*100;let g=d-M.age*(ag(dai)-ag(ricevi))-M.req*(bb?.5:1);
+  dai.forEach(n=>{g+=(M.role[PL[n].r]||0)/dai.length+(M.pl[n]||0)});ricevi.forEach(n=>{g-=M.pl[n]||0});
+  if(D){if(ricevi.some(n=>(D.prot||[]).includes(n)))g-=15;if(ricevi.some(n=>(D.vende||[]).includes(n)))g+=4;if(D.hi&&dai.some(n=>drA(n)>D.hi&&drV(n)>=600))g-=6}
+  /* una stella per due-tre giocatori medi: nessun GM la cede */
+  {const st=Math.max(0,...ricevi.map(drV));if(st>0&&dai.length>=2&&dai.every(n=>drV(n)<st*.85)&&st>=Math.max(...dai.map(drV)))g-=10}
+  const p=1/(1+Math.exp(-g/(M.sc||12.5)));return{ok:g>=0,gain:d/100,th:(d-g)/100,p}}
+function drInc(b){if(!TM[b].dr||!drGG(b))return undefined;const R=roseNow()[b]||[],D=drDich(b),M=drGG(b);
+  const pr=D&&(D.prot||[]).find(n=>R.includes(n));if(pr)return pr;const L=R.filter(n=>PL[n]&&!injOut2(n)).sort((x,y)=>(M.pl[y]||0)-(M.pl[x]||0)||drV(y)-drV(x));return L.length?L[0]:null}
+function drPup(b){if(!TM[b].dr||!drGG(b))return null;const M=drGG(b),R=roseNow(),mine=new Set(R[b]||[]),own=new Set();ORD.forEach(t=>{if(t!==b)(R[t]||[]).forEach(n=>own.add(n))});
+  return Object.entries(M.pl).filter(([n,v])=>v>=3&&own.has(n)&&!mine.has(n)&&PL[n]).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0])}
+try{const OBJT={titolo:"gioca per vincere adesso",ricostruzione:"sta ricostruendo: punta sui giovani e non prende veterani",dinastia:"vuole una squadra forte e giovane nel tempo: l'età pesa moltissimo"};
+  for(const t of DRK){const M=drGG(t);if(!M)continue;const o=drObj(t),x=T16[t],ag=M.age;
+    const p=o==="titolo"?.7:o==="ricostruzione"?-.85:o==="dinastia"?-.6:Math.max(-.8,Math.min(.6,.6-ag*.45));
+    x.P=Object.assign({},x.P,{p,role:{G:1+(M.role.G||0)/100,F:1+(M.role.F||0)/100,C:1+(M.role.C||0)/100},spend:o==="titolo"?.8:p<-.3?.35:.55,cash:p<-.3?1.2:1});
+    const gu=Object.entries(M.pl).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);
+    x.gm="Il GM vero dei "+x.nick;x.stile=(OBJT[o]||(p>.2?"cerca giocatori pronti per vincere":"bada al futuro e all'età"))+(gu.length?". Gli piacciono "+gu.join(", "):"")+" (dai gusti e dagli scambi veri del Dreamers)"}}catch(e){}
 function cdForm(C){C.chum=(C.chum||[]).filter(t=>t!==C.cio);let cr={};try{cr=CREDITI}catch(e){}
   return`<div class="cdcta" style="margin-top:10px"><b>Copia il Dreamers · ${H(SAVE.nome)}</b><span>Niente draft: la lega parte uguale al Dreamers di oggi, con le stesse ${DRK.length} squadre, le stesse rose, le stesse casse, lo stesso calendario e la classifica di adesso. Scegli la tua squadra; per ognuna delle altre decidi se la guida un 🤖 bot o una 👤 persona vera. Da qui in poi è una lega a parte: quello che succede qui non tocca il Dreamers vero.</span></div>
   <div class="cdsq bdsq">${DRK.map(t=>{const me=t===C.cio,hu=C.chum.includes(t);return`<div class="cdsqc${me?" me":""}" style="--tc:${TM[t].bg}"><div class="cdsqh">${lg(t)}<div><b>${TM[t].name}</b><small>${(ROSTER[t]||[]).length} giocatori · ${+cr[t]||0} crediti${me?"":hu?" · persona vera":` · bot: <i>${TM[t].gm}</i>`}</small></div></div>
