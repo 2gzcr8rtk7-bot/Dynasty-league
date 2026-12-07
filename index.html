@@ -11871,6 +11871,7 @@ function sala(){if(!COL.d){cur="campo";return vCampo()}
   <button class="hoftile" data-hof="pers"><span class="hi">🎨</span><span><b>Personalizzazioni</b><small>Loghi e look della tua app</small></span><i>›</i></button>
   <button class="hoftile" data-hof="colnew"><span class="hi">🎓</span><span><b>College</b><small>College History · Mock 2027 · POT, usage, profili</small></span><i>›</i></button>
   <button class="hoftile" data-hof="clsdr"><span class="hi">🏆</span><span><b>Classifica Dreamers</b><small>Quanto vale ogni giocatore in Dreamers: miglior partita su 2</small></span><i>›</i></button>
+  <button class="hoftile" data-hof="cdream"><span class="hi">🎓</span><span><b>College Dreamers</b><small>Dreamers con i prospetti del college · tu contro 3 GM bot</small></span><i>›</i></button>
  </div><p class="hoftt">🦆 Texas Ducks · uso interno</p></div>`}
 /* (1168) HOME · striscia in alto «Sfide Dreamers» (scelta in Personalizzazioni; di default resta il banner): tabellone a 4 colonne con loghi e punteggi del turno */
 try{if(localStorage.getItem("dl_hstr")==="semplice")localStorage.setItem("dl_hstr","sfide")}catch(e){}/* (home) tolta «Sfide semplici»: chi l'aveva passa a «Sfide Dreamers» */
@@ -13046,7 +13047,7 @@ window.gzEdizione=gzEdizione;window.gzFatti=gzFatti;window.GZ=GZ;window.gzPulisc
 /* il codice del giornale si carica dopo il primo disegno della Home: ridisegno la Home una volta, così la scheda TG compare subito (senza dover passare da altre sezioni) */
 try{if(cur==="home")render()}catch(e){}
 document.addEventListener("click",e=>{
- if(!["sala","pers","soft","orari","eq","bet","giornale","notizie","hoop","dxlogo","lab"].includes(cur))return;
+ if(!["sala","pers","soft","orari","eq","bet","giornale","notizie","hoop","dxlogo","lab","cdream"].includes(cur))return;
  if(e.target.closest("#hofback")){cur=cur==="sala"?"campo":(cur==="hoop"||cur==="bet")?"sgiochi":"sala";render();scrollTo(0,0);return}
  const h=e.target.closest("[data-hof]");if(h){cur=h.dataset.hof;render();scrollTo(0,0);return}
  const hn=e.target.closest("[data-hnl]");if(hn){const y=scrollY;hnSet(hn.dataset.hnl);render();scrollTo(0,y);return}
@@ -17202,6 +17203,11 @@ const loc=(el,dx,dy)=>{try{if(String(el.tagName).toLowerCase()==='image'&&el.get
 function upd(){let ch=false;for(const r of R){const s=r[0];if(B[s])continue;const el=document.querySelector('html '+s);if(!el)continue;st.disabled=true;const cs=getComputedStyle(el),v=cs.scale,tv=cs.translate;const t=loc(el,r[3],r[4]);st.disabled=false;let b=[1,1];if(v&&v!=='none'){const q=v.split(' ').map(Number);b=[q[0]||1,q[1]||q[0]||1]}let t0=[0,0];if(tv&&tv!=='none'){const q=tv.split(' ').map(x=>parseFloat(x)||0);t0=[q[0]||0,q[1]||0]}B[s]={sx:b[0]*r[1],sy:b[1]*r[2],tx:t0[0]+t[0],ty:t0[1]+t[1]};ch=true}
  if(ch)st.textContent=R.filter(r=>B[r[0]]).map(r=>{const b=B[r[0]],tr=(b.tx||b.ty)?('translate:'+b.tx.toFixed(2)+'px '+b.ty.toFixed(2)+'px!important;'):'';return 'html:root:not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8) '+r[0]+'{scale:'+b.sx.toFixed(3)+' '+b.sy.toFixed(3)+'!important;'+tr+'transform-origin:center!important;transform-box:fill-box!important}'}).join('\n')}
 let q=0;new MutationObserver(()=>{if(q||R.every(r=>B[r[0]]))return;q=setTimeout(()=>{q=0;try{upd()}catch(e){st.disabled=false}},300)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-v']});setTimeout(upd,1000)})();</script>
+<script>/* (7/12) AREA SEGRETA DUCKS › COLLEGE DREAMERS: il gioco è in cdream.js (con cdream-data.js), caricati solo quando si entra nella sezione */
+(function(){let st=0;const add=(src,ok)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{st=-1;if(cur==="cdream")render()};document.head.appendChild(e)};
+VIEWS.cdream=()=>{if(st===0){st=1;add("cdream-data.js",()=>add("cdream.js",()=>{st=2}))}
+ return st===-1?`<div class="cempty">College Dreamers non si è caricato: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Area segreta</button>`:`<div class="cempty" style="margin-top:40px">Carico College Dreamers…</div>`}})();
+</script>
 <script>/* (5/12) AREA SEGRETA DAX › CLASSIFICA DREAMERS
    In Dreamers ogni giocatore vale il suo MIGLIOR PDK del turno, e di solito un turno = 2 partite a giocatore (a volte 3, raramente).
    PDK DR = valore atteso della miglior partita del turno: 85% "migliore su 2 partite" + 15% "migliore su 3", calcolato in modo esatto

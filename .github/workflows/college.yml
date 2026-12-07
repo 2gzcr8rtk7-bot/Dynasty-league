@@ -27,12 +27,16 @@ jobs:
       - name: Partite complete da ESPN
         run: node tools/college-espn.mjs
         continue-on-error: true
+      # (7/12) College Dreamers (area segreta Ducks): giocatori + calendario completo dei college da ESPN
+      - name: College Dreamers
+        run: node tools/cdream.mjs
+        continue-on-error: true
       - name: Salva se ci sono novità
         run: |
           git config user.name "college-bot"
           git config user.email "college-bot@users.noreply.github.com"
-          if git diff --quiet -- college-data.js tools/college-espn-cache.json; then echo "Nessuna novità"; exit 0; fi
-          git add college-data.js tools/college-espn-cache.json
+          if git diff --quiet -- college-data.js tools/college-espn-cache.json cdream-data.js tools/cdream-cache.json; then echo "Nessuna novità"; exit 0; fi
+          git add college-data.js tools/college-espn-cache.json cdream-data.js tools/cdream-cache.json
           git commit -m "COLLEGE: prospetti Draft 2027 aggiornati da Tankathon + ESPN [automatico]"
           for i in 1 2 3; do git pull --rebase -X theirs origin main && git push origin HEAD:main && exit 0; sleep 5; done
           exit 1
