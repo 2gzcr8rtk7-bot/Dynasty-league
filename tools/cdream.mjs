@@ -114,6 +114,26 @@ for (const tid of tids) {
     G[String(e.id)] = [dET(e.date), e.date, String(h.team.id), String(a.team.id), st, st === "F" || st === "L" ? sc(h) : null, st === "F" || st === "L" ? sc(a) : null, (e.seasonType && e.seasonType.type) || 2, e.timeValid === false ? 0 : 1, c.neutralSite ? 1 : 0];
   }
 }
+/* ---------- 3) tabellini mancanti (7/12): il gamelog ESPN dei primi 60 arriva in ritardo di giorni; per ogni partita FINITA del college
+   di un giocatore senza la sua riga, la si prende dal box score della partita (una sola chiamata per partita, cache in C.ev) ---------- */
+{ const S0 = "2026-11-01", byT = {}; for (const p of pool) (byT[p.tid] = byT[p.tid] || []).push(p);
+  let nuove = 0;
+  for (const [id, g] of Object.entries(G)) {
+    if (g[4] !== "F" || g[0] < S0) continue;
+    const P = [...(byT[g[2]] || []), ...(byT[g[3]] || [])].filter(p => !p.g.some(r => String(r[20]) === id)); if (!P.length) continue;
+    let E = C.ev[id];
+    if (!E || !E.fin || P.some(p => !(p.aid in (E.r || {})))) {
+      const S = await J(`${API}/summary?event=${id}`); await sleep(150); if (!S) continue;
+      const comp = S.header && S.header.competitions && S.header.competitions[0];
+      E = C.ev[id] = { fin: !!(comp && comp.status && comp.status.type && comp.status.type.completed), r: Object.assign({}, (E && E.r) || {}) };
+      for (const p of P) { const b = boxRow(S, p.aid); E.r[p.aid] = b && b !== "dnp" ? b : 0 }
+    }
+    if (!E.fin) continue;
+    for (const p of P) { const r = E.r[p.aid]; if (r) { p.g.push(r); nuove++ } }
+  }
+  for (const p of pool) p.g.sort((a, b) => a[0].localeCompare(b[0]));
+  console.log("tabellini recuperati dai box score:", nuove);
+}
 const CDD = {
   upd: new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", dateStyle: "short", timeStyle: "short" }).format(new Date()),
   campi: "pool: [nome, ruolo Tankathon, college, anno, età al draft, posto big board, id atleta ESPN, id squadra ESPN, slug, partite [data USA, avversario, V/S, MIN, FGM, FGA, 3PM, 3PA, FTM, FTA, REB, AST, BLK, STL, TO, PF, PTS, OREB, DREB, titolare, id partita]]; T: {id: [luogo, sigla, soprannome, colore, colore 2, logo]}; G: {id partita: [data USA, ora UTC ISO, casa, ospite, stato S/L/F/P, punti casa, punti ospite, tipo stagione, orario valido, campo neutro]}",
