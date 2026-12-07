@@ -1097,7 +1097,7 @@ return campoScontro})(k=>week(k),(k,t,W)=>squadra(k,t,W),new Proxy({},{get:(o,t)
 
 /* ============ STATO E VISTE ============ */
 const BDV=window.BDV={tab:"home",sub:"turno",k:null,open:null,pl:null,sq:null,f:{q:""},tr:{b:null,dai:[],ricevi:[]},msg:null,fa:null,stat:"",nl:null};
-const NAVB=[["home","Home"],["dr","Dreamers"],["tv","Dynasty TV"],["stat","Statistiche"],["gest","Centro gestione"],["merc","Scambi"],["trofei","Sala trofei"],["draft","Draft"],["fa","Trade live"],["chat","Chat"],["salvi","Salvataggi"]];
+const NAVB=[["home","Home"],["dr","Dreamers"],["tv","Dynasty TV"],["stat","Statistiche"],["chat","Chat"],["gest","Centro gestione"],["merc","Scambi"],["draft","Draft"],["fa","Trade live"],["salvi","Salvataggi"],["trofei","Sala trofei"]];
 const SUBT={turno:"Turno",cal:"Calendario",cla:"Classifica",po:"Playoff"};
 const NSEL=()=>BDV.pl||BDV.sq?"":BDV.open?"dr":SUBT[BDV.tab]?"dr":BDV.tab==="calc"?"merc":BDV.tab;
 const HDR=(t,sub)=>`<h2><span class="t"><span>${t}</span></span>${sub||""}</h2>`;
