@@ -9,7 +9,12 @@
    Rose ufficiali e mosse: CDL qui sotto (le carica Claude dal prompt del Draft / del Mercato); prima del caricamento valgono quelle salvate sul telefono. */
 (function(){"use strict";
 /* ============ DATI UFFICIALI (li aggiorna Claude) ============ */
-const CDL={io:null/* la squadra di Francesco: "AZS"|"NVC"|"KYS"|"CAV" */,rose:null/* {AZS:[[nome,crediti],...],NVC:[...],KYS:[...],CAV:[...]} */,mosse:[]/* [{id,k,tipo:"fa"|"tr",...}] */};
+/* (7/12) draft fatto da Francesco: è gli Arizona Scorpions */
+const CDL={io:"AZS"/* la squadra di Francesco */,rose:{
+ AZS:[["Quentin Coleman",48],["Amari Allen",42],["Luigi Suigo",20],["Motiejus Krivas",29],["Tyran Stokes",25],["Caleb Holt",22],["Dame Sarr",1],["Michael Ruzic",1],["Anthony Thompson",1],["Kwame Evans Jr.",1]],
+ NVC:[["Pryce Sandfort",46],["Thomas Haugh",33],["Milan Momcilovic",23],["Karter Knox",16],["Cayden Boozer",10],["Matas Vokietaitis",13],["Malachi Moreno",16],["Jason Crowe Jr.",1],["Alijah Arenas",2],["Billy Richmond III",1]],
+ KYS:[["Jeremy Fears Jr.",47],["Ivan Kharchenkov",59],["Tounde Yessoufou",16],["Jordan Smith Jr.",17],["Andrej Stojakovic",17],["Colben Landrew",14],["Bruce Branch III",5],["Coen Carr",1],["Rueben Chinyelu",1],["Alex Condon",1]],
+ CAV:[["Paul McNeil Jr.",37],["Shelton Henderson",37],["Kanaan Carlyle",24],["Tyler Tanner",18],["JoJo Tugler",15],["Stefan Vaaks",11],["Xavier Booker",14],["Mackenzie Mgbako",10],["Daniel Jacobsen",8],["Patrick Ngongba II",9]]}/* [nome, crediti] */,mosse:[]/* [{id,k,tipo:"fa"|"tr",...}] */};
 /* ============================================================ */
 const ORD=["AZS","NVC","KYS","CAV"];let ME=null,BOT=ORD.slice();
 function setIo(t){ME=ORD.includes(t)?t:null;BOT=ORD.filter(x=>x!==ME)}
@@ -90,6 +95,8 @@ const oggiUS=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York"}).
 const oraIt=iso=>{try{const t=new Date(iso),f=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit"}).format(t),dr=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(t),du=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York"}).format(t);return f+(dr>du?" (+1)":"")}catch(e){return""}};
 const ANNO={Freshman:"Fr",Sophomore:"So",Junior:"Jr",Senior:"Sr"};
 const ROLE=p=>/C/.test(p)?"C":/^(PG|SG|SG\/PG|PG\/SG|SG\/SF)$/.test(p)?"G":"F";
+/* ruoli corretti a mano (Francesco, 7/12): Ruzic (PF/C) è un'ala, Anthony Thompson (SF) una guardia */
+const RUOLO_FIX={"Michael Ruzic":"F","Anthony Thompson":"G"};
 const RN={G:"Guardia",F:"Ala",C:"Centro"},RS={G:"G",F:"A",C:"C"};
 const num=n=>String([...n].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7)%99+1);
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0)/4294967296};
@@ -100,7 +107,7 @@ const pdkE=g=>{let v=g[16]+g[18]+1.25*g[17]+1.5*(g[11]+g[13]+g[12])-1.5*g[14]-(g
 const PL={},LIST=[],BYAID={};let GT={};/* GT[tid][data] = [id partita] */
 const LIVE=ls("dl_cdr_live")||{};/* id partita → {st,hs,as,r:{aid:riga},t} */
 function initData(){
-  CDD.pool.forEach(p=>{const o={n:p[0],pos:p[1],r:ROLE(p[1]),sc:p[2],yr:p[3],an:ANNO[p[3]]||p[3],age:p[4],rk:p[5],aid:String(p[6]),tid:String(p[7]),slug:p[8],raw:p[9]};PL[o.n]=o;LIST.push(o);BYAID[o.aid]=o});
+  CDD.pool.forEach(p=>{const o={n:p[0],pos:p[1],r:RUOLO_FIX[p[0]]||ROLE(p[1]),sc:p[2],yr:p[3],an:ANNO[p[3]]||p[3],age:p[4],rk:p[5],aid:String(p[6]),tid:String(p[7]),slug:p[8],raw:p[9]};PL[o.n]=o;LIST.push(o);BYAID[o.aid]=o});
   GT={};for(const[id,g]of Object.entries(CDD.G))for(const t of[g[2],g[3]]){(GT[t]=GT[t]||{});(GT[t][g[0]]=GT[t][g[0]]||[]).push(id)}
   rebuild()}
 let VC=null,RC={},WC={};
@@ -514,7 +521,7 @@ function vDraft(){DS=DS||ls(LD_DRAFT);if(DS&&!DS.done&&!DS.cur){dNext();dSave()}
   if(!DS)return`<div class="cdcta"><b>Draft a crediti</b><span>${BUDGET} crediti a testa, 10 giocatori per squadra: 4 guardie, 4 ali, 2 centri. A turno ogni squadra chiama un giocatore e parte l'asta: i bot rilanciano da soli fino al loro prezzo massimo (segreto, deciso dal valore Dreamers, dal loro carattere e dai crediti che restano). Tu rilanci con i tasti o lasci.</span><span class="cdtu">${lg(ME,"s")} Giochi con i <b>${TM[ME].name}</b> <button class="cdbtn alt" data-cd="iocambia">Cambia squadra</button></span><button data-cd="dstart">Inizia il draft ›</button></div>${prezziTab()}`;
   if(DS.done){const pr=promptDraft();return`<div class="cdcta win"><b>Draft finito!</b><span>${DS.usa?"Rose in uso sul telefono (provvisorie).":"Tocca «Usa queste rose» per giocare subito con le rose salvate sul telefono."} Per renderle ufficiali copia il prompt e mandalo a Claude.</span>${DS.usa?"":`<button data-cd="dusa">Usa queste rose ›</button>`}<button data-cd="prompt" data-w="draft">📋 Copia il prompt per Claude</button></div>${roseTab(DS.rose,DS.bud)}<textarea class="cdprompt" readonly>${H(pr)}</textarea><button class="cdbtn alt" data-cd="dreset">Rifai il draft da capo</button>`}
   const c=DS.cur;let top="";
-  if(c&&c.chiama===ME){const pres=dPres(),f=CDV.f,av=LIST.filter(o=>!pres.has(o.n)&&o.g.length&&(f.r==="T"||o.r===f.r)).sort((a,b)=>prezzi()[b.n]-prezzi()[a.n]);
+  if(c&&c.chiama===ME){const pres=dPres(),f=CDV.f,av=LIST.filter(o=>!pres.has(o.n)&&o.g.length&&dNeed(ME,o.r)&&(f.r==="T"||o.r===f.r)).sort((a,b)=>prezzi()[b.n]-prezzi()[a.n]);
     top=`<div class="cdauc"><b>Tocca a te chiamare un giocatore</b><small>Scegli chi mettere all'asta (si parte da 1 credito). Ruoli che ti mancano: ${["G","F","C"].map(r=>`${RN[r]} ${QUOTE[r]-DS.rose[ME].filter(x=>PL[x[0]].r===r).length}`).join(" · ")}</small></div>
     <div class="cdfil">${`<label class="cdsel"><select data-cdf="r">${[["T","Tutti i ruoli"],["G","Guardie"],["F","Ali"],["C","Centri"]].map(([v,l])=>`<option value="${v}"${f.r===v?" selected":""}>${l}</option>`).join("")}</select></label>`}</div>
     <div class="cdlist">${av.map(o=>`<button class="cdrow" data-cd="dcall" data-n="${H(o.n)}"><span class="cdj">${maglia("FA",o.n)}</span><span class="cdnm"><b>${H(o.n)}</b><small>${RS[o.r]} · ${H(o.sc)} · ${o.an} · media ${f1(o.avg)}</small></span><span class="pdkx ${lvl(val(o.n))}"><b>${f1(val(o.n))}</b></span><span class="cdv">~${prezzi()[o.n]}<small>cr</small></span></button>`).join("")}</div>`}
@@ -587,7 +594,7 @@ document.addEventListener("click",e=>{if(cur!=="cdream")return;const b=e.target.
   else if(a==="prompt"){copia(d.w==="draft"?promptDraft():promptMosse());top=false}
   else if(a==="dstart"){if(!ME)return;DS=dNuovo();dNext();dSave()}
   else if(a==="dreset"){if(!confirm("Ricominciare il draft da capo?"))return;DS=null;try{localStorage.removeItem(LD_DRAFT)}catch(_){}RC={}}
-  else if(a==="dcall"){DS.cur={n:d.n,p:1,lead:ME,da:ME,steps:[[ME,1]]};dWar();dSave();top=false}
+  else if(a==="dcall"){if(!DS||!DS.cur||DS.cur.chiama!==ME||!PL[d.n]||!dNeed(ME,PL[d.n].r)||dSlots(ME)<=0)return;DS.cur={n:d.n,p:1,lead:ME,da:ME,steps:[[ME,1]]};dWar();dSave();top=false}
   else if(a==="dbid"||a==="dbidv"){const v=a==="dbid"?+d.v:+(document.getElementById("cdbidv")||{}).value;const c=DS.cur;if(!c||!v||v<=c.p||v>dCap(ME))return;c.p=v;c.lead=ME;c.steps=[[ME,v]];dWar();dSave();top=false}
   else if(a==="dok"||a==="dpass"){dAss();dNext();dSave();top=false}
   else if(a==="dfill"){if(!confirm("Completo io il draft: per te il computer prende i migliori giocatori che ti mancano, offrendo fino al prezzo di stima. Vuoi?"))return;let g=0;
