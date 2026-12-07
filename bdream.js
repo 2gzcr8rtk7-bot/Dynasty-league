@@ -969,7 +969,7 @@ const mosse=()=>G?G.mosse.slice().sort((a,b)=>a.k-b.k||a.ts-b.ts):[];
 let RC={},WC={};
 function applica(R,m){const rm=(L,n)=>{const i=L.indexOf(n);if(i>=0)L.splice(i,1)};
   if(m.tipo==="asta"){rm(R[m.t],m.out);R[m.t].push(m.in)}
-  else if(m.tipo==="sp"){R[m.t].push(m.in)}
+  else if(m.tipo==="sp"){if(!m.rin&&!R[m.t].includes(m.in))R[m.t].push(m.in)}/* rin = stessa speciale dopo un rientro: chi è entrato è già in rosa */
   else if(m.tipo==="rel"){rm(R[m.t],m.out)}
   else if(m.tipo==="tr"){m.da.forEach(n=>{rm(R[m.a],n);R[m.b].push(n)});m.ricevi.forEach(n=>{rm(R[m.b],n);R[m.a].push(n)})}}
 function roseAt(k){if(RC[k])return RC[k];const B=roseBase();if(!B)return null;const R={};ORD.forEach(t=>R[t]=B[t].slice());for(const m of mosse())if(m.k<=k)applica(R,m);return RC[k]=R}
@@ -1188,9 +1188,22 @@ function astaUff(A){if(!A||A.stato!=="open")return false;const lt=astaTop(A)[0];
 const astaScaduta=A=>{const o=oggiIT();return A.close<o||(A.close===o&&oraITmin()>=20*60+30)};
 
 /* ---------- trade speciali ---------- */
-function attivaSp(t,inN,out,tipo){const k=effK(),S=SP[tipo];if(saldo(t)<S.cr)return{ok:false,motivo:"crediti insufficienti"};const fine=tipo===50?NT:Math.min(NT,k+S.dur-1);
+/* chi è già fuori per una speciale (o è il fuori di una speciale ancora in corso) NON può essere il fuori di un'altra: si può solo scambiare o farlo rientrare */
+const spAttivaSu=(t,n,k)=>G.mosse.find(m=>m.tipo==="sp"&&m.t===t&&m.out===n&&!m.chiusa&&m.fine>=k);
+/* chi è entrato con una speciale ancora in corso: resta fino alla scadenza, non può essere il fuori di un'altra speciale né di un rientro */
+const spEntrato=(t,n,k)=>G.mosse.some(m=>m.tipo==="sp"&&m.t===t&&m.in===n&&m.fine>=k);
+function attivaSp(t,inN,out,tipo){const k=effK(),S=SP[tipo];if(saldo(t)<S.cr)return{ok:false,motivo:"crediti insufficienti"};
+  if(!(roseNow()[t]||[]).includes(out))return{ok:false,motivo:`${out} non è in rosa`};if(spEntrato(t,out,k))return{ok:false,motivo:`${out} è entrato con una trade speciale ancora in corso: resta fino alla scadenza`};if(spFuoriB(out,t,k)||spAttivaSu(t,out,k))return{ok:false,motivo:`${out} è già fuori per una trade speciale: si può solo scambiare o farlo rientrare al posto di un altro`};
+  if(!liberi().some(o=>o.n===inN))return{ok:false,motivo:`${inN} non è un free agent`};const fine=tipo===50?NT:Math.min(NT,k+S.dur-1);
   G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"sp",t,in:inN,out,sp:tipo,k,fine,ts:Date.now()});mov(t,-S.cr,`Trade speciale ${tipo}: dentro ${inN}, fuori ${out} (turni ${kL(k)}-${kL(fine)})`);
   news(`⭐ Trade speciale ${tipo} dei ${TM[t].nick}: dentro ${inN}, fuori ${out} fino al turno ${kL(fine)}`,t,"sp",{ev:"sp",t,in:inN,out,tipo});RC={};POC=null;gSave();return{ok:true,k,fine}}
+
+/* RIENTRO: il giocatore fuori per speciale torna in squadra e al suo posto esce un altro della rosa; la speciale continua (stessa scadenza, nessun costo) */
+function rientraSp(t,back,out){const k=effK(),m=spAttivaSu(t,back,k),L=roseNow()[t]||[];if(!m)return{ok:false,motivo:`${back} non è fuori per una speciale`};
+  if(!L.includes(back))return{ok:false,motivo:`${back} non è più in rosa`};if(!L.includes(out)||spEntrato(t,out,k)||spFuoriB(out,t,k)||spAttivaSu(t,out,k))return{ok:false,motivo:`${out} non può uscire`};
+  const att=L.filter(n=>n!==out&&(!spFuoriB(n,t,k)||n===back)),c=cntR(att);if(c.G<QUOTE.G-1||c.F<QUOTE.F-1||c.C<QUOTE.C-1)return{ok:false,motivo:"resterebbe scoperto un ruolo"};
+  m.chiusa=true;m.rinA=k;const fine=m.fine;m.fine=k-1;G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(hash(back+out)*999),tipo:"sp",t,in:m.in,out,sp:m.sp,k,fine,rin:1,da:back,ts:Date.now()});
+  news(`↩️ ${TM[t].nick}: rientra ${back}, esce ${out} (la speciale ${m.sp} su ${m.in} continua fino al turno ${kL(fine)})`,t,"sp",{ev:"rin",t,in:back,out});RC={};POC=null;gSave();return{ok:true,k,fine}}
 
 /* ============ SIMULAZIONE: ogni volta che si apre la partita i bot vivono i giorni passati (al massimo 10) ============ */
 function simula(){if(!G||!G.base||!G.sim||window.BD_NOSIM)return;if(STDL())return simulaStd();const oggi=oggiIT();let d=G.sim.last||oggi;if(dAdd(d,10)<oggi)d=dAdd(oggi,-10);let ch=false;
@@ -1220,12 +1233,16 @@ function simGiorno(d){let ch=false;const k=curK();if(k>NT)return false;const R=r
     let best=null;for(const o of cand){const m=astaMax(b,o.n);if(m.out&&m.max>0&&(!best||m.sc>best[1].sc))best=[o.n,m]}
     if(best){const[n,m]=best;astaApri(n,b,m.out,Math.min(m.max,minBid(n)+Math.floor(rng("ap",b,n)*3)),false,m.why);FAL=FAL.filter(o=>o.n!==n);nuove++;ch=true}}
   /* 3) speciali dei bot: titolare infortunato a lungo + progetto vincente + cassa */
-  for(const b of BOT){const P=TM[b].P;{const fs=faseB(b);let inPO=false;if(!REG){try{inPO=statoB(b).p<=8}catch(e){}if(!inPO)continue}if(rng("sp",b,d)>(inPO?.85:P.sp*.35*(fs==="compra"?1.5:fs==="vende"?.2:1)))continue}const L=(R[b]||[]);const inj=L.filter(n=>injOut2(n)&&!spFuoriB(n,b,effK())&&!G.mosse.some(m=>m.tipo==="sp"&&m.out===n&&m.fine>=k));if(!inj.length)continue;
+  for(const b of BOT){const P=TM[b].P;{const fs=faseB(b);let inPO=false;if(!REG){try{inPO=statoB(b).p<=8}catch(e){}if(!inPO)continue}if(rng("sp",b,d)>(inPO?.85:P.sp*.35*(fs==="compra"?1.5:fs==="vende"?.2:1)))continue}const L=(R[b]||[]);const inj=L.filter(n=>injOut2(n)&&!spFuoriB(n,b,effK())&&!spEntrato(b,n,k)&&!G.mosse.some(m=>m.tipo==="sp"&&m.out===n&&m.fine>=k));if(!inj.length)continue;
     if(faseB(b)==="vende")continue;const n=inj.sort((x,y)=>val(y)-val(x))[0],r=PL[n].r,resto=NT-k+1;if(L.slice().sort((x,y)=>val(y)-val(x)).indexOf(n)>6||resto<4)continue;
     const tipo=P.p>.6&&saldo(b)>=70&&resto>24?40:30;if(saldo(b)<SP[tipo].cr+5)continue;const fa=FAL.filter(o=>o.r===r&&!injOut2(o.n)).sort((x,y)=>ora(y.n)-ora(x.n))[0];if(!fa)continue;
     /* la speciale costa: si attiva solo se il sostituto porta punti veri (almeno 2 PDK per credito speso, nei turni in cui resta) */
     const rs0=resaSq(L),du=resaSq(L.filter(x=>x!==n).concat(fa.n))-rs0;
-    if(du>=rs0/9.1*.07&&du*Math.min(SP[tipo].dur,resto)>=SP[tipo].cr*2){attivaSp(b,fa.n,n,tipo);FAL=FAL.filter(o=>o.n!==fa.n);ch=true}}
+    if(du>=rs0/9.1*.07&&du*Math.min(SP[tipo].dur,resto)>=SP[tipo].cr*2){if(attivaSp(b,fa.n,n,tipo).ok){FAL=FAL.filter(o=>o.n!==fa.n);ch=true}}}
+  /* 3b) rientri: se chi è fuori per speciale è guarito e rende più del peggiore del suo ruolo, il bot lo riprende e fa uscire quello */
+  for(const b of BOT){const ek=effK();G.mosse.filter(m=>m.tipo==="sp"&&m.t===b&&!m.chiusa&&m.fine>=ek&&m.k<ek).forEach(m=>{const L=roseNow()[b]||[];if(!L.includes(m.out)||injOut2(m.out))return;
+    const w=L.filter(n=>n!==m.out&&PL[n]&&PL[n].r===PL[m.out].r&&!spFuoriB(n,b,ek)&&!spAttivaSu(b,n,ek)&&!spEntrato(b,n,ek)).sort((x,y)=>(injOut2(y)-injOut2(x))||bv(b,x)-bv(b,y))[0];
+    if(w&&(injOut2(w)||bv(b,m.out)>bv(b,w)*1.12)&&rientraSp(b,m.out,w).ok)ch=true})}
   /* 4) il lunedì: proposte di scambio a Francesco e scambi tra bot */
   if(!REG)return ch;
   if(wk===1&&ME){G.offerte=(G.offerte||[]).filter(o=>o.scade>=d&&o.stato==="aperta");
@@ -2382,7 +2399,7 @@ function vPlayer(n){const o=PL[n];if(!o)return`<button class="gback" data-cd="pl
   return`<button class="gback" data-cd="plx">‹ Indietro</button>
   ${OP?"":`  <div class="cdph" style="--tc:${t?TM[t].bg:"#334155"}"><span class="cdj big">${maglia(t||"FA",n)}</span><div><b>${H(n)}</b><small>${RN[o.r]} · ${H(nbaN(o.nba))} · ${o.age} anni${inj?` · 🚑 ${inj.stato==="out"?"OUT":"in dubbio"}`:""}</small><small>${t?`${lg(t,"s")} ${TM[t].name}`:"<i class=\"cdfa\">FREE AGENT</i>"} · listone <b>${o.q}</b> cr · valore Dreamers <b>${Math.round(o.D)}</b>${vDelta(n)}</small></div></div>
   <div class="cdkpi"><div><b>${f1(val(n))}</b><small>Valore DR</small></div><div><b>${f1(o.avg)}</b><small>Media PDK</small></div><div><b>${f1(o.best)}</b><small>Migliore</small></div><div><b>${o.g.length}</b><small>Partite</small></div></div>`}${bar}
-  ${az}${BDV.fa&&BDV.fa.n===n?vChiama(n):""}${BDV.spn===n?vSpBox(n):""}
+  ${az}${BDV.fa&&BDV.fa.n===n?vChiama(n):""}${BDV.spn===n?vSpBox(n):""}${vRientro(n)}
   ${(()=>{const op=OP;return op?`<div class="bdorig">${op}</div>`:`  <h4 class="drplh">Prossime partite<span></span></h4>${nx.join("")||`<div class="cempty">Nessuna partita nelle prossime 3 settimane.</div>`}
   <h4 class="drplh">Partite della stagione<span></span></h4><div class="cdlog"><div class="cdlgh"><span>Data</span><span>Avv.</span><span>MIN</span><span>PT</span><span>RB</span><span>AS</span><span>PDK</span></div>${o.g.slice().reverse().map(x=>`<div class="cdlgr"><span>${dIt(x.d)}</span><span>${x.wl?x.wl==="W"?"V ":"S ":""}${H(x.opp)}</span><span>${Math.round(x.min)}</span><span>${x.pts}</span><span>${x.reb}</span><span>${x.ast}</span><span class="pdkx ${lvl(x.v)}"><b>${f1(x.v)}</b>${x.lv?"<i>live</i>":""}</span></div>`).join("")||`<div class="cempty">Nessuna partita giocata.</div>`}</div>`})()}`}
 
@@ -2399,7 +2416,12 @@ function vChiama(n){const o=PL[n],mb=minBid(n),L=mieiTaglio(),s=saldo(ME),max=s-
   <div class="cdbids">${[0,2,5,10].map(x=>mb+x).filter(v=>v<=max).map(v=>`<button data-cd="fabid" data-v="${v}" class="${v===bid?"on":""}">${v}</button>`).join("")}<input type="number" class="cdin" id="bdbidv" min="${mb}" max="${max}" value="${bid}"></div>
   <button class="cdbtn" data-cd="fago"${cut?"":" disabled"}>Chiama all'asta ${H(n)} · ${COMM}+offerta</button><button class="cdnr cdnx" data-cd="firmax"><span>Annulla</span></button>
   <small>Chiamata ora: l'asta si chiude ${chiude()}. I GM bot rispondono subito: rilancio o X.</small></div>`}
-function vSpBox(n){const o=PL[n],L=(roseNow()[ME]||[]).filter(x=>!spFuoriB(x,ME,effK())),s=saldo(ME),sel=BDV.spo||null,tp=BDV.spt||30;
+/* il mio giocatore fuori per speciale: lo posso riprendere facendo uscire un altro */
+function vRientro(n){if(!G||!G.base||!ME)return"";const k=effK(),m=spAttivaSu(ME,n,k);if(!m||!(roseNow()[ME]||[]).includes(n))return"";
+  const L=(roseNow()[ME]||[]).filter(x=>x!==n&&!spFuoriB(x,ME,k)&&!spAttivaSu(ME,x,k)&&!spEntrato(ME,x,k)).sort((x,y)=>(PL[x].r!==PL[n].r)-(PL[y].r!==PL[n].r)||val(x)-val(y));
+  return`<div class="cdcta" style="margin-top:10px"><b>⛔ Fuori per la trade speciale ${m.sp}</b><span>Al suo posto gioca ${H(m.in)} fino al turno ${kL(m.fine)}. ${H(n)} è tuo: puoi scambiarlo, oppure farlo rientrare adesso facendo uscire un altro della rosa (la speciale continua uguale, senza costi). Non puoi metterlo in un'altra speciale.</span></div>
+  <div class="cdlist">${L.map(x=>`<button class="cdnr" data-cd="rinout" data-back="${H(n)}" data-out="${H(x)}"><span>${RS[PL[x].r]} · ${H(x)}${injOut2(x)?" 🚑":""}</span><small>VAL ${f1(val(x))}</small><em>esce</em></button>`).join("")}</div>`}
+function vSpBox(n){const o=PL[n],L=(roseNow()[ME]||[]).filter(x=>!spFuoriB(x,ME,effK())&&!spAttivaSu(ME,x,effK())&&!spEntrato(ME,x,effK())),s=saldo(ME),sel=BDV.spo||null,tp=BDV.spt||30;
   return`<div class="cdfa-box bdcall"><b>Trade speciale: entra ${H(n)} (${RN[o.r]})</b><small>Chi esce? Resta in rosa ma non gioca fino alla fine della speciale (di solito un infortunato).</small>
   ${L.slice().sort((x,y)=>(injOut2(y)-injOut2(x))||val(x)-val(y)).map(x=>`<button class="cdnr${sel===x?" on":""}" data-cd="spout" data-out="${H(x)}"><span>${RS[PL[x].r]} · ${H(x)}${injOut2(x)?" 🚑":""}</span><small>VAL ${f1(val(x))}</small><em>${sel===x?"✔":"esce"}</em></button>`).join("")}
   <div class="cdbids">${[30,40,50].map(x=>`<button data-cd="sptp" data-v="${x}" class="${tp===x?"on":""}"${s<SP[x].cr?" disabled":""}>${x}<small>${x===50?"stagione":SP[x].dur+" turni"}</small></button>`).join("")}</div>
@@ -2682,6 +2704,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="spnew"){e.stopPropagation();BDV.fa=null;BDV.spn=BDV.spn===d.n?null:d.n;BDV.sph=!!d.here;BDV.spo=null;BDV.spt=30;top=false}
   else if(a==="spout"){BDV.spo=d.out;top=false}
   else if(a==="sptp"){BDV.spt=+d.v;top=false}
+  else if(a==="rinout"){if(!confirm(`Far rientrare ${d.back} e far uscire ${d.out}?`))return;if(STDL()){uffPend({tipo:"rin",t:ME,back:d.back,out:d.out});BDV.msg=uffMsg();rr(false);return}const r=rientraSp(ME,d.back,d.out);BDV.msg=r.ok?{ok:1,t:`↩️ Rientra <b>${H(d.back)}</b>, esce ${H(d.out)} dal turno ${kL(r.k)}.`}:{ok:0,t:r.motivo};top=false}
   else if(a==="spgo"){const n=BDV.spn,out=BDV.spo,tp=BDV.spt||30;if(!n||!out||effK()>NREG||!liberi().some(o=>o.n===n)||!(roseNow()[ME]||[]).includes(out))return;if(STDL()){uffPend({tipo:"sp",t:ME,in:n,out,sp:tp});BDV.spn=null;BDV.msg=uffMsg();rr(false);return}const r=attivaSp(ME,n,out,tp);BDV.spn=null;BDV.msg=r.ok?{ok:1,t:`⭐ Trade speciale ${tp} attiva: dentro <b>${H(n)}</b>, fuori ${H(out)} (turni ${kL(r.k)}-${kL(r.fine)}).`}:{ok:0,t:`Speciale non attivata: ${r.motivo}.`};top=false}
   /* scambi */
   else if(a==="trwith"){BDV.tr={b:d.t,dai:(BDV.tr&&BDV.tr.dai||[]).slice(),ricevi:[d.n]};/* i miei giocatori scelti restano selezionati */BDV.pl=null;BDV.tab="merc"}
@@ -2962,13 +2985,14 @@ try{document.addEventListener("click",e=>{const b=e.target.closest&&e.target.clo
 const STDL=()=>!!(G&&HUM.length>=1);
 const uffOra=ts=>{try{const d=new Date(ts),f=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).formatToParts(d),g=k=>(f.find(x=>x.type===k)||{}).value;return`${g("day")}/${g("month")}/${g("year")} alle ${g("hour")}:${g("minute")}:${g("second")}`}catch(e){return new Date(ts).toISOString()}};
 const uffChi=t=>`${TM[t].name}${t===ME?" (io)":BOT.includes(t)?" (bot)":" (persona vera)"}`;
-const UFFN={tr:"SCAMBIO",chiama:"CHIAMATA ALL'ASTA",rilancio:"RILANCIO ALL'ASTA",x:"X ALL'ASTA (mi ritiro)",sp:"TRADE SPECIALE",rel:"SVINCOLO"};
+const UFFN={tr:"SCAMBIO",chiama:"CHIAMATA ALL'ASTA",rilancio:"RILANCIO ALL'ASTA",x:"X ALL'ASTA (mi ritiro)",sp:"TRADE SPECIALE",rel:"SVINCOLO",rin:"RIENTRO DA SPECIALE"};
 function uffTxt(m){const L=[`LEGA BOT · DA UFFICIALIZZARE`,`Lega: ${SAVE?SAVE.nome:""} · codice ${G.cfg.seed} · versione ${G.rev||0}`,`Operazione: ${UFFN[m.tipo]||m.tipo}${m.tipo==="sp"?" "+m.sp:""}`,`Fatta il ${uffOra(m.ts)} (ora italiana)`];
   if(m.tipo==="tr"){const cr=m.cr||0;L.push(`${uffChi(m.a)} dà: ${m.da.join(", ")}${cr>0?` + ${cr} crediti`:""}`,`${uffChi(m.b)} dà: ${m.ricevi.join(", ")}${cr<0?` + ${-cr} crediti`:""}`)}
   else if(m.tipo==="chiama")L.push(`${uffChi(m.t)} chiama ${m.n} offrendo ${m.bid} crediti (+${COMM} di commissione)`,`Se vince svincola: ${m.cut}`);
   else if(m.tipo==="rilancio")L.push(`${uffChi(m.t)} rilancia a ${m.v} crediti per ${m.n}`,`Se vince svincola: ${m.cut}`);
   else if(m.tipo==="x")L.push(`${uffChi(m.t)} mette X sull'asta per ${m.n}`);
   else if(m.tipo==="sp")L.push(`${uffChi(m.t)} · dentro: ${m.in} · fuori: ${m.out}`);
+  else if(m.tipo==="rin")L.push(`${uffChi(m.t)} fa rientrare ${m.back} (era fuori per speciale) e fa uscire ${m.out}`);
   else L.push(`${uffChi(m.t)} svincola: ${m.out}`);
   L.push(`Vale dal turno ${kL(m.k||k0())}`,`Dati: ${JSON.stringify(m)}`);return L.join("\n")}
 const uffMsg=()=>({ok:1,t:"📝 Segnato come <b>da ufficializzare</b>: copia il prompt da Trade live e mandalo a Claude. Finché non viene pubblicato per tutti, nell'app non cambia nulla."});
@@ -2995,6 +3019,7 @@ function uffApplica(op){const no=m=>({ok:false,motivo:m});KFIX=Math.max(k0(),Mat
       A.cut[t]=op.cut;A.bids.push([t,op.v,op.ts]);A.x=A.x.filter(z=>z===t);BOT.forEach(b=>{if(A.max[b]==null){const m=astaMax(b,A.n);A.max[b]=m.max;if(m.out)A.cut[b]=m.out}});astaGuerra(A);astaUff(A);return{ok:true}}
     if(op.tipo==="x"){const A=asta();if(!A)return no("asta già chiusa");if(astaTop(A)[0]===t)return no("sei in testa: non puoi mettere X");if(!A.x.includes(t))A.x.push(t);astaUff(A);return{ok:true}}
     if(op.tipo==="sp"){if(!liberi().some(o=>o.n===op.in)||!(R[t]||[]).includes(op.out))return no("giocatore non più libero o non più in rosa");return attivaSp(t,op.in,op.out,op.sp)}
+    if(op.tipo==="rin")return rientraSp(t,op.back,op.out);
     if(op.tipo==="rel"){if(!(R[t]||[]).includes(op.out))return no("giocatore non più in rosa");G.mosse.push({id:"m"+op.id,tipo:"rel",t,out:op.out,k:KFIX,ts:op.ts});news(`${TM[t].nick}: svincolato ${op.out}`,t,"rel");return{ok:true}}
     return no("operazione sconosciuta")}finally{KFIX=null;RC={};POC=null}}
 function uffRun(ops){G.uffL=G.uffL||[];const out=[];(ops||[]).slice().sort((a,b)=>a.ts-b.ts).forEach(op=>{if(G.uffL.some(u=>u.id===op.id)){out.push({id:op.id,ok:false,motivo:"già registrata"});return}simulaStd(op.ts);let r;try{r=uffApplica(op)}catch(e){r={ok:false,motivo:"errore: "+e.message}}const u={id:op.id,ok:!!r.ok,motivo:r.motivo||"",tipo:op.tipo,chi:op.chi||op.t,ts:op.ts};G.uffL.push(u);out.push(u)});
@@ -3065,7 +3090,10 @@ function cdCrea(C){const T=DRK.slice();let k=1;for(;k<DR_REG;k++){if(!drWeek(k).
   G.cfg.pre={};drStand().forEach(s=>G.cfg.pre[s.t]={w:s.w,l:s.l,pf:s.pf,pa:s.pa,n:s.n});
   G.cfg.cal={};for(let j=k;j<=DR_REG;j++)G.cfg.cal[j]=DR_SCHED[j-1].map(p=>p.slice());
   setOrd();G.ds=null;G.base={};T.forEach(t=>G.base[t]=(ROSTER[t]||[]).map(p=>p[0]).filter(n=>PL[n]));
-  G.cassa=T.map(t=>({t,v:+CREDITI[t]||0,c:"Cassa copiata dal Dreamers",d:oggiIT(),k,ts:Date.now()}));G.mosse=[];G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
+  /* trade speciali ancora in corso nel Dreamers vero: chi è entrato va tolto dalla base e rientra con la speciale; chi è uscito resta suo ma non gioca fino alla scadenza */
+  G.mosse=[];try{let S=[];try{S=SPECIALI}catch(e){}S.forEach((s,i)=>{const kk=Math.max(1,s.inizio-OFF),fn=s.scad-OFF;if(fn<k||!T.includes(s.t))return;const B=G.base[s.t];if(!B.includes(s.entra))return;
+    B.splice(B.indexOf(s.entra),1);G.mosse.push({id:"mdr"+i,tipo:"sp",t:s.t,in:s.entra,out:s.esce,sp:s.tipo,k:kk,fine:fn,ts:Date.UTC(2026,9,1)+i,dr:1})})}catch(e){}
+  G.cassa=T.map(t=>({t,v:+CREDITI[t]||0,c:"Cassa copiata dal Dreamers",d:oggiIT(),k,ts:Date.now()}));G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
   news(`Lega copiata dal Dreamers: stesse rose, casse, calendario e classifica. Si riparte dal turno ${kL(k)}.`,null,"draft");prezzi.c=null;SC=null;RC={};WC={};POC=null;gSave();
   BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega creata copiando il Dreamers: tu sei i <b>${H(TM[ME].name)}</b>, ${BOT.length} squadre ai bot${HUM.length?` e ${HUM.length} ad altre persone vere`:""}.`}}
 
@@ -3074,6 +3102,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
