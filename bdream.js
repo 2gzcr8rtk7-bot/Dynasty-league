@@ -74,7 +74,7 @@ const T16={
  KAN:{city:"Akron",nick:"Kangaroos",bg:"#16a34a",fg:"#ffffff",trim:"#fde047",mono:"A",ico:"bolt",shape:"circle",gm:"Il saltatore",stile:"salta da un'idea all'altra: un mese compra per vincere, il mese dopo ricostruisce",P:{p:0,role:{G:1,F:1.04,C:1},star:1.05,form:.55,spend:.7,act:.93,sp:.4,cash:.95}},
  COY:{city:"El Paso",nick:"Coyotes",bg:"#e2725b",fg:"#ffffff",trim:"#fde68a",mono:"EP",ico:"paw",shape:"crest",gm:"L'opportunista",stile:"vive di avanzi: prende chi gli altri hanno appena tagliato o svalutato, e spende pochissimo",P:{p:.1,role:{G:1,F:1,C:1},star:.9,form:-.3,spend:.28,act:.7,sp:.15,cash:1.35}},
  INV:{city:"Roswell",nick:"Invaders",bg:"#4c1d95",fg:"#ffffff",trim:"#a3e635",mono:"R",ico:"star",shape:"hex",gm:"L'invasore",stile:"atterra sul mercato e si prende tutto: compra in blocco i nomi che piacciono agli altri e paga anche a debito",P:{p:.55,role:{G:1,F:1,C:1.04},star:1.15,form:.4,spend:.95,act:.95,sp:.55,cash:.8}},
- GHO:{city:"Nevada",nick:"Ghosts",bg:"#334155",fg:"#ffffff",trim:"#67e8f9",mono:"N",ico:"eye",shape:"shield",gm:"Il fantasma",stile:"sparisce per settimane e poi colpisce: ama i giocatori dimenticati, chi torna da un infortunio e chi nessuno guarda",P:{p:-.1,role:{G:1.04,F:1,C:1},star:.95,form:-.1,spend:.6,act:.45,sp:.35,cash:1.1}},
+ GHO:{city:"Black Forest",nick:"Ghosts",bg:"#334155",fg:"#ffffff",trim:"#67e8f9",mono:"B",ico:"eye",shape:"shield",gm:"Il fantasma",stile:"sparisce per settimane e poi colpisce: ama i giocatori dimenticati, chi torna da un infortunio e chi nessuno guarda",P:{p:-.1,role:{G:1.04,F:1,C:1},star:.95,form:-.1,spend:.6,act:.45,sp:.35,cash:1.1}},
  COU:{city:"Boulder",nick:"Cougars",bg:"#a855f7",fg:"#ffffff",trim:"#fde68a",mono:"B",ico:"paw",shape:"shield",gm:"La solitaria",stile:"non tratta quasi con nessuno: la squadra se la fa da sola, al draft e al mercato libero",P:{p:.25,role:{G:1,F:1.05,C:1},star:1.1,form:.1,spend:.72,act:.25,sp:.5,cash:1}},
  TOR:{city:"Amarillo",nick:"Bulls",bg:"#dc2626",fg:"#ffffff",trim:"#f8fafc",mono:"A",ico:"bolt",shape:"shield",gm:"Il toro",stile:"testa bassa e carica: stelle, tutto sul presente e zero pazienza",P:{p:.92,role:{G:1,F:1.02,C:1.03},star:1.27,form:.2,spend:.96,act:.85,sp:.6,cash:.72}}};
 const ALL=Object.keys(T16);
@@ -1781,7 +1781,7 @@ const CVT={
 };
 /* una conversazione per lo slot s (8 minuti). Ritorna true se ha parlato qualcuno */
 function cvRun(s,ts){const C=CH(),D=C.done;if(BOT.length<2)return false;C.tk=C.tk||[];
-  const W={notte:3,flop:4,batosta:2.5,sfida:3,classifica:2,valori:2,infortuni:1.5,fa:1.5,stasera:2,partita:2.5,voci:2.5,giovani:1.5,record:1,forma:1.5,cassa:.7,live:1.2,draft:1.3,filosofia:1.6,pupillo:2.4,affare:3.2,sondaggio:1.1,obiettivo:1.7,tema:5};
+  const W={notte:3,flop:4,batosta:2.5,sfida:3,classifica:2,valori:2,infortuni:1.5,fa:1.5,stasera:2,partita:2.5,voci:2.5,giovani:1.5,record:1,forma:1.5,cassa:.7,live:1.2,draft:1.3,filosofia:1.6,pupillo:2.4,affare:3.2,pareri:999,sondaggio:1.1,obiettivo:1.7,tema:5};
   const ord=Object.keys(CVT).map(k=>[k,rng("cvw",s,k)/(W[k]||1)*(C.tk.slice(-3).includes(k)?6:C.tk.slice(-6).includes(k)?2:1)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   for(const k of ord){let r=null;try{r=CVT[k](s,D)}catch(e){r=null}if(!r||!r.m||!r.m.length||D[r.key])continue;D[r.key]=1;C.tk.push(k);if(C.tk.length>12)C.tk.shift();
     /* ognuno risponde coi SUOI tempi (chi subito, chi dopo qualche minuto); se passa più di un minuto cita il messaggio a cui risponde */
@@ -2106,6 +2106,62 @@ JOBS.grp=function(th,p){let t=Date.now(),L=null;try{const cx=ctxBot(p.t,p.re);if
   L.forEach(([b,x,o],i)=>{if(i)t+=Math.max(3000,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t,Object.assign(i?{}:{q:{f:ME,t:String(p.t).slice(0,90)}},o||{}))})};
 /* @squadra scritto da te: evidenziato come un tag */
 const tagMio=h=>h.replace(/@([A-Za-zÀ-ÿ]+)/g,(m,w)=>{const b=ORD.find(z=>nrm(TM[z].nick)===nrm(w)||nrm(TM[z].nick).replace(/s$/,"")===nrm(w));return b?`<i class="bdtag">@${TM[b].nick}</i>`:m});
+
+/* ============ GIRO DI PARERI: a ogni scambio chiuso 4-6 GM dicono la loro, ognuno coi SUOI gusti (età, ruolo, forma, stelle, crediti) ============ */
+/* i lati dello scambio: per ogni squadra chi arriva, chi parte e i crediti incassati (anche negli scambi a 3 e a 4) */
+function prLati(M0){const L=M0.multi?(G.mosse||[]).filter(m=>m.tipo==="tr"&&m.multi===M0.multi&&Math.abs(m.ts-M0.ts)<180000):[M0],S={};
+  const lato=t=>S[t]=S[t]||{get:[],give:[],cr:0};
+  L.forEach(m=>{const A=lato(m.a),B=lato(m.b),da=(m.da||[]).filter(n=>PL[n]),ri=(m.ricevi||[]).filter(n=>PL[n]);A.get.push(...ri);A.give.push(...da);B.get.push(...da);B.give.push(...ri);A.cr-=m.cr||0;B.cr+=m.cr||0});
+  return{ids:L.map(m=>m.id),S,teams:Object.keys(S)}}
+/* quanto ci guadagna la squadra t secondo i gusti del GM c */
+const prGain=(c,x)=>{const i=x.get.reduce((a,n)=>a+bv(c,n),0)+Math.max(0,x.cr)*CRP(),o=x.give.reduce((a,n)=>a+bv(c,n),0)+Math.max(0,-x.cr)*CRP();return(i-o)/Math.max(1,i,o)};
+/* il perché, detto col gusto di c: piace (s>0) o non piace (s<0) */
+function prPerche(c,n,s,k){const o=PL[n],P=TM[c].P,X=cvP(n),a=o.age,g=o.g||[],l5=g.length>=5?g.slice(-5).reduce((x,y)=>x+y.v,0)/5:null,avg=o.avg||0,L=[],rf=ruoloFisso(c);
+  if(s>0){
+   if(P.p<=-.15&&a<=23)L.push(`${X} ha ${a} anni: tra due stagioni vale il doppio`,`io guardo il futuro e ${X}, ${a} anni, è il futuro`,`${a} anni e già ${f1(avg)} di media: ${X} è un investimento`);
+   if(P.p>=.4&&avg>=22)L.push(`${X} fa ${f1(avg)} di media: con lui si vince adesso, non tra tre anni`,`${f1(avg)} a sera: ${X} sposta subito un turno`);
+   if((P.role[o.r]||1)>=1.04||rf===o.r)L.push(`${RNP[o.r]==="centri"?"i centri":RNP[o.r]==="ali"?"le ali":"le guardie"} per me valgono oro e ${X} è uno buono`,`${X} è ${o.r==="C"?"un centro":o.r==="G"?"una guardia":"un'ala"} vero: è il ruolo che conta`);
+   if(P.form>=.3&&l5!=null&&l5>=avg*1.08)L.push(`${X} nelle ultime 5 è a ${f1(l5)}: è caldissimo 🔥`,`chi compra ${X} adesso compra la forma: ${f1(l5)} nelle ultime 5`);
+   if(P.star>=1.08&&avg>=26)L.push(`le stelle si pagano e ${X} è una stella`,`${X} è un nome vero. Il resto è contorno`);
+   if(P.cash>=1.2)L.push(`${X} a quel prezzo è un affare: io guardo i conti`,`rapporto prezzo/resa di ${X}? Ottimo`);
+   if(!L.length)L.push(`${X} (${a} anni, ${f1(avg)} di media) è il pezzo migliore dello scambio`,`${X} è il nome che sposta, ${f1(avg)} di media`)}
+  else{
+   if(injOut2(n))L.push(`${X} è in infermeria, auguri 🚑`,`prendere ${X} rotto? Coraggio`);
+   if(P.p<=-.15&&a>=30)L.push(`${X} ha ${a} anni: è una casa di riposo 👴`,`${X} a ${a} anni? Tra un anno gioca a bocce`);
+   if(P.p>=.4&&a<=21)L.push(`${X} è un ragazzino: serve adesso, non a giugno 🍼`,`${a} anni, ${X}. Bello, ma intanto si perde`);
+   if((P.role[o.r]||1)<.99)L.push(`${RNP[o.r]==="centri"?"un centro":RNP[o.r]==="ali"?"un'ala":"una guardia"} come ${X}? Per me conta poco`);
+   if(P.form>=.3&&l5!=null&&l5<=avg*.9)L.push(`${X} è freddo: ${f1(l5)} nelle ultime 5 🧊`,`${X} adesso non la mette nemmeno da sotto, ${f1(l5)} di media`);
+   if(P.cash>=1.2)L.push(`hanno pagato ${X} come un fuoriclasse. I conti non tornano`);
+   if(!L.length)L.push(`${X} a ${f1(avg)} di media non valeva tutto questo`,`per ${X} io non avrei dato nemmeno metà`)}
+  return pk(L,"cvpr"+L.length,c,n,k)}
+const prChi=t=>t===ME?cvTag(ME):`i ${nk(t)}`,prVince=t=>t===ME?`lo vince ${cvTag(ME)}`:`lo vincono i ${nk(t)}`;
+Object.assign(CVT,{
+ pareri(s,D){const now=Date.now(),M0=(G.mosse||[]).filter(m=>m.tipo==="tr"&&now-m.ts<5*864e5&&!D["cvpr"+m.id]).sort((a,b)=>b.ts-a.ts)[0];if(!M0)return null;
+  const X=prLati(M0),T=X.teams,key="cvpr"+M0.id;X.ids.forEach(i=>{D["cvpr"+i]=1;D["cvaf"+i]=1});if(T.length<2||T.some(t=>!TM[t]))return null;
+  const C=altri(s+"pr",...T),n=Math.min(C.length,4+Math.floor(rng("cv",s,"prn")*3));if(n<2)return null;const V=C.slice(0,n),m=[],sk=s+M0.id;
+  /* l'annuncio */
+  const ann=T.map(t=>`${t===ME?cvTag(ME):nk(t)} prende ${X.S[t].get.map(cvP).join(", ")||"crediti"}`).join(" · ");
+  m.push([V[0],pk([`🔁 SCAMBIO ${T.length>2?"A "+T.length+" ":""}UFFICIALE: ${ann}. Giro di pareri, chi l'ha vinto? 👇`,`Ragazzi è ufficiale 🔁 ${ann}. Dite la vostra 👇`,`🚨 Scambio fatto: ${ann}. Io ho un'idea precisa, voi?`,`Mossi, scambio ${T.length>2?"a "+T.length:"vero"}: ${ann}. Pareri? 👀`],"cvpr0",sk)]);
+  const vot={};let prev=null;
+  V.forEach((c,i)=>{const g=T.map(t=>({t,g:prGain(c,X.S[t])})).sort((a,b)=>b.g-a.g),w=g[0],l=g[g.length-1],gap=w.g-l.g;vot[l.t]=(vot[l.t]||0)+1;
+   /* il giocatore che c guarda: quello che gli piace di più tra chi arriva al vincitore, o che gli piace meno tra chi arriva al perdente */
+   const best=X.S[w.t].get.slice().sort((x,y)=>bv(c,y)/Math.max(1,mval(y))-bv(c,x)/Math.max(1,mval(x)))[0],worst=X.S[l.t].get.slice().sort((x,y)=>bv(c,x)/Math.max(1,mval(x))-bv(c,y)/Math.max(1,mval(y)))[0];
+   const env=T.flatMap(t=>X.S[t].get).find(y=>bv(c,y)>mval(y)*1.15&&(PL[y].avg||0)>=18);
+   let txt;
+   if(gap<.06){const pp=best?prPerche(c,best,1,sk+"p"):"";txt=pk([`Per me è pari. ${pp?pp[0].toUpperCase()+pp.slice(1)+", ma n":"N"}essuno ci perde`,`Scambio onesto, poco da dire. Io non l'avrei fatto, ma è giusto`,`Pari e patta. Che noia ragazzi, una volta che nessuno si fa fregare 😴`,`Equilibrato. Fra un mese vi dico chi ha vinto davvero`],"cvpr1",sk,c)}
+   else{const pv=best?prPerche(c,best,1,sk+"w"):"si è preso il meglio",pl=worst&&rng("cv",sk,c,"pl")<.6?" E poi "+prPerche(c,worst,-1,sk+"l"):"";
+    txt=gap>.2?pk([`Per me ${prVince(w.t)} a mani basse: ${pv}.${pl}`,`Rapina! 🚨 ${w.t===ME?cvTag(ME)+" ha":"I "+nk(w.t)+" hanno"} rubato: ${pv}.${pl}`,`Non c'è partita, ${prVince(w.t)}. ${pv[0].toUpperCase()+pv.slice(1)}.${pl}`,`${l.t===ME?cvTag(ME):"Cari "+nk(l.t)}, vi hanno fregato. ${pv[0].toUpperCase()+pv.slice(1)} 😂${pl}`],"cvpr2",sk,c)
+     :pk([`Io dico che ${prVince(w.t)}, ma di poco: ${pv}.${pl}`,`Leggermente meglio per ${prChi(w.t)}. ${pv[0].toUpperCase()+pv.slice(1)}`,`Dalla parte ${w.t===ME?"di "+cvTag(ME):"dei "+nk(w.t)} lo firmavo subito: ${pv}`,`Se fossi stato ${l.t===ME?cvTag(ME):"nei "+nk(l.t)} ci pensavo due volte. ${pv[0].toUpperCase()+pv.slice(1)}`],"cvpr3",sk,c)}
+   if(env&&rng("cv",sk,c,"env")<.55)txt=pk([`${cvP(env)} lo volevo io 😤 `,`Mannaggia, ${cvP(env)} era nella mia lista. `,`Ma ${cvP(env)} non era in vendita?! Io l'avevo chiesto. `],"cvpr4",sk,c)+txt;
+   if(prev&&prev.w!==w.t&&gap>=.06&&rng("cv",sk,c,"dis")<.65)txt=pk([`${cvTag(prev.c)} ma che dici? `,`Non sono d'accordo con ${cvTag(prev.c)}. `,`${cvTag(prev.c)} ma l'hai guardato bene? `,`Frate ${cvTag(prev.c)}, ribalta tutto. `,`${cvTag(prev.c)} Mossi 😂 `],"cvpr5",sk,c)+txt;
+   m.push([c,txt+cvTic(c,sk,i)]);prev={c,w:gap>=.06?w.t:null}});
+  /* le parti in causa: chi è dato perdente si difende, chi è dato vincente se la gode */
+  const ord=T.slice().sort((a,b)=>(vot[b]||0)-(vot[a]||0)),los=ord[0],crit=V.find(c=>c!==los)||V[0];
+  if(los!==ME&&vot[los])m.push([los,rng("cv",sk,"cj")<.35?cuginoJab(los,crit,sk):pk([`Ridete, ridete. ${cvP(X.S[los].get[0])} da me rende il doppio, fidatevi`,`I conti si fanno ad aprile. ${cvTag(crit)} ne riparliamo`,`Avete parlato in ${vot[los]}, tutti esperti. Io intanto mi godo ${cvP(X.S[los].get[0])}`,`Il calcolatore non gioca le partite. ${cvP(X.S[los].get[0])} sì`,`Lo rifarei domani mattina ${VE(los)}`,`Frate, so io cosa mi serve. Voi pensate alle vostre rose`],"cvpr6",sk)+cvTic(los,sk,"l")]);
+  else if(los===ME&&vot[los])m.push([crit,pk([`${cvTag(ME)} tutto ok? Ti serve un consulente la prossima volta? 😂`,`${cvTag(ME)} ci hanno pensato in ${vot[los]} a dirtelo, non io`,`${cvTag(ME)} rispondi, dai. Difenditi`],"cvpr7",sk)]);
+  const win=T.find(t=>t!==los&&t!==ME);if(win&&rng("cv",sk,"wn")<.8)m.push([win,pk([`Grazie a tutti per i complimenti 😎`,`Lo sapevo io. Quando chiudo, chiudo bene ${VE(win)}`,`Ho fatto l'affare dell'anno e lo sapete tutti`,`Silenzio, che sto ancora festeggiando 🍾`,`${prChi(los)}, grazie davvero. Senza rancore 😇`],"cvpr8",sk)]);
+  return{key,m}}
+});
 
 /* ============ SCAMBI A 3 E A 4 (come nel Dreamers): ogni squadra deve rispettare la regola dei ruoli sui giocatori ATTIVI
    (quelli fuori per speciale si aggiungono liberi). Si apre una chat di gruppo solo con le squadre coinvolte: tutti devono accettare, o rilanciano ============ */
@@ -3463,6 +3519,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
