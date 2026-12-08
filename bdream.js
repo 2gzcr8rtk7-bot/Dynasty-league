@@ -112,14 +112,17 @@ function initData(){
   for(const x of FA)addP(x[0],x[2],x[1],x[3],null);
   rebuild()}
 const mmss=s=>{const m=String(s||"0").split(":");return +m[0]+(+m[1]||0)/60};
-function rebuild(){const o=oggiUS();let live=null;
-  const s1=(TV.upd||"")+"|"+Object.keys(TV.box).length+"|"+o+"|"+(SIMD||"");
+/* draft di una lega con più persone vere: dati congelati all'ultima notte ufficiale (niente partite live), uguali su tutti i telefoni */
+const DZF=()=>{try{return G&&!G.base&&HUM.length&&G.cfg.dz||null}catch(e){return null}};
+const dzOggi=()=>{try{return REPORT_INFO.runs[0].fino||null}catch(e){return null}};
+function rebuild(){const o=oggiUS();let live=null;const DZ=DZF();
+  const s1=(TV.upd||"")+"|"+Object.keys(TV.box).length+"|"+o+"|"+(SIMD||"")+"|"+(DZ||"");
   /* notti live/provvisorie (oggi e ieri) dai dati live dell'app */
-  const LV={};if(!SIMD)for(const d of[dAdd(o,-1),o]){try{if(typeof fantaLiveNotte==="function"){const x=fantaLiveNotte(d);if(x&&Object.keys(x).length)LV[d]=x}}catch(e){}}
+  const LV={};if(!SIMD&&!DZ)for(const d of[dAdd(o,-1),o]){try{if(typeof fantaLiveNotte==="function"){const x=fantaLiveNotte(d);if(x&&Object.keys(x).length)LV[d]=x}}catch(e){}}
   const sig=s1+"|"+JSON.stringify(LV).length;if(sig===SIG)return;SIG=sig;VC=null;RC={};WC={};SC=null;POC=null;
   LIST.forEach(p=>{p.g=[];p.byD={}});
   DAYS=Object.keys(TV.days).sort();
-  for(const d of DAYS)for(const g of TV.days[d]){if(SIMD&&(d>=o||g[5]!=="F"))continue;/* giorno simulato: solo partite finite fino a due notti prima */const B=g[7]&&TV.box[g[7]];if(!B)continue;const hw=g[3]>g[2];
+  for(const d of DAYS)for(const g of TV.days[d]){if(SIMD&&(d>=o||g[5]!=="F"))continue;if(DZ&&(d>DZ||g[5]!=="F"))continue;/* giorno simulato: solo partite finite fino a due notti prima */const B=g[7]&&TV.box[g[7]];if(!B)continue;const hw=g[3]>g[2];
     for(const[side,tm,op,win]of[["a",g[0],"@"+g[1],!hw],["h",g[1],g[0],hw]])for(const r of B[side]||[]){let p=BYNZ[nz(r[0])];if(!p){let ro="F";try{ro=ruoloDi(r[0])}catch(e){}p=addP(r[0],ro,tm,null,null)}if(!p.nba)p.nba=tm;
       const x={d,id:g[7],opp:op,tm,wl:g[5]==="F"?(win?"W":"L"):"",min:mmss(r[2]),pts:r[3],reb:r[6],ast:r[7],stl:r[8],blk:r[9],to:r[10],fgm:r[12],fga:r[13],tpm:r[14],tpa:r[15],ftm:r[16],fta:r[17],tit:r[1]?1:0,v:+r[19]||0,lv:g[5]==="L"};
       if(!p.byD[d]){p.g.push(x);p.byD[d]=x}}}
@@ -128,7 +131,7 @@ function rebuild(){const o=oggiUS();let live=null;
     let a=25;try{a=eta(p.n)}catch(e){}p.age=a;p.D0=dVal(p.n);p.yr=annoN(p.n);p.gv=gioV(p);p.D=Math.round(p.D0*p.gv);
     /* quotazione di listone: quella Dunkest delle rose della lega; per gli altri stimata (circa metà del PDK medio, come le quotazioni vere) */
     if(p.q0)p.q=p.q0;else{let ref=p.avg;try{const f=FA.find(x=>x[0]===p.n),S=f&&f[4]||{},l=S["25/26"];if(l&&l[0]>=10){const g=p.g.length,w=g/(g+12);ref=ref==null?l[2]:w*ref+(1-w)*l[2]}}catch(e){}p.q=Math.max(4,Math.min(30,Math.round((ref||6)*.52*2)/2))}}
-  normRef()}
+  normRef();prezzi.c=null}
 /* le partite NBA di una squadra in una notte */
 const GDAY={};function gOf(nba,d){const L=TV.days[d];if(!L)return null;for(const g of L)if(g[0]===nba||g[1]===nba)return g;return null}
 const gSt=g=>g?g[5]:"S";
@@ -2725,7 +2728,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="nlh"){const C=BDV.nl;C.hum=C.hum||[];const i=C.hum.indexOf(d.t);if(i>=0)C.hum.splice(i,1);else if(C.sel.filter(t=>!C.hum.includes(t)).length>1)C.hum.push(d.t);else BDV.msg={ok:0,t:"Serve almeno una squadra guidata da un bot."};top=false}
   else if(a==="nlio"){const C=BDV.nl;if(C.sel.includes(d.t))C.auto=true;C.io=d.t;C.sel=C.sel.filter(t=>t!==d.t);top=false}
   else if(a==="nlt"){const C=BDV.nl,i=C.sel.indexOf(d.t);if(i>=0)C.sel.splice(i,1);else{C.sel.push(d.t);if(C.sel.length>C.n-1)C.sel.shift()}top=false}
-  else if(a==="nlgo"){const C=BDV.nl;if(!C||!C.io||C.sel.length!==C.n-1||C.n%2)return;const T=[C.io,...C.sel].sort((x,y)=>hash(G.cfg.seed+"o"+x)-hash(G.cfg.seed+"o"+y));G.cfg.teams=T;G.cfg.io=C.io;G.cfg.n=T.length;G.cfg.dm=C.dm==="sn"?"sn":"cr";G.cfg.hum=(C.hum||[]).filter(t=>C.sel.includes(t));G.cfg.crea=C.io;G.cfg.df=datiFP();setOrd();prezzi.c=null;SC=null;RC={};POC=null;gSave();BDV.nl=null;BDV.tab="draft";BDV.tr={b:BOT[0],dai:[],ricevi:[]};BDV.msg={ok:1,t:HUM.length?`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Copia il codice qui sotto e mandalo ai tuoi amici prima di iniziare il draft.`:`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Ora il draft.`}}
+  else if(a==="nlgo"){const C=BDV.nl;if(!C||!C.io||C.sel.length!==C.n-1||C.n%2)return;const T=[C.io,...C.sel].sort((x,y)=>hash(G.cfg.seed+"o"+x)-hash(G.cfg.seed+"o"+y));G.cfg.teams=T;G.cfg.io=C.io;G.cfg.n=T.length;G.cfg.dm=C.dm==="sn"?"sn":"cr";G.cfg.hum=(C.hum||[]).filter(t=>C.sel.includes(t));G.cfg.crea=C.io;G.cfg.dz=dzOggi();setOrd();rebuild();G.cfg.df=datiFP();prezzi.c=null;SC=null;RC={};POC=null;gSave();BDV.nl=null;BDV.tab="draft";BDV.tr={b:BOT[0],dai:[],ricevi:[]};BDV.msg={ok:1,t:HUM.length?`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Copia il codice qui sotto e mandalo ai tuoi amici prima di iniziare il draft.`:`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Ora il draft.`}}
   else if(a==="wk"){BDV.k=Math.max(k0(),Math.min(NT,(BDV.k||kNow())+ +d.d));top=false}
   else if(a==="go"){BDV.k=+d.k;BDV.tab="turno"}
   else if(a==="open"){BDV.open=[+d.k,d.a,d.b];BDV.pl=null;BDV.sq=null}
@@ -3106,16 +3109,16 @@ function uffCopy(txt){const fb=()=>{const ta=document.createElement("textarea");
 const datiFP=()=>{let x=7;LIST.forEach(o=>{x=(Math.imul(x,31)+Math.round(o.D||0)+o.g.length*7+Math.round((o.avg||0)*10))>>>0});return x.toString(36).toUpperCase().slice(-4)};
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
-function invCodice(){const c=G.cfg;return"LB1-"+b64e(JSON.stringify({s:c.seed,nm:SAVE?SAVE.nome:"",t:c.teams,h:[c.crea||c.io,...[c.io,...(c.hum||[])].filter(t=>t!==(c.crea||c.io))],c:c.crea||c.io,dm:c.dm||"cr",se:c.season,an:c.anno||1,df:c.df||datiFP()}))}
+function invCodice(){const c=G.cfg;return"LB1-"+b64e(JSON.stringify({s:c.seed,nm:SAVE?SAVE.nome:"",t:c.teams,h:[c.crea||c.io,...[c.io,...(c.hum||[])].filter(t=>t!==(c.crea||c.io))],c:c.crea||c.io,dm:c.dm||"cr",se:c.season,an:c.anno||1,dz:c.dz||null,df:c.df||datiFP()}))}
 function invLeggi(txt){const m=String(txt||"").match(/LB1-[A-Za-z0-9_-]+/);if(!m)return null;try{const j=JSON.parse(b64d(m[0].slice(4)));if(!j||!Array.isArray(j.t)||!Array.isArray(j.h)||!j.t.every(t=>TM[t]))return null;return j}catch(e){return null}}
 const dsCtrl=()=>{if(!DS)return"";const c=DS.cur||{};return Math.floor(hash(JSON.stringify([DS.log,DS.bud,c.n||c.chiama||c.scegli||"",c.p||0,c.lead||""]))*1679616).toString(36).toUpperCase().padStart(4,"0")};
-function invCard(){if(!HUM.length||G.base||!G.cfg.teams)return"";const cod=invCodice(),io=G.cfg.io,cr=G.cfg.crea||io,fp=datiFP(),df=G.cfg.df||fp;
+function invCard(){if(!HUM.length||G.base||!G.cfg.teams)return"";if(!G.cfg.dz&&!(DS&&DS.log.length)){G.cfg.dz=dzOggi();rebuild();G.cfg.df=datiFP();gSave()}const cod=invCodice(),io=G.cfg.io,cr=G.cfg.crea||io,fp=datiFP(),df=G.cfg.df||fp;
   return`<div class="bduff" style="margin:0 0 10px"><h4 class="drplh" style="margin-top:0">Lega con persone vere<span>${DS&&DS.log.length?`controllo <b>${dsCtrl()}</b>`:""}</span></h4>
   <p class="note" style="margin-top:0">Persone vere: ${[cr,...ORD.filter(t=>!BOT.includes(t)&&t!==cr)].map(t=>`<b>${H(TM[t].nick)}</b>${t===io?" (tu)":t===cr?" (ha creato la lega)":""}`).join(", ")}. Gli altri sono bot.</p>
   ${io===cr&&!(DS&&DS.log.length)?`<p class="note">Manda questo codice ai tuoi amici: lo incollano in <b>Salvataggi › Entra in una lega con altre persone</b> e scelgono chi sono (i ${H(TM[cr].nick)} sono già tuoi).</p><pre class="bdinv">${cod}</pre><button class="cdbtn" data-uf="invcopy">📋 Copia il codice</button>`:`<details><summary class="note">Codice della lega</summary><pre class="bdinv">${cod}</pre><button class="cdbtn alt" data-uf="invcopy">📋 Copia il codice</button></details>`}
   <p class="note">Al draft ognuno inserisce sul suo telefono tutte le mosse delle persone vere, nello stesso ordine (le decidete su WhatsApp): i bot rispondono uguale su tutti i telefoni. ${DS&&DS.log.length?`Il <b>controllo ${dsCtrl()}</b> deve essere uguale per tutti: se è diverso qualcuno ha saltato o sbagliato una mossa (usate «Annulla l'ultima»).`:""}${df!==fp?` <b style="color:#fca5a5">⚠️ I dati dei giocatori su questo telefono (${fp}) sono diversi da quelli di chi ha creato la lega (${df}): chiudi e riapri l'app per aggiornarla prima del draft.</b>`:` Dati giocatori: ${fp} (uguale per tutti).`}</p></div>`}
 function invEntra(j,t){svNuovo();const x=SV(),y=x.list.find(z=>z.id===SAVE.id);if(y&&j.nm){y.nome=j.nm;ls(LD_SAVES,x);SAVE=y}
-  G.cfg=Object.assign({},G.cfg,{seed:j.s,teams:j.t.slice(),n:j.t.length,io:t,hum:j.h.filter(z=>z!==t&&j.t.includes(z)),dm:j.dm==="sn"?"sn":"cr",season:j.se||G.cfg.season,anno:j.an||1,crea:j.c,df:j.df});G.ds=null;
+  G.cfg=Object.assign({},G.cfg,{seed:j.s,teams:j.t.slice(),n:j.t.length,io:t,hum:j.h.filter(z=>z!==t&&j.t.includes(z)),dm:j.dm==="sn"?"sn":"cr",season:j.se||G.cfg.season,anno:j.an||1,crea:j.c,df:j.df,dz:j.dz||dzOggi()});G.ds=null;
   setOrd();prezzi.c=null;SC=null;RC={};POC=null;gSave();usaSalvo(SAVE.id);setOrd();BDV.inv=null}
 /* ---- entrare in una lega pubblicata da un altro ---- */
 function uffEntraCard(){const j=BDV.join,v=BDV.inv;return`<div class="bduff" style="margin:10px 0"><h4 class="drplh" style="margin-top:0">Entra in una lega con altre persone<span></span></h4>
