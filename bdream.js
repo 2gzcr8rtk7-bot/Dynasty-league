@@ -1135,7 +1135,7 @@ function squadra(k,t,W){W=W||week(k);const R=roseAt(k);const F0=R&&R[t]?R[t].fil
   const played=top.filter(x=>x.e!=null).length,score=played||W.closed?top.reduce((a,x)=>a+(x.f||0),0):null;
   return{t,slots:top,top,trib,wait,score,played}}
 /* proiezione: chi deve ancora giocare vale il suo valore Dreamers */
-function proiez(k,t,W){const R=roseAt(k);if(!R)return null;const A={...W.acc};R[t].forEach(n=>{const s=sett(n,W);if(!s.some(x=>x&&!x.fin&&x.st!=="P"))return;if(injOut2(n))return;const v=val(n);if(A[n]){if(v>(A[n].b??0))A[n]={...A[n],b:v}}else A[n]={s:v,g:1,b:v}});return squadra(k,t,{...W,acc:A,closed:true}).score}
+function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=prevLB(t,k)}catch(e){}if(P)return P.score}const A={...W.acc};R[t].forEach(n=>{const s=sett(n,W);if(!s.some(x=>x&&!x.fin&&x.st!=="P"))return;if(injOut2(n))return;const v=val(n);if(A[n]){if(v>(A[n].b??0))A[n]={...A[n],b:v}}else A[n]={s:v,g:1,b:v}});return squadra(k,t,{...W,acc:A,closed:true}).score}
 
 /* ============ CALENDARIO: girone all'italiana (metodo del cerchio) dal primo turno della partita alla fine della regular season ============ */
 let SC=null;
@@ -3973,13 +3973,23 @@ function statTools(){return`<button class="effbig col" data-cd="otool" data-k="c
   <div class="effpair2"><button class="cupbtn" data-cd="otool" data-k="cup"><svg class="cupt" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Efficienza Cup</span><i>›</i></button><button class="trbtn" data-cd="otool" data-k="trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Calcola il trend</span><i>›</i></button></div>`}
 try{if(!VIEWS.__bdEff){const E0=VIEWS.efficienza;VIEWS.__bdEff=1;VIEWS.efficienza=function(){if(window.BD_RET&&Date.now()-window.BD_RET<36e5){window.BD_RET=0;cur="bdream";return VIEWS.bdream()}window.BD_RET=0;return E0.apply(this,arguments)}}}catch(e){}
 
+/* (8/12) PREVISIONE UNICA: la previsione del Dreamers (partita per partita, avversari, infortuni, miglior partita attesa tra quelle che restano)
+   applicata al turno della Lega Bot (le sue date, anche il turno ridotto, e i punti già fatti solo da quando parte la lega).
+   La usano sia Statistiche · Squadra sia lo scontro diretto, la percentuale di vittoria e la pagina squadra: stesso numero ovunque. */
+function lbPrevOv(tk,t){const W=window,pm=W.pdkMed;return{drWeek:k=>week(k),drCurWeek:()=>kNow(),drForm:k=>({[tk]:{t:((roseAt(k||kNow())||{})[t]||[]).slice(),r:[]}}),spFuori:(n,k)=>spFuoriB(n,t,k||kNow()),
+  pdkMed:n=>{const v=pm(n);if(v!=null)return v;const o=PL[n];return o&&o.g.length?o.g.reduce((a,x)=>a+x.v,0)/o.g.length:null}}}
+function lbConOv(O,fn){const W=window,sv={};for(const x in O){sv[x]=W[x];W[x]=O[x]}try{return fn()}finally{Object.assign(W,sv)}}
+let PVLB={key:"",m:{}};
+function prevLB(t,k){const key=[G&&G.cfg.seed,G&&G.rev,(G&&G.mosse||[]).length,TV.upd||"",Object.keys(TV.box||{}).length,Math.floor(Date.now()/12e4),kNow()].join("|");if(PVLB.key!==key)PVLB={key,m:{}};const c=t+"|"+k;if(c in PVLB.m)return PVLB.m[c];
+  let r=null;try{if(typeof drPrevisione==="function"){const O=Object.assign(lbPrevOv(t,t),{drStand:()=>[],drPO:()=>null,segInfo:n=>({t:null,own:"",nba:PL[n]?PL[n].nba:"",kind:"T"}),ruoloDi:n=>PL[n]?PL[n].r:"F"});r=lbConOv(O,()=>drPrevisione(t,k))}}catch(e){console.error(e);r=null}
+  return PVLB.m[c]=r&&r.score!=null&&isFinite(r.score)?r:null}
 /* ---- STATISTICHE · SQUADRA: la pagina «effsquadra» dell'originale (previsione con dettaglio, valore squadra con le percentuali, periodo, filtri, statistiche avanzate) con la rosa della Lega Bot ---- */
 function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.drTeamData,badge:W.badge,valAt:W.valAt,spFuori:W.spFuori};let h="";
   try{const R=(roseNow()[t]||[]).filter(n=>PL[n]),st=classifica().find(x=>x.t===t)||{n:0,pf:0};let rec=null;
     for(let j=k0();j<=NT;j++){const Wj=week(j);if(!Wj.closed)continue;const p=pairs(j).find(x=>x.includes(t));if(!p)continue;const v=squadra(j,t,Wj).score,o=p[0]===t?p[1]:p[0];if(!rec||v>rec.v)rec={v,j,o}}
     ORD.forEach(x=>{const c=TM[x];TEAMS[K(x)]={nick:c.nick,name:c.name,city:c.city,bg:c.bg,fg:"#fff",txt:"#fff",trim:c.trim}});
     ROSTER[K(t)]=R.map(n=>[n,0,PL[n].r,PL[n].nba,PL[n].q]);
-    W.drForm=()=>({[K(t)]:{t:R.slice(),r:[]}});W.spFuori=()=>false;
+    {const O=lbPrevOv(K(t),t);for(const x of["drWeek","drCurWeek","pdkMed"])sv[x]=W[x];Object.assign(W,O)}
     W.drTeamData=()=>({S:{n:st.n,pf:st.pf,w:st.w,l:st.l},recG:rec?{pf:rec.v,g:kL(rec.j),opp:K(rec.o)}:null});
     W.badge=(k,cls)=>String(k).startsWith("bd")&&T16[String(k).slice(2)]?badgeT(String(k).slice(2)):sv.badge(k,cls);
     W.valAt=(n,ts)=>{const v=sv.valAt(n,ts);return v==null?v:v*((PL[n]&&PL[n].gv)||1)};
