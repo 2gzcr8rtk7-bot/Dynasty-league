@@ -3608,8 +3608,8 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="nlgo"){const C=BDV.nl;if(!C||!C.io||C.sel.length!==C.n-1||C.n%2)return;const T=[C.io,...C.sel].sort((x,y)=>hash(G.cfg.seed+"o"+x)-hash(G.cfg.seed+"o"+y));G.cfg.teams=T;G.cfg.io=C.io;G.cfg.n=T.length;G.cfg.dm=C.dm==="sn"?"sn":"cr";G.cfg.hum=(C.hum||[]).filter(t=>C.sel.includes(t));G.cfg.crea=C.io;G.cfg.dz=dzOggi();setOrd();rebuild();G.cfg.df=datiFP();prezzi.c=null;SC=null;RC={};POC=null;gSave();BDV.nl=null;BDV.tab="draft";BDV.tr={b:BOT[0],dai:[],ricevi:[]};BDV.msg={ok:1,t:HUM.length?`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Copia il codice qui sotto e mandalo ai tuoi amici prima di iniziare il draft.`:`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Ora il draft.`}}
   else if(a==="wk"){BDV.k=Math.max(k0(),Math.min(NT,(BDV.k||kNow())+ +d.d));top=false}
   else if(a==="go"){BDV.k=+d.k;BDV.tab="turno"}
-  else if(a==="open"){BDV.open=[+d.k,d.a,d.b];BDV.pl=null;BDV.sq=null}
-  else if(a==="close"){BDV.open=null;BDV.tab="turno"}
+  else if(a==="open"){BDV.opTv=BDV.tab==="tv";BDV.open=[+d.k,d.a,d.b];BDV.pl=null;BDV.sq=null}
+  else if(a==="close"){BDV.open=null;BDV.tab=BDV.opTv&&BDV.tab==="tv"?"tv":"turno";BDV.opTv=false}
   else if(a==="duk"){const[k]=BDV.open,k2=k+ +d.d;if(k2<k0()||k2>NT)return;const p=pairs(k2).find(p=>p.includes(BDV.open[1]));if(!p)return;BDV.open=[k2,p[0],p[1]]}
   else if(a==="campo"){if(BDV.open){const[k,x,y]=BDV.open;BDV.k=k;CAMPO(k,x,y)}return}
   else if(a==="pl"){BDV.pl=d.n;BDV.fa=null;BDV.spn=null}
@@ -3823,13 +3823,33 @@ function botTvDr(d){try{if(!roseBase())return"";let k=TURNI.findIndex(x=>d>=x[0]
   const row=(T,t,w)=>`<div class="tvt${w?" win":""}"><span class="drtvl" style="--tc:${TM[t].bg}">${badgeT(t)}</span><span class="tvnm"><b>${TM[t].nick}</b><small>${T.played}/10 titolari${W.closed?"":" finora"}</small></span><span class="tvsc">${W.started?f1(T.score):""}</span></div>`;
   const cards=P.map(([a,b])=>{const A=squadra(k,a,W),B=squadra(k,b,W),wa=W.started&&A.score>B.score,wb=W.started&&B.score>A.score;
     const cap=[[A,a],[B,b]].map(([T,t])=>{const c=(T.top||[]).find(x=>x&&x.cap&&x.e!=null);return c?`<b>${H(sur(c.n))}</b> (${TM[t].nick}) ${pdkBx(c.e)}`:""}).filter(Boolean).join(" · ");
-    return`<button class="tvg drtvg${a===ME||b===ME?" bdme":""}" data-cd="open" data-k="${k}" data-a="${a}" data-b="${b}" aria-label="${TM[a].nick} contro ${TM[b].nick}"><div class="tvteams">${row(A,a,wa)}${row(B,b,wb)}</div>
+    return`<button class="tvg drtvg${a===ME||b===ME?" bdme":""}" data-bdtvg="${k}|${a}|${b}" aria-label="${TM[a].nick} contro ${TM[b].nick}"><div class="tvteams">${row(A,a,wa)}${row(B,b,wb)}</div>
       <div class="tvst">${W.closed?`<b>Finale</b><small>turno ${kL(k)} · sfida ›</small>`:W.started?`<b class="pre">In corso</b><small>${W.nights}/${W.len} notti · sfida ›</small>`:`<b class="pre">Da giocare</b><small>dal ${dIt(W.start)} · sfida ›</small>`}</div>
       ${cap?`<div class="tvtop"><span>Capitani: ${cap}</span></div>`:""}</button>`}).join("");
   return`<h4 class="drplh bdtvh">Lega Bot<span>${nx?"Prossimo turno":"Turno"} ${kL(k)} · ${nn(W)}</span></h4><div class="tvlist">${cards}</div>`}catch(e){console.error(e);return""}}
-function vTVb(){let h="";const o=window.tvDreamers,o2=window.tvOwn,OW={};try{const R=roseNow();ORD.forEach(t=>(R[t]||[]).forEach(n=>OW[nz(n)]=t))}catch(e){}
+/* (TV) sfida della Lega Bot dentro Dynasty TV: stessa schermata delle sfide Dreamers (tabellone, schede delle due squadre, PDK e statistiche della miglior partita del turno) */
+function botTvGame(key){try{const[ks,a,b]=key.split("|"),k=+ks,W=week(k),A=squadra(k,a,W),B=squadra(k,b,W),fin=W.closed;
+  const side=BDV.tvside==="b"?"b":"a",T=side==="a"?A:B,nba=n=>(PL[n]||{}).nba||"",fp=v=>v==null?"—":pdkF(v),sc=v=>v==null?"—":f1(v);
+  const NS=10,bxRow=n=>{try{const t=nba(n),nm=tvNm(n);let best=null;for(let i=0;i<(W.len||7);i++){const d=dAdd(W.start,i);for(const g of TV.days[d]||[]){if(g[0]!==t&&g[1]!==t)continue;const X=g[7]&&TV.box[g[7]];if(!X)continue;for(const r of[...(X.a||[]),...(X.h||[])])if(tvNm(r[0])===nm&&r[19]!=null&&(!best||+r[19]>+best[19]))best=r}}return best}catch(e){return null}};
+  const stc=(x,show)=>{const r=show?bxRow(x.n):null;if(!r)return"<td>—</td>".repeat(NS);return`<td>${r[2]}</td><td class="pts">${r[3]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[12]}-${r[13]}</td><td>${r[14]}-${r[15]}</td><td>${r[16]}-${r[17]}</td>`};
+  const nm=n=>{try{return tvShort(n)}catch(e){return H(n)}},rr=n=>{try{return RTR(n)}catch(e){return""}};
+  const pr=x=>`<tr><td>${rr(x.n)}${nm(x.n)}${x.cap?'<i class="drcap">C</i>':""}<small>${nba(x.n)}${x.cal?" · calendario: media stagione":""}${x.inj?" · infortunato":""}${x.a?` · ${x.a.g} ${x.a.g===1?"partita":"partite"}`:""}</small></td><td class="pdkl">${x.e==null?'<span class="dash">—</span>':pdkB(x.e,fp(x.e))}</td>${stc(x,x.e!=null&&!x.cal)}</tr>`;
+  const grp=(lab,arr)=>arr.length?`<tr class="grp"><td>${lab}</td><td colspan="${1+NS}"></td></tr>${arr.map(pr).join("")}`:"";
+  const somma=T.top.reduce((s,x)=>s+(x.f||0),0),dd=tvDt(TVS.d),st=fin?"Finale":W.started?"In corso":"Da giocare";
+  return`<button class="gback tvback" data-bdtvback="1">‹ Partite del ${dd.getUTCDate()+" "+TV_MM[dd.getUTCMonth()]}</button>
+  <div class="tvsb" style="--ca:${TM[a].bg};--ch:${TM[b].bg}"><div class="tside"><span class="drsbl">${badgeT(a)}</span><b>${TM[a].nick}</b><small>${A.played}/10 titolari</small></div>
+   <div class="tmid"><div><span class="${fin&&A.score<B.score?"lo":""}">${sc(A.score)}</span><i>–</i><span class="${fin&&B.score<A.score?"lo":""}">${sc(B.score)}</span></div><small>${st}</small><em class="drsbn">Lega Bot</em></div>
+   <div class="tside"><span class="drsbl">${badgeT(b)}</span><b>${TM[b].nick}</b><small>${B.played}/10 titolari</small></div></div>
+  <div class="tvtabs"><button class="tvtab" data-bdtvside="a" aria-pressed="${side==="a"}"><span class="drtvl">${badgeT(a)}</span>${TM[a].nick}</button><button class="tvtab" data-bdtvside="b" aria-pressed="${side==="b"}"><span class="drtvl">${badgeT(b)}</span>${TM[b].nick}</button></div>
+  <div class="tbl-wrap"><table class="ptbl tvbox drbox drbxs"><thead><tr><th>Giocatore</th><th class="pdkl">PDK</th><th>Min</th><th>Pt</th><th>RIM</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>Tiri</th><th>Da 3</th><th>Liberi</th></tr></thead>
+  <tbody>${grp("In campo",T.top.filter(x=>!x.half))}${grp("Panchina · vale ½",T.top.filter(x=>x.half))}${grp("Tribuna",T.trib)}${grp(fin?"Non ha giocato":"In attesa",T.wait)}
+  <tr class="tot"><td>Punteggio squadra</td><td class="pdkl dfp">${sc(T.score)}</td>${"<td></td>".repeat(NS)}</tr></tbody></table></div>
+  <button class="advbtn" data-cd="open" data-k="${k}" data-a="${a}" data-b="${b}">Apri la sfida ›</button>
+  <p class="note">Turno ${kL(k)} · ${fase(k)} · ${nn(W)}. PDK = miglior punteggio Dunkest tra le partite del turno. I 10 con il PDK più alto sono titolari: il migliore è capitano (C, ×1,5), poi 5 a punteggio pieno (in campo) e gli ultimi 4 in panchina a metà; gli altri vanno in tribuna. Punteggio squadra = somma dei punti dei titolari (${fp(somma)}). Scorri a destra per le statistiche della miglior partita del turno.</p>`}catch(e){console.error(e);return""}}
+function vTVb(){if(!BDV.tvIn)BDV.tvdr=null;if(BDV.tvdr){const g=botTvGame(BDV.tvdr);if(g){BDV.tvIn=1;let h=g;try{const[,a0,b0]=BDV.tvdr.split("|"),cs=BDV.tvside==="b"?"b":"a";h=tvDual(g,o=>{const q=BDV.tvside;BDV.tvside=o;try{return botTvGame(BDV.tvdr)}finally{BDV.tvside=q}},cs,cs==="a"?"b":"a",`${badgeT(a0)}${TM[a0].nick}`,`${badgeT(b0)}${TM[b0].nick}`)}catch(e){}return`<div class="bdtv">${h}</div>`}BDV.tvdr=null}let h="";const o=window.tvDreamers,o2=window.tvOwn,OW={};try{const R=roseNow();ORD.forEach(t=>(R[t]||[]).forEach(n=>OW[nz(n)]=t))}catch(e){}
   try{window.tvOwn=n=>{const t=OW[nz(n)];return`<span class="tvown">${t?`<span class="tvob bdtvo">${badgeT(t)}</span>`:""}</span>`};window.tvDreamers=botTvDr;TVS.dr=null;if(BDV.tvIn)TVS.out=0;BDV.tvIn=1;h=vTV0()}catch(e){console.error(e);h=`<div class="cempty">Dynasty TV non disponibile.</div>`}finally{window.tvDreamers=o;window.tvOwn=o2}return`<div class="bdtv">${h}</div>`}
 document.addEventListener("click",e=>{if(cur!=="bdream"||BDV.tab!=="tv")return;const z=e.target.closest(".bdtv");if(!z)return;let T,ks;try{T=TVD();ks=Object.keys(T.days).sort()}catch(_){return}
+  {const g2=e.target.closest("[data-bdtvg]"),s2=e.target.closest("[data-bdtvside]"),b2=e.target.closest("[data-bdtvback]");if(g2){BDV.tvdr=g2.dataset.bdtvg;BDV.tvside="a";render();scrollTo(0,0);return}if(s2){BDV.tvside=s2.dataset.bdtvside;const y=scrollY;render();scrollTo(0,y);return}if(b2){BDV.tvdr=null;render();scrollTo(0,0);return}}
   const nav=e.target.closest("[data-tvnav]"),day=e.target.closest("[data-tvd]"),gm=e.target.closest("[data-tvg]"),bk=e.target.closest("[data-tvback]"),sd=e.target.closest("[data-tvside]");
   const again=()=>{try{tvBoxes(TVS.d).then(c=>{if(c&&cur==="bdream"&&BDV.tab==="tv"){const y=scrollY;render();scrollTo(0,y)}}).catch(()=>{})}catch(_){}};
   if(nav){const i=ks.indexOf(TVS.d)+ +nav.dataset.tvnav;if(i>=0&&i<ks.length){TVS.d=ks[i];render();again()}return}
