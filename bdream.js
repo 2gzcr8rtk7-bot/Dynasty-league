@@ -1438,6 +1438,7 @@ function chatTick(){if(!G||!G.base||!ME)return false;if(!chatTick.pul&&!STDL()){
     ch=true}
   /* stanotte live: la diretta dei GM (festeggiano i loro, sfottono i flop, l'avversario del turno soffre) */
   try{if(direttaTick())ch=true}catch(e){console.error(e)}
+  try{if(injTick())ch=true}catch(e){console.error(e)}
   try{if(cvTick())ch=true}catch(e){console.error(e)}
   if(ch)gSave();return ch}
 const kOfD=d=>{const i=TURNI.findIndex(t=>t[0]<=d&&d<=t[1]);if(i>=0)return i+1;const j=TURNI.findIndex(t=>t[0]>d);return j>=0?j+1:NT};
@@ -2361,6 +2362,38 @@ function direttaTick(){if(!G||!G.base||!ME)return false;const C=CH(),DL=C.dl=C.d
         if(z.t!==ME&&rng("dlfd",s)<.75){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,rng("dlfc",s)<.3?cuginoJab(z.t,a,s):rng("dlfc",s,"f")<.45?fallito(z.t,a,s):bestia(0,.4,s,"fd")+dlF(pk(DLB.finD,"dlbd",s),{a:f1(PL[z.n].avg||0)}),t0);t0=molloDopo(z.t,s+"m",t0)}}
       else if(z.ev==="soffre"){const b=vs[z.t];say("GRP",b,`🔴 ${dlF(pk(DLX.soffre,"dls",s),O)}`);if(z.t!==ME&&rng("dls2",s)<.5){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,bestia(0,.45,s,"s")+pk(DLX.soffre2,"dls3",s),t0)}}
       usciti++;ch=true}}
+  return ch}
+
+/* ============ BOLLETTINO INFORTUNI IN CHAT: chi si rompe, chi è in dubbio, chi rientra. Se si rompe il giocatore di un altro: grasse risate ============ */
+const IFX={
+ rotto:["🚑 ULTIM'ORA: {n} è OUT{tp}. {o}, condoglianze {r}","🚑 {n} si è rotto{tp}! {r} {o} come la prendi?","🚑 {n} OUT{tp}. {o}, la tua stagione in una notizia {r}","Ragazzi {n} è out{tp} {r} {o} ti mando un mazzo di fiori 💐","🚑 Bollettino: {n} fuori{tp}. {o}, preparo il necrologio? {r}","{r} {n} OUT. {o}, hai il numero di un buon ortopedico? 🦴","🚨 {n} è rotto{tp}. Il karma esiste, {o} {r}","🚑 Notizia del giorno: {n} out{tp}. {o}, ti serve un fazzoletto? 🤧 {r}"],
+ ride:["{r}","{r} Il karma esiste","Sto piangendo {r}","Ma è vero?! {r}","Questa me la stampo {r}","Crollai {r}","Siccu. Pure questa ti doveva capitare {r}","Mossi {r} Rotto pure lui","La infermeria dei {o} ormai è un reparto intero 🏥 {r}","{o}, vuoi che ti presto un panchinaro? Ah no, non te lo presto {r}","Brindo alla sua salute 🥂 Cioè, insomma {r}","Frate, ma i tuoi li compri già rotti? {r}"],
+ dub:["⚠️ {n} in dubbio{tp}. {o}, accendiamo un cero? 🕯️","⚠️ {n} in dubbio per stanotte. {o}, inizia a pregare 🙏","Occhio {o}: {n} in dubbio{tp}. Io intanto faccio il tifo per l'infermeria 😈","⚠️ {n} acciaccato. {o}, prepara il piano B 😏"],
+ rientro:["🔙 {n} è tornato DISPONIBILE. Ora vi faccio vedere io {e}","🔙 Rientra {n}! Tremate 😤","🔙 {n} di nuovo in campo. L'infermeria si svuota, i vostri sorrisi pure 😏","🔙 Bentornato {n}! Avete riso troppo presto"],
+ rientroR:["Peccato, stavo bene senza vederlo","Uffa. Si stava così bene","Tanto si rompe di nuovo, fidati 😂","Vediamo quanto dura stavolta","Rientrato? Contiamo le partite prima della prossima ricaduta 😂"],
+ dispera:["Ma perché sempre a me?! 😭","Non ci posso credere. Proprio adesso","Ridete, ridete. Il karma gira anche per voi","Basta, spengo il telefono","Mi sento male io, altro che lui","Andate tutti a quel paese. Con affetto"],
+ me:["🚑 {mt} {n} è OUT{tp} {r}","🚑 {mt} condoglianze per {n}{tp} {r}","{mt} {n} rotto. Ti mando un abbraccio. E una risata {r}","🚑 {mt} {n} fuori{tp}. Se vuoi te lo compro a 1 credito 😂"]};
+function injTick(){if(!G||!G.base||!ME)return false;let I=null;try{I=INJ}catch(e){return false}if(!I)return false;
+  const C=CH(),R=roseNow(),own={};ORD.forEach(t=>(R[t]||[]).forEach(n=>{if(PL[n])own[n]=t}));
+  const cur={};Object.keys(own).forEach(n=>{const x=I[n];if(x&&x.stato&&x.stato!=="ok")cur[n]=x.stato==="out"?"out":"dub"});
+  if(!C.injs){C.injs=cur;return false}
+  const old=C.injs,EV=[];
+  Object.keys(own).forEach(n=>{const a=old[n],b=cur[n];if(a===b)return;const imp=(PL[n].avg||0)+(val(n)/CREF)*10;
+    if(b==="out")EV.push({n,t:own[n],ev:"out",imp:imp+20});else if(b==="dub"&&!a)EV.push({n,t:own[n],ev:"dub",imp});else if(!b&&a)EV.push({n,t:own[n],ev:"back",imp:imp-5})});
+  C.injs=cur;if(!EV.length)return false;
+  EV.sort((a,b)=>b.imp-a.imp);let ch=false;const now=Date.now();
+  EV.slice(0,4).forEach((z,i)=>{const{n,t}=z,s="inj"+n+z.ev+Math.floor(now/36e5),x=I[n]||{},tip=x.tipo&&String(x.tipo).length<=60?` (${String(x.tipo).toLowerCase()})`:"",o=t===ME?cvTag(ME):TM[t].nick,O={n:cvP(n),tp:tip,o,e:VE(t),mt:cvTag(ME)};let t0=now+i*25000;
+    if(z.ev==="out"){
+      if(t===ME){const a=altri(s,ME)[0];if(!a)return;sayAt("GRP",a,dlF(pk(IFX.me,"ifme",s),{...O,r:risata(s,1)}),t0,{tag:1});
+        altri(s+"2",ME,a).slice(0,2).forEach((b,j)=>{t0+=Math.max(3000,Math.round(ritG(b,s,j)/5));sayAt("GRP",b,bestia(1,.15,s,"m"+j)+dlF(pk(IFX.ride,"ifr",s,j),{...O,r:risata(s,"m"+j)}),t0)})}
+      else{const a=altri(s,t)[0];if(!a)return;sayAt("GRP",a,dlF(pk(IFX.rotto,"ifro",s),{...O,r:risata(s,1)}),t0);
+        const k=(PL[n].avg||0)>=20?3:2;altri(s+"2",t,a).slice(0,k).forEach((b,j)=>{t0+=Math.max(3000,Math.round(ritG(b,s,j)/5));sayAt("GRP",b,dlF(pk(IFX.ride,"ifr",s,j),{...O,r:risata(s,"r"+j)}),t0)});
+        t0+=Math.max(4000,Math.round(ritG(t,s)/4));const r=rng("ifd",s);sayAt("GRP",t,r<.3?bestia(0,1,s,"d")+pk(IFX.dispera,"ifd",s):r<.5?fallito(t,a,s):r<.65?mollo(s,t):pk(IFX.dispera,"ifd2",s)+cvTic(t,s),t0)}}
+    else if(z.ev==="dub"){const a=altri(s,t)[0];if(!a)return;sayAt("GRP",a,dlF(pk(IFX.dub,"ifdu",s),O),t0,t===ME?{tag:1}:{});
+      if(t!==ME&&rng("ifd3",s)<.5){t0+=Math.max(4000,Math.round(ritG(t,s)/5));sayAt("GRP",t,pk(["Gioca, gioca. State sereni","Gufate pure, tanto gioca","Il cero accendilo per te, frate","Si allena già, tranquilli 😏"],"ifdu2",s),t0)}}
+    else{if(t===ME){const a=altri(s,ME)[0];if(a)sayAt("GRP",a,`🔙 ${cvTag(ME)} ${pk(["è tornato "+cvP(n)+". Peccato, si stava bene","rientra "+cvP(n)+". Non esaltarti","ti è tornato "+cvP(n)+". Vediamo quanto dura 😂"],"ifbm",s)}`,t0,{tag:1});return}
+      sayAt("GRP",t,dlF(pk(IFX.rientro,"ifb",s),O),t0);const a=altri(s,t)[0];if(a&&rng("ifb2",s)<.6){t0+=Math.max(3500,Math.round(ritG(a,s)/5));sayAt("GRP",a,pk(IFX.rientroR,"ifbr",s),t0)}}
+    ch=true});
   return ch}
 
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
@@ -3546,6 +3579,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
