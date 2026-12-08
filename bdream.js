@@ -2203,7 +2203,7 @@ Object.assign(CVT,{
   if(los!==ME&&vot[los])m.push([los,rng("cv",sk,"cj")<.3?cuginoJab(los,crit,sk):rng("cv",sk,"fa")<.35?fallito(los,crit,sk):bestia(0,.3,sk,"pl")+pk([`Ridete, ridete. ${cvP(X.S[los].get[0])} da me rende il doppio, fidatevi`,`I conti si fanno ad aprile. ${cvTag(crit)} ne riparliamo`,`Avete parlato in ${vot[los]}, tutti esperti. Io intanto mi godo ${cvP(X.S[los].get[0])}`,`Il calcolatore non gioca le partite. ${cvP(X.S[los].get[0])} sì`,`Lo rifarei domani mattina ${VE(los)}`,`Frate, so io cosa mi serve. Voi pensate alle vostre rose`],"cvpr6",sk)+cvTic(los,sk,"l")]);
   if(los!==ME&&vot[los]>=3&&rng("cv",sk,"mo")<.25){m.push([los,mollo(sk,los)]);const r=altri(sk+"mr",los,...T)[0];if(r)m.push([r,pk(MOLR,"molr",sk)])}
   else if(los===ME&&vot[los])m.push([crit,pk([`${cvTag(ME)} tutto ok? Ti serve un consulente la prossima volta? 😂`,`${cvTag(ME)} ci hanno pensato in ${vot[los]} a dirtelo, non io`,`${cvTag(ME)} rispondi, dai. Difenditi`],"cvpr7",sk)]);
-  const win=T.find(t=>t!==los&&t!==ME);if(win&&rng("cv",sk,"wn")<.8)m.push([win,bestia(1,.25,sk,"pw")+pk([`Grazie a tutti per i complimenti 😎`,`Lo sapevo io. Quando chiudo, chiudo bene ${VE(win)}`,`Ho fatto l'affare dell'anno e lo sapete tutti`,`Silenzio, che sto ancora festeggiando 🍾`,`${los===ME?cvTag(ME):"I "+nk(los)}, grazie davvero. Senza rancore 😇`],"cvpr8",sk)]);
+  const win=T.find(t=>t!==los&&t!==ME);if(win&&rng("cv",sk,"wn")<.8)m.push([win,bestia(1,0,sk,"pw")+pk([`Grazie a tutti per i complimenti 😎`,`Lo sapevo io. Quando chiudo, chiudo bene ${VE(win)}`,`Ho fatto l'affare dell'anno e lo sapete tutti`,`Silenzio, che sto ancora festeggiando 🍾`,`${los===ME?cvTag(ME):"I "+nk(los)}, grazie davvero. Senza rancore 😇`],"cvpr8",sk)]);
   return{key,m}}
 });
 
@@ -2347,7 +2347,7 @@ const mAvg=n=>{const L=(PL[n].g||[]).filter(x=>!x.lv&&x.min>0).slice(-10);return
 /* % di vittoria del turno per a (stessa formula della pagina sfida) */
 function wpTurno(k,a,b){try{const W=week(k);if(W.closed)return null;const pa=proiez(k,a,W),pb=proiez(k,b,W);if(pa==null||pb==null)return null;const left=Math.max(.15,1-W.nights/W.len);return Math.round(100/(1+Math.exp(-(pa-pb)/(40*left+8))))}catch(e){return null}}
 /* le bestemmie: escono nei momenti forti, sia di rabbia sia di gioia pura. Ritorna il prefisso (o "" se stavolta il GM si trattiene) */
-function bestia(gioia,pr,...k){if(rng("bst",...k)>=pr)return"";const o="o".repeat(3+Math.floor(rng("bso",...k)*8)),up=rng("bsu",...k)<.4;
+function bestia(gioia,pr,...k){/* solo per la felicità pazzesca: niente più per rabbia o lamentele */if(!gioia||rng("bst",...k)>=pr)return"";const o="o".repeat(3+Math.floor(rng("bso",...k)*8)),up=rng("bsu",...k)<.4;
   const G=[`Porco dio${o}`,`PORCO DIO${o.toUpperCase()}`,`Porco dio${o} che giocatore`,`DIO CANE che partita`,`Porca madonna${"a".repeat(o.length-2)}, che roba`,`Porco dio${o}, sì sì sì`,`Dio${o} porco, che spettacolo`],
    L=[`Porco dio${o}`,`Porco dio${o}…`,`Dio cane.`,`Porca madonna${"a".repeat(o.length-2)}`,`Porco dio, ma è possibile?`,`Dio${o} porco`,`Porco dio${o}, sempre a me`];
   let x=pk(gioia?G:L,gioia?"bsg":"bsl",...k);if(up&&!/[A-Z]{4}/.test(x))x=x.toUpperCase();return x+(gioia?pk([" 🔥🔥"," 🤯"," 🚀"," !!!"],"bse",...k):pk([" 😡"," 🤬"," 💀",""],"bse",...k))+" "}
@@ -2386,19 +2386,19 @@ function direttaTick(){if(!G||!G.base||!ME)return false;const C=CH(),DL=C.dl=C.d
     for(const z of EV){if(usciti>=5)break;if(DL[z.key])continue;DL[z.key]=now;if(/^c[123]$/.test(z.ev))for(let i=1;i<=+z.ev[1];i++)DL[d+z.n+"c"+i]=DL[d+z.n+"c"+i]||now;
       const s=z.key;let t0=now;
       if(z.ev.startsWith("w")){/* chi sale esulta, chi scende si lamenta (l'utente lo prendono in giro, mai al suo posto) */
-        if(z.t!==ME)say("GRP",z.t,bestia(1,z.ev==="wFlip"?.4:.2,s,"w")+dlF(pk(z.lose===ME?DLX.wMe:DLX[z.ev],"dlw"+z.ev,s),{b:z.lose===ME?cvTag(ME):TM[z.lose].nick,p:z.pw,q:z.qw,e:VE(z.t)}),z.lose===ME?{tag:1}:{});
+        if(z.t!==ME)say("GRP",z.t,bestia(1,0,s,"w")+dlF(pk(z.lose===ME?DLX.wMe:DLX[z.ev],"dlw"+z.ev,s),{b:z.lose===ME?cvTag(ME):TM[z.lose].nick,p:z.pw,q:z.qw,e:VE(z.t)}),z.lose===ME?{tag:1}:{});
         if(z.lose!==ME&&rng("dlw2",s)<.75){t0+=z.t!==ME?Math.max(3500,Math.round(ritG(z.lose,s)/6)):0;sayAt("GRP",z.lose,bestia(0,.4,s,"g")+dlF(pk(DLX.wGiu,"dlwg",s),{b:z.t===ME?cvTag(ME):TM[z.t].nick,p:100-z.pw,q:100-z.qw}),t0);if(100-z.pw<=25)t0=molloDopo(z.lose,s,t0)}
         usciti++;ch=true;continue}
       V[z.n]=z.v;
       const O={n:cvP(z.n),v:f1(z.v),l:cvLine(z.x),m:z.m,e:VE(z.t),o:TM[z.t].nick,r:f1(z.r),pj:z.pj,p36:Math.round(z.r*36),dv:z.dv};
       if(z.ev==="su"||z.ev==="mvp"||/^c[123]$/.test(z.ev)){
         const shot=(z.ev==="c2"||z.ev==="c3"||(z.ev==="mvp"&&rng("dlsh",s)<.6))?{k:"flop",x:{n:z.n,t:z.t,d,m:"top",lv:1,s:dlSnap(z.x)}}:{};
-        if(z.t!==ME){say("GRP",z.t,`🔴 ${bestia(1,z.ev==="su"?.22:z.ev==="c1"?.3:.45,s,"j")}${dlF(pk(DLX[z.ev],"dl"+z.ev,s),O)}${shot.k?"<br>"+pk(DLB.top,"dlb",s):""}`,shot);
+        if(z.t!==ME){say("GRP",z.t,`🔴 ${bestia(1,z.ev==="c3"?.5:0,s,"j")}${dlF(pk(DLX[z.ev],"dl"+z.ev,s),O)}${shot.k?"<br>"+pk(DLB.top,"dlb",s):""}`,shot);
           if(rng("dlr",s)<.35){const a=vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0];if(a){t0+=Math.max(3000,Math.round(ritG(a,s)/6));sayAt("GRP",a,bestia(0,.35,s,"r")+pk(DLX.rosica,"dlr2",s),t0)}}}
         else{const a=altri(s,ME)[0];if(!a)continue;say("GRP",a,`🔴 ${dlF(pk(DLX.me,"dlme",s),{...O,o:cvTag(ME)})}`,{tag:1,...shot})}}
       else if(z.ev==="flop"||z.ev==="lento"){const a=(vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0]);if(!a)continue;const shot=rng("dlsf",s)<(z.ev==="flop"?.8:.4)?{k:"flop",x:{n:z.n,t:z.t,d,m:"flop",lv:1,s:dlSnap(z.x)}}:{};say("GRP",a,`🔴 ${dlF(pk(DLX[z.ev],"dl"+z.ev,s),{...O,o:z.t===ME?cvTag(ME):TM[z.t].nick})}${shot.k?" 📸":""}`,{...(z.t===ME?{tag:1}:{}),...shot});
         if(z.t!==ME&&rng("dld",s)<.75){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,rng("dlc",s)<.3?cuginoJab(z.t,a,s):rng("dlc",s,"f")<.4?fallito(z.t,a,s):bestia(0,.4,s,"d")+pk(DLX.dif,"dld",s),t0,{q:{f:a,t:`${sur(z.n)} a ${f1(z.v)} in ${z.m} minuti`}});t0=molloDopo(z.t,s+"m",t0)}}
-      else if(z.ev==="fin"){const card={k:"flop",x:{n:z.n,t:z.t,d,m:"top",fin:1,s:dlSnap(z.x)}};if(z.t!==ME){say("GRP",z.t,bestia(1,.35,s,"f")+dlF(pk(DLB.fin,"dlbf",s),O),card);const a=vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0];if(a&&rng("dlfr",s)<.6){t0+=Math.max(3500,Math.round(ritG(a,s)/6));sayAt("GRP",a,bestia(0,.3,s,"fr")+pk(DLB.finR,"dlbr",s),t0)}}
+      else if(z.ev==="fin"){const card={k:"flop",x:{n:z.n,t:z.t,d,m:"top",fin:1,s:dlSnap(z.x)}};if(z.t!==ME){say("GRP",z.t,bestia(1,z.v>=55?.45:0,s,"f")+dlF(pk(DLB.fin,"dlbf",s),O),card);const a=vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0];if(a&&rng("dlfr",s)<.6){t0+=Math.max(3500,Math.round(ritG(a,s)/6));sayAt("GRP",a,bestia(0,.3,s,"fr")+pk(DLB.finR,"dlbr",s),t0)}}
         else{const a=altri(s,ME)[0];if(a)say("GRP",a,`🏁 ${cvTag(ME)} ${dlF(pk(["{n} chiude a {v}. Va bene, complimenti. Ma non abituarti","Tabellino di {n}: {v}. Ok, stavolta applaudo 👏","{n} a {v}. Fortuna sfacciata, ma lo metto agli atti"],"dlbm",s),O)}`,{tag:1,...card})}}
       else if(z.ev==="finF"){const a=vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0];if(!a)continue;say("GRP",a,risata(s,"ff")+"<br>"+dlF(pk(DLB.finF,"dlbff",s),{...O,o:z.t===ME?cvTag(ME):TM[z.t].nick}),{k:"flop",x:{n:z.n,t:z.t,d,m:"flop",fin:1,s:dlSnap(z.x)},...(z.t===ME?{tag:1}:{})});
         if(z.t!==ME&&rng("dlfd",s)<.75){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,rng("dlfc",s)<.3?cuginoJab(z.t,a,s):rng("dlfc",s,"f")<.45?fallito(z.t,a,s):bestia(0,.4,s,"fd")+dlF(pk(DLB.finD,"dlbd",s),{a:f1(PL[z.n].avg||0)}),t0);t0=molloDopo(z.t,s+"m",t0)}}
@@ -2427,10 +2427,10 @@ function injTick(){if(!G||!G.base||!ME)return false;let I=null;try{I=INJ}catch(e
   EV.slice(0,4).forEach((z,i)=>{const{n,t}=z,s="inj"+n+z.ev+Math.floor(now/36e5),x=I[n]||{},tip=x.tipo&&String(x.tipo).length<=60?` (${String(x.tipo).toLowerCase()})`:"",o=t===ME?cvTag(ME):TM[t].nick,O={n:cvP(n),tp:tip,o,e:VE(t),mt:cvTag(ME)};let t0=now+i*25000;
     if(z.ev==="out"){
       if(t===ME){const a=altri(s,ME)[0];if(!a)return;sayAt("GRP",a,dlF(pk(IFX.me,"ifme",s),{...O,r:risata(s,1)}),t0,{tag:1});
-        altri(s+"2",ME,a).slice(0,2).forEach((b,j)=>{t0+=Math.max(3000,Math.round(ritG(b,s,j)/5));sayAt("GRP",b,bestia(1,.15,s,"m"+j)+dlF(pk(IFX.ride,"ifr",s,j),{...O,r:risata(s,"m"+j)}),t0)})}
+        altri(s+"2",ME,a).slice(0,2).forEach((b,j)=>{t0+=Math.max(3000,Math.round(ritG(b,s,j)/5));sayAt("GRP",b,bestia(1,0,s,"m"+j)+dlF(pk(IFX.ride,"ifr",s,j),{...O,r:risata(s,"m"+j)}),t0)})}
       else{const a=altri(s,t)[0];if(!a)return;sayAt("GRP",a,dlF(pk(IFX.rotto,"ifro",s),{...O,r:risata(s,1)}),t0);
         const k=(PL[n].avg||0)>=20?3:2;altri(s+"2",t,a).slice(0,k).forEach((b,j)=>{t0+=Math.max(3000,Math.round(ritG(b,s,j)/5));sayAt("GRP",b,dlF(pk(IFX.ride,"ifr",s,j),{...O,r:risata(s,"r"+j)}),t0)});
-        t0+=Math.max(4000,Math.round(ritG(t,s)/4));const r=rng("ifd",s);sayAt("GRP",t,r<.3?bestia(0,1,s,"d")+pk(IFX.dispera,"ifd",s):r<.5?fallito(t,a,s):r<.65?mollo(s,t):pk(IFX.dispera,"ifd2",s)+cvTic(t,s),t0)}}
+        t0+=Math.max(4000,Math.round(ritG(t,s)/4));const r=rng("ifd",s);sayAt("GRP",t,r<.3?pk(IFX.dispera,"ifd",s):r<.5?fallito(t,a,s):r<.65?mollo(s,t):pk(IFX.dispera,"ifd2",s)+cvTic(t,s),t0)}}
     else if(z.ev==="dub"){const a=altri(s,t)[0];if(!a)return;sayAt("GRP",a,dlF(pk(IFX.dub,"ifdu",s),O),t0,t===ME?{tag:1}:{});
       if(t!==ME&&rng("ifd3",s)<.5){t0+=Math.max(4000,Math.round(ritG(t,s)/5));sayAt("GRP",t,pk(["Gioca, gioca. State sereni","Gufate pure, tanto gioca","Il cero accendilo per te, frate","Si allena già, tranquilli 😏"],"ifdu2",s),t0)}}
     else{if(t===ME){const a=altri(s,ME)[0];if(a)sayAt("GRP",a,`🔙 ${cvTag(ME)} ${pk(["è tornato "+cvP(n)+". Peccato, si stava bene","rientra "+cvP(n)+". Non esaltarti","ti è tornato "+cvP(n)+". Vediamo quanto dura 😂"],"ifbm",s)}`,t0,{tag:1});return}
