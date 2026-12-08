@@ -918,19 +918,13 @@ return p(T,"M82 118L44 168H166L126 112Z")+`<path fill="${W}" fill-opacity=".3" d
     const S=`M${cx} ${yT}L${cx+wi} ${yB}L${cx} ${yB-6}Z`;
     out.push(OL(o.ol||6,p(c.m,L))+p(c.d,S)+`<path d="M${cx-2} ${yT+6}L${(cx-wi*.75).toFixed(1)} ${(yB-6).toFixed(1)}" stroke="${c.h}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`+(o.trim?`<path d="${L}" fill="none" stroke="${o.trim}" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>`:""))}
   return OL(o.ol||6,tr)+out.join("")};
-const g0=OL(7,p(b,"M70 40L22 22L100 18C128 12 156 18 172 34C186 48 190 64 186 82C184 96 176 108 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96L46 86L12 58L52 62C56 52 62 46 70 40Z"))
-+p(s,"M46 86C70 110 120 122 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96Z")
-+p(sd,"M132 150L124 136L136 134ZM96 152L98 134L110 134ZM54 146L70 126L80 128ZM14 130L50 108L58 114ZM8 96L46 86L50 94Z")+`<path d="M6 76H30M14 114H34" stroke="${T}" stroke-width="4" stroke-linecap="round"/>`
-+p(s,"M22 22L70 40L84 30Z")+p(W,"M40 22L100 22C128 16 154 22 166 34C140 28 112 32 92 44C84 40 66 30 40 22Z")
-+`<path d="M156 20C180 32 192 56 186 84" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round"/>`
-+p(s,"M80 60L124 74L122 66L86 50ZM130 72L182 52L180 44L134 62Z")
-+OL(3,p(K,"M86 66L120 78L114 94C100 96 88 86 86 66ZM134 78L176 60C178 80 168 96 150 96C138 94 134 88 134 78Z"))
-+p(T,"M94 74L114 82L110 90C102 90 96 84 94 74ZM142 82L168 70C166 82 158 90 150 90C144 90 142 86 142 82Z")
-+`<circle cx="106" cy="84" r="2.5" fill="${W}"/><circle cx="154" cy="82" r="2.5" fill="${W}"/>`
-+`<g transform="translate(-8 0)">`+OL(4,p(K,"M108 104L124 100L134 104L150 100L162 106C164 128 152 148 134 150C116 148 104 128 108 104Z"))
-+p(td,"M112 128C122 122 146 122 158 128C152 142 144 148 134 148C122 148 114 140 112 128Z")+p(T,"M120 140C128 134 140 134 150 138C144 146 126 146 120 140Z")
-+p(b,"M110 104L116 118L122 102ZM128 102L134 116L140 102ZM146 102L152 114L158 104ZM120 148L126 138L130 150ZM140 150L144 138L150 146Z")
-+`</g>`+OL(5,p(b,"M150 132L168 114L184 132L176 156L160 158Z"))+p(s,"M150 132L160 158L176 156L170 146Z")+[[D0,14],[b,8]].map(([c,w])=>`<path d="M170 136L177 122L184 111L188 104M176 144L186 140L193 137M172 152L180 158L184 165" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")+`<path d="M188 104L191 97M193 137L199 135M184 165L186 171" stroke="${T}" stroke-width="5" stroke-linecap="round"/>`;
+const OR="#f97316",ORd="#c2410c",ORl="#fdba74";const ball=function(cx,cy,r,rot){return`<g transform="rotate(${rot||0} ${cx} ${cy})">`+OL(6,`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${OR}"/>`)+`<path d="M${cx} ${cy-r}A${r} ${r} 0 0 1 ${cx} ${cy+r}A${r*.35} ${r} 0 0 0 ${cx} ${cy-r}Z" fill="${ORd}" opacity=".55"/>`+`<circle cx="${cx-r*.35}" cy="${cy-r*.4}" r="${r*.22}" fill="${ORl}" opacity=".8"/>`+`<g fill="none" stroke="${D0}" stroke-width="${Math.max(2,r*.11)}" stroke-linecap="round"><path d="M${cx-r} ${cy}H${cx+r}M${cx} ${cy-r}V${cy+r}"/><path d="M${cx-r*.72} ${cy-r*.7}C${cx-r*.25} ${cy-r*.3} ${cx-r*.25} ${cy+r*.3} ${cx-r*.72} ${cy+r*.7}M${cx+r*.72} ${cy-r*.7}C${cx+r*.25} ${cy-r*.3} ${cx+r*.25} ${cy+r*.3} ${cx+r*.72} ${cy+r*.7}"/></g></g>`};
+const g0=OL(7,p(b,"M60 150C52 104 58 60 90 38C116 20 156 22 178 46C196 66 194 110 186 150L172 136L160 156L144 140L128 158L114 140L98 156L84 140L72 156Z"))
+  +p(s,"M60 150C64 132 74 124 88 122C114 134 150 132 186 118L186 150L172 136L160 156L144 140L128 158L114 140L98 156L84 140L72 156Z")+p(W,"M92 44C114 28 146 26 168 40C146 36 118 40 100 56Z")
+  +`<path d="M180 40C196 58 198 90 194 112" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round"/>`
+  +`<g transform="translate(-2 -4)">`+p(s,"M80 60L124 74L122 66L86 50ZM130 72L182 52L180 44L134 62Z")+OL(3,p(K,"M86 66L120 78L114 94C100 96 88 86 86 66ZM134 78L176 60C178 80 168 96 150 96C138 94 134 88 134 78Z"))+p(T,"M94 74L114 82L110 90C102 90 96 84 94 74ZM142 82L168 70C166 82 158 90 150 90C144 90 142 86 142 82Z")+`<circle cx="106" cy="84" r="2.5" fill="${W}"/><circle cx="154" cy="82" r="2.5" fill="${W}"/></g>`
+  +`<g transform="translate(-8 -10)">`+OL(4,p(K,"M108 104L124 100L134 104L150 100L162 106C164 128 152 148 134 150C116 148 104 128 108 104Z"))+p(td,"M112 128C122 122 146 122 158 128C152 142 144 148 134 148C122 148 114 140 112 128Z")+p(T,"M120 140C128 134 140 134 150 138C144 146 126 146 120 140Z")+p(b,"M110 104L116 118L122 102ZM128 102L134 116L140 102ZM146 102L152 114L158 104ZM120 148L126 138L130 150ZM140 150L144 138L150 146Z")+`</g>`
+  +ball(177,138,20,-10)+`<g transform="translate(1 12)">`+OL(5,p(b,"M148 128C160 148 184 154 198 144L198 134C186 142 166 138 156 122Z"))+p(s,"M150 132C162 148 184 152 198 144L198 140C184 148 164 144 152 130Z")+`</g>`;
 return g0+tree(42,34,150,38,4,{trim:T})+`<path d="M8 128C30 118 52 124 70 110" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" opacity=".9"/><path d="M8 128C30 118 52 124 70 110" fill="none" stroke="${T}" stroke-width="2" stroke-linecap="round"/>`}
 });
 /* 4 STILI di logo: 1 pallone col nastro · 2 scudo · 3 sigillo rotondo con la scritta in cerchio · 4 mascotte su stella con la scritta grande */
