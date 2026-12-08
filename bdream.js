@@ -2808,17 +2808,17 @@ async function magliaImg(t,p){let sv=maglia0(t,jn(p.n),kitK(t));
 const logoImg=t=>ldImg(logoUrl(t));
 
 /* ============ CAMPI A TEMA (come Dreamers): parquet scelto per ogni squadra, aree colorate, linee e strisce nel colore della squadra ============ */
-const CWOOD={classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#1c1d22","#34353c"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
-/* [legno, motivo, opzioni]: o.tinta = quanto il parquet prende il colore della squadra (0-1), o.lc = colore linee */
-const CSTY={ORC:["maple","orizz",{tinta:.18}],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag",{tinta:.12}],FIR:["classic","spina",{tinta:.15}],BIS:["walnut","nodi"],GAT:["bamboo","vena",{tinta:.22}],
- MUS:["classic","doghe",{tinta:.12}],SHA:["maple","orizz",{tinta:.22}],OWL:["ash","quadri",{tinta:.18}],RAT:["sand","diag"],COR:["slate","orizz",{tinta:.2}],ROA:["sand","nodi"],POL:["ice","doghe",{tinta:.15}],
- CUD:["maple","onda",{tinta:.2}],RHI:["bamboo","quadri"],DRA:["mahogany","spina",{tinta:.1}],KRA:["ebony","vena",{tinta:.35}],SCO:["sand","diag"],PAN:["ebony","spina",{tinta:.3}],CON:["ash","orizz"],
- FLA:["maple","quadri",{tinta:.3}],YET:["ice","vena",{tinta:.2}],TIT:["honey","doghe"],BEA:["walnut","nodi"],TIG:["classic","diag"],BDG:["maple","spina",{tinta:.15}],RAM:["ash","nodi",{tinta:.2}],
- PEL:["maple","orizz",{tinta:.25}],WIZ:["ebony","quadri",{tinta:.45}],KNI:["ash","quadri"],HOR:["honey","esa"],KAN:["bamboo","doghe",{tinta:.15}],COY:["walnut","nodi",{tinta:.1}],
- INV:["ebony","esa",{tinta:.55}],GHO:["slate","vena",{tinta:.15}],COU:["classic","spina",{tinta:.2}],TOR:["cherry","doghe",{tinta:.12}],
- WHA:["maple","onda",{tinta:.25}],SEL:["ice","doghe",{tinta:.18}],KCR:["walnut","spina",{tinta:.12}]};
+const CWOOD={classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#3a2519","#5a3b27"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
+/* [legno, motivo, opzioni]: parquet sempre del suo colore naturale (il colore della squadra va solo su aree, linee, strisce e cornice), o.lc = colore linee */
+const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["bamboo","vena"],
+ MUS:["classic","doghe"],SHA:["maple","orizz"],OWL:["ash","quadri"],RAT:["sand","diag"],COR:["ash","orizz"],ROA:["sand","nodi"],POL:["maple","doghe"],
+ CUD:["maple","orizz"],RHI:["bamboo","quadri"],DRA:["mahogany","spina"],KRA:["ebony","vena"],SCO:["sand","diag"],PAN:["ebony","spina"],CON:["ash","orizz"],
+ FLA:["maple","quadri"],YET:["maple","vena"],TIT:["honey","doghe"],BEA:["walnut","nodi"],TIG:["classic","diag"],BDG:["maple","spina"],RAM:["ash","nodi"],
+ PEL:["maple","orizz"],WIZ:["ebony","quadri"],KNI:["ash","quadri"],HOR:["honey","spina"],KAN:["bamboo","doghe"],COY:["walnut","nodi"],
+ INV:["ebony","spina"],GHO:["walnut","vena"],COU:["classic","spina"],TOR:["cherry","doghe"],
+ WHA:["maple","orizz"],SEL:["maple","doghe"],KCR:["walnut","spina"]};
 const cMix=(a,b,q)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round((A>>s&255)*(1-q)+(B>>s&255)*q);return"#"+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)};
-function campoTema(t){const c=TM[t],s=CSTY[t]||["classic","doghe",{}],o=s[2]||{},w=CWOOD[s[0]]||CWOOD.classic,q=o.tinta||0;
+function campoTema(t){const c=TM[t],s=CSTY[t]||["classic","doghe",{}],o=s[2]||{},w=CWOOD[s[0]]||CWOOD.classic,q=0;
   const w0=cMix(w[0],c.bg,q),w1=cMix(w[1],c.bg,q),fl=jLum(cMix(w0,w1,.5));
   /* linee: il colore "trim" se si legge sul parquet, altrimenti bianco (parquet scuro) o il colore della squadra scurito (parquet chiaro) */
   const tr=c.trim,ok=x=>Math.abs(jLum(x)-fl)>.3;
@@ -2850,7 +2850,7 @@ function campoSquadraSvg(t,id,logo){const c=TM[t],PV=campoPav(t,id,3,6,94,106),T
     <rect width="100" height="128.8" fill="${a}"/><rect y="0" width="100" height="1.2" fill="${T.st}" opacity=".9"/>
     <g transform="translate(0,9.785) scale(1,1.0358)">${PV.body}
      <rect x="34" y="6" width="32" height="38" fill="${T.paint}" fill-opacity=".9"/><path d="M39 44A11 11 0 0 0 61 44Z" fill="${T.paint}" fill-opacity=".55"/>
-     <path d="M7 6V20A43 43 0 0 0 93 20V6Z" fill="${T.paint}" fill-opacity=".12"/><path d="M39 112A11 11 0 0 1 61 112Z" fill="${T.paint}" fill-opacity=".9"/>
+     <path d="M39 112A11 11 0 0 1 61 112Z" fill="${T.paint}" fill-opacity=".9"/>
      <g fill="none" stroke="${T.st}" stroke-width=".9" stroke-opacity=".95"><path d="M5 6V112M95 6V112"/><rect x="35.3" y="6" width="29.4" height="36.7"/></g>
      <g fill="none" stroke="${T.lc}" stroke-width=".8"><path d="M3 6H97M3.3 6V112M96.7 6V112M3 111.7H97"/><rect x="34" y="6" width="32" height="38"/><path d="M39 44A11 11 0 0 0 61 44"/><path d="M39 44A11 11 0 0 1 61 44" stroke-dasharray="1.6 1.3"/><path d="M7 6V20A43 43 0 0 0 93 20V6"/><circle cx="50" cy="112" r="11"/><circle cx="50" cy="112" r="4"/></g></g>
     <g font-family="CourtBlock,Impact,Arial Narrow,sans-serif" font-size="${afs.toFixed(2)}" letter-spacing=".5" fill="#fff" stroke="${astk}" stroke-width=".45" stroke-linejoin="round" paint-order="stroke"><text x="${(50-TX).toFixed(2)}" y="${ay}" text-anchor="end">${c.city.toUpperCase()}</text><text x="${(50+TX).toFixed(2)}" y="${ay}" text-anchor="start">${c.nick.toUpperCase()}</text></g>
@@ -2909,9 +2909,8 @@ async function campoDraw(cv,k,a,b,dream){
   const TA=campoTema(a),TB=campoTema(b);
   {const s=100/cw,H=ch*s,hh=H/2,PA=campoPav(a,'fa',0,0,100,hh),PB=campoPav(b,'fb',0,hh,100,hh),u=v=>(v*s).toFixed(2);
     const KX=u(cx-M-125),KW=u(250),i9=9*s,R3=cw*.42*s,cxs=(cx-M)*s,st=26*s;
-    const end=(T,N)=>{const by=N?i9:H-i9,d=N?1:-1,ky=N?by:by-250*s,ay=by+d*140*s,ft=by+d*250*s;
-      return`<path d="M${(cxs-R3).toFixed(2)} ${by}V${ay.toFixed(2)}A${R3.toFixed(2)} ${R3.toFixed(2)} 0 0 ${N?0:1} ${(cxs+R3).toFixed(2)} ${ay.toFixed(2)}V${by}Z" fill="${T.paint}" fill-opacity=".13"/>`+
-      `<path d="M${(cxs-100*s).toFixed(2)} ${ft.toFixed(2)}A${u(100)} ${u(100)} 0 0 ${N?0:1} ${(cxs+100*s).toFixed(2)} ${ft.toFixed(2)}Z" fill="${T.paint}" fill-opacity=".55"/>`+
+    const end=(T,N)=>{const by=N?i9:H-i9,d=N?1:-1,ky=N?by:by-250*s,ft=by+d*250*s;
+      return`<path d="M${(cxs-100*s).toFixed(2)} ${ft.toFixed(2)}A${u(100)} ${u(100)} 0 0 ${N?0:1} ${(cxs+100*s).toFixed(2)} ${ft.toFixed(2)}Z" fill="${T.paint}" fill-opacity=".55"/>`+
       `<rect x="${KX}" y="${ky.toFixed(2)}" width="${KW}" height="${u(250)}" fill="${T.paint}" fill-opacity=".9"/>`+
       `<rect x="${u(cx-M-125+14)}" y="${(N?ky:ky+14*s).toFixed(2)}" width="${u(250-28)}" height="${u(250-14)}" fill="none" stroke="${T.st}" stroke-width="${u(7)}"/>`+
       `<path d="M${u(30)} ${N?0:hh} V${N?hh:H} M${u(cw-30)} ${N?0:hh} V${N?hh:H}" stroke="${T.st}" stroke-width="${u(9)}" stroke-opacity=".9"/>`+
