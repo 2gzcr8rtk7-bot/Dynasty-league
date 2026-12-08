@@ -1158,9 +1158,26 @@ function dNext(){if(DS.mode==="sn")return snNext(true);if(ORD.every(t=>dSlots(t)
   let g=0;while(dSlots(ORD[DS.ni%N])<=0&&g<N+1){DS.ni++;g++}const t=ORD[DS.ni%N];DS.ni++;
   if(!BOT.includes(t)){DS.cur={chiama:t};return}
   /* il bot chiama: il giocatore che vuole di più tra quelli che può prendere (a volte una stella per far spendere gli altri) */
-  const pres=dPres(),av=dPool().filter(o=>!pres.has(o.n)&&dNeed(t,o.r));const sc=o=>bv(t,o.n)*(.85+.3*hash(DS.seed+t+o.n+DS.ni));
-  const pick=av.sort((a,b)=>sc(b)-sc(a))[0];
-  if(!pick){if((DS._g=(DS._g||0)+1)>N*2){DS.done=true;DS.cur=null;return}return dNext()}DS._g=0;DS.cur={n:pick.n,p:1,lead:t,da:t,steps:[[t,1]]};dWar();dAuto()}
+  const pres=dPres(),av=dPool().filter(o=>!pres.has(o.n)&&dNeed(t,o.r));const S=dStrat(t,av),pick=S&&S.o;
+  if(!pick){if((DS._g=(DS._g||0)+1)>N*2){DS.done=true;DS.cur=null;return}return dNext()}DS._g=0;DS.cur={n:pick.n,p:1,lead:t,da:t,steps:[[t,1]],st:S.m};dWar();dAuto()}
+/* STRATEGIA DI CHIAMATA DEI BOT: ogni chiamata sceglie una mossa in base al carattere del GM, alla fase del draft, ai crediti suoi e degli altri e ai ruoli che finiscono.
+   Tutto dipende solo dal codice della lega e dallo stato del draft (niente caso vero): con lo stesso codice e le stesse mosse il draft è identico su ogni telefono */
+const DST={voglio:"punta al giocatore che vuole di più",drena:"lo chiama per far spendere gli altri",ruolo:"si copre nel ruolo che sta finendo",affare:"va a caccia dell'affare",sorpresa:"chiamata a sorpresa",tasca:"lo chiama ora che chi ha più crediti non ha posto in quel ruolo"};
+function dStrat(t,av){if(!av.length)return null;const P=TM[t].P,pr=prezzi(),h=k=>hash(DS.seed+"|st|"+t+"|"+DS.ni+"|"+k),fase=DS.log.length/Math.max(1,N*NROSA),sl=Math.max(1,dSlots(t)),per=DS.bud[t]/sl,p=n=>pr[n]||1;
+  const altri=ORD.filter(x=>x!==t&&dSlots(x)>0),riv=o=>altri.filter(x=>dNeed(x,o.r)&&dCap(x)>=p(o.n)*.8).length,ricchi=altri.slice().sort((a,b)=>dCap(b)-dCap(a)).slice(0,3);
+  const best=(L,f)=>L.length?L.reduce((a,o)=>{const v=f(o)*(.85+.3*h(o.n));return!a||v>a.v?{o,v}:a},null).o:null;
+  /* scarsità per ruolo: quanti posti servono ancora a tutti contro quanti giocatori buoni restano */
+  const pres=dPres(),scar={};["G","F","C"].forEach(r=>{if(!dNeed(t,r)){scar[r]=0;return}const need=ORD.reduce((a,x)=>a+Math.max(0,DQ[r]-DS.rose[x].filter(y=>PL[y[0]].r===r).length),0),left=dPool().filter(o=>o.r===r&&!pres.has(o.n)&&p(o.n)>=4).length;scar[r]=need/Math.max(1,left)});
+  const rS=Object.keys(scar).sort((a,b)=>scar[b]-scar[a])[0],libR=["G","F","C"].filter(r=>dNeed(t,r)&&ricchi.filter(x=>dNeed(x,r)).length<=Math.max(0,ricchi.length-2));
+  const W={voglio:1+.7*(P.star-1)+(fase<.12?.2:0)+(P.spend>.8?.3:0),drena:(fase<.6?.35:.08)+.7*(1-P.spend)+(per>30?.25:0),ruolo:.12+Math.max(0,scar[rS]-.9)*1.4,affare:(fase<.2?.04:.12)+1.1*(1-P.spend)*Math.min(1,fase*1.6)+(per<14?.7:0),sorpresa:.22+.25*h("carattere"),tasca:libR.length&&fase>.15?.45:0};
+  const tot=Object.values(W).reduce((a,b)=>a+b,0);let x=h("mossa")*tot,m="voglio";for(const k in W){x-=W[k];if(x<=0){m=k;break}}
+  let o=null;
+  if(m==="drena")o=best(av.filter(z=>p(z.n)>=Math.max(12,per*1.25)&&riv(z)>=2),z=>p(z.n)*riv(z)*(1.15-.3*Math.min(1,bv(t,z.n)/Math.max(1,mval(z.n)))));
+  else if(m==="ruolo")o=best(av.filter(z=>z.r===rS),z=>bv(t,z.n));
+  else if(m==="affare")o=best(av.filter(z=>p(z.n)<=Math.max(5,per*1.1)&&(fase>.6||p(z.n)>=3)),z=>bv(t,z.n)/(p(z.n)+8));
+  else if(m==="sorpresa"){const L=av.slice().sort((a,b)=>bv(t,b.n)-bv(t,a.n)).slice(0,24);o=L[Math.floor(Math.pow(h("sor"),1.4)*L.length)]||null}
+  else if(m==="tasca")o=best(av.filter(z=>libR.includes(z.r)),z=>bv(t,z.n));
+  if(!o){m="voglio";o=best(av,z=>bv(t,z.n))}return{o,m}}
 function dAuto(){const c=DS.cur;if(!c||!c.n)return;if(BOT.includes(c.lead)&&MAN().every(m=>!dNeed(m,PL[c.n].r)||dCap(m)<=c.p||dSlots(m)<=0)){dAss();dNext()}}
 function dSnap(){const z=JSON.parse(JSON.stringify({bud:DS.bud,rose:DS.rose,ni:DS.ni,pk:DS.pk||0,cur:DS.cur,log:DS.log}));DS.hist=(DS.hist||[]).concat([z]).slice(-15)}
 function dAss(){const c=DS.cur;if(!c||!c.n)return;if(!dNeed(c.lead,PL[c.n].r)||dSlots(c.lead)<=0){DS.cur=null;return}dSnap();DS.rose[c.lead].push([c.n,c.p]);DS.bud[c.lead]-=c.p;DS.log.push([c.n,c.lead,c.p]);DS.cur=null}
@@ -3140,7 +3157,7 @@ function vDraft0(){DS=G.ds;if(G.base)return`<div class="cdcta win"><b>Draft fatt
     <div class="cdlist">${av.map(o=>`<button class="cdrow" data-cd="dcall" data-n="${H(o.n)}"><span class="cdj">${maglia("FA",o.n)}</span><span class="cdnm"><b>${H(o.n)}${injOut2(o.n)?" 🚑":""}</b><small>${RS[o.r]} · ${H(o.nba)} · ${o.age} anni · media ${f1(o.avg)} · valore ${Math.round(o.D)}${vDelta(o.n)}</small></span><span class="pdkx ${lvl(val(o.n))}"><b>${f1(val(o.n))}</b></span><span class="cdv">~${prezzi()[o.n]}<small>cr</small></span></button>`).join("")}</div>`}
   else if(c&&c.n){const o=PL[c.n],MN=MAN(),WH=MN.includes(BDV.dwho)&&BDV.dwho!==c.lead?BDV.dwho:(MN.find(m=>m!==c.lead&&dNeed(m,o.r)&&dCap(m)>c.p&&dSlots(m)>0)||ME),can=c.lead!==WH&&dNeed(WH,o.r)&&dCap(WH)>c.p&&dSlots(WH)>0,mx=dCap(WH),manL=MN.includes(c.lead),chi=MN.length>1?`<div class="cdsteps">Offre: ${MN.filter(m=>m!==c.lead).map(m=>`<button data-cd="dwho" data-t="${m}" aria-pressed="${m===WH}">${lg(m,"s")}${m===ME?"Tu":TM[m].nick}</button>`).join("")}</div>`:"";
     top=`<div class="cdauc live"><small>All'asta · chiamato dai ${TM[c.da].nick}</small><div class="cdauch"><span class="cdj big">${maglia("FA",c.n)}</span><div><b>${H(c.n)}</b><small>${RN[o.r]} · ${H(nbaN(o.nba))} · ${o.age} anni · media ${f1(o.avg)} · VAL ${f1(val(c.n))} · dinastia ${Math.round(o.D)} · stima ~${prezzi()[c.n]} cr · ${((o.D||0)/Math.max(1,c.lead&&c.lead!==ME?(c.p||0)+1:(c.p||1))).toFixed(1).replace(".",",")}</small></div></div>
-    <div class="cdsteps">${(c.steps||[]).map(([t,p])=>`<span>${lg(t,"s")}${TM[t].nick} <b>${p}</b></span>`).join("")}</div>${c.bm?`<small class="cdhint">🤖 ${c.bmx&&c.bmx[1]>1?`Puntata massima dei bot: <b>${c.bmx[1]} cr</b> (${TM[c.bmx[0]].nick})`:"Nessun bot è interessato"}. I bot non rilanciano più: l'asta è tra voi.</small>`:""}
+    <div class="cdsteps">${(c.steps||[]).map(([t,p])=>`<span>${lg(t,"s")}${TM[t].nick} <b>${p}</b></span>`).join("")}</div>${c.st&&c.da&&BOT.includes(c.da)&&DST[c.st]?`<small class="cdhint">🎯 ${TM[c.da].nick}: ${DST[c.st]}</small>`:""}${c.bm?`<small class="cdhint">🤖 ${c.bmx&&c.bmx[1]>1?`Puntata massima dei bot: <b>${c.bmx[1]} cr</b> (${TM[c.bmx[0]].nick})`:"Nessun bot è interessato"}. I bot non rilanciano più: l'asta è tra voi.</small>`:""}
     <div class="cdlead">${lg(c.lead)}<b>${c.p} crediti</b><small>offerta più alta: ${TM[c.lead].name}</small></div>
     ${manL?`<div class="cdbids"><button data-cd="dok">${c.lead===ME?"Aggiudicato a te":"Aggiudicato ai "+TM[c.lead].nick} per ${c.p} ✔</button></div><small class="cdhint">Nessun bot rilancia oltre ${c.p}.</small>${MN.length>1&&can?`${chi}<div class="cdbids">${[1,2,5,10].filter(x=>c.p+x<=mx).map(x=>`<button data-cd="dbid" data-v="${c.p+x}" data-w="${WH}">${c.p+x}<small>+${x}</small></button>`).join("")}</div>`:""}`:can?`${chi}<div class="cdbids">${[1,2,5,10].filter(x=>c.p+x<=mx).map(x=>`<button data-cd="dbid" data-v="${c.p+x}" data-w="${WH}">${c.p+x}<small>+${x}</small></button>`).join("")}<input type="number" class="cdin" id="bddbid" data-w="${WH}" min="${c.p+1}" max="${mx}" placeholder="${c.p+1}–${mx}"><button data-cd="dbidv">Offri</button></div><button class="cdbtn alt" data-cd="dpass">Lascio ai ${TM[c.lead].nick} per ${c.p}</button>`:`<button class="cdbtn" data-cd="dpass">Avanti (non puoi offrire)</button>`}</div>`}
   const ult=DS.log.slice(-6).reverse(),fatti=ORD.reduce((a,t)=>a+DS.rose[t].length,0);
