@@ -2817,7 +2817,7 @@ const logoImg=t=>ldImg(logoUrl(t));
 /* ============ CAMPI A TEMA (come Dreamers): parquet scelto per ogni squadra, aree colorate, linee e strisce nel colore della squadra ============ */
 const CWOOD={bianco:["#e7d9bf","#f7eedd"],classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#3a2519","#5a3b27"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
 /* [legno, motivo, opzioni]: parquet sempre del suo colore naturale (il colore della squadra va solo su aree, linee, strisce e cornice), o.lc = colore linee */
-const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["bamboo","vena"],
+const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["ash","doghe",{col:{bg:"#16a34a",trim:"#fbbf24"}}],
  MUS:["classic","doghe"],SHA:["maple","orizz"],OWL:["ash","quadri"],RAT:["sand","diag"],COR:["ash","orizz"],ROA:["sand","nodi"],POL:["maple","doghe"],
  CUD:["maple","orizz"],RHI:["bamboo","quadri"],DRA:["mahogany","spina"],KRA:["ebony","vena"],SCO:["sand","diag"],PAN:["ebony","spina"],CON:["ash","orizz"],
  FLA:["maple","quadri"],YET:["maple","vena"],TIT:["honey","doghe"],BEA:["sand","doghe"],TIG:["classic","diag"],BDG:["maple","spina"],RAM:["ash","nodi"],
@@ -2825,7 +2825,9 @@ const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],
  INV:["bianco","doghe"],GHO:["walnut","vena"],COU:["classic","spina"],TOR:["cherry","doghe"],
  WHA:["maple","orizz"],SEL:["maple","doghe"],KCR:["walnut","spina"]};
 const cMix=(a,b,q)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round((A>>s&255)*(1-q)+(B>>s&255)*q);return"#"+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)};
-function campoTema(t){const c=TM[t],s=CSTY[t]||["classic","doghe",{}],o=s[2]||{},w=CWOOD[s[0]]||CWOOD.classic,q=0;
+/* colori del campo: quelli della squadra, oppure quelli scelti apposta per il campo (CSTY[t][2].col) */
+const cTM=t=>{const x=CSTY[t]&&CSTY[t][2]&&CSTY[t][2].col;return x?Object.assign({},TM[t],x):TM[t]};
+function campoTema(t){const c=cTM(t),s=CSTY[t]||["classic","doghe",{}],o=s[2]||{},w=CWOOD[s[0]]||CWOOD.classic,q=0;
   const w0=cMix(w[0],c.bg,q),w1=cMix(w[1],c.bg,q),fl=jLum(cMix(w0,w1,.5));
   /* linee: il colore "trim" se si legge sul parquet, altrimenti bianco (parquet scuro) o il colore della squadra scurito (parquet chiaro) */
   const tr=c.trim,ok=x=>Math.abs(jLum(x)-fl)>.3;
@@ -2851,7 +2853,7 @@ function campoPav(t,id,x,y,w,h){const T=campoTema(t);
   return{defs:`<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="${T.w0}"/><stop offset=".5" stop-color="${T.w1}"/><stop offset="1" stop-color="${T.w0}"/></linearGradient>${cWoodPat(T.pat,id+"p")}<radialGradient id="${id}s" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>`,
     body:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}w)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}p)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}s)"/>`,T}}
 /* campo della squadra (pagina squadra): grembiule col colore della squadra, parquet a tema, area e lunetta dipinte, linee e striscia interna nei colori della squadra */
-function campoSquadraSvg(t,id,logo){const c=TM[t],PV=campoPav(t,id,3,6,94,106),T=PV.T,a=T.ap;
+function campoSquadraSvg(t,id,logo){const c=cTM(t),PV=campoPav(t,id,3,6,94,106),T=PV.T,a=T.ap;
   const aL=Math.max(c.city.length,c.nick.length),afs=Math.min(7.2,(35-(aL-1)*.5)/(aL*.49)),TX=11,ay=(8+afs*.43).toFixed(2),astk=shade0(c.bg,.55);
   return`<svg class="cbg" viewBox="0 0 100 128.8" preserveAspectRatio="none" aria-hidden="true"><defs>${PV.defs}</defs>
     <rect width="100" height="128.8" fill="${a}"/><rect y="0" width="100" height="1.2" fill="${T.st}" opacity=".9"/>
