@@ -2757,6 +2757,53 @@ async function magliaImg(t,p){let sv=maglia0(t,jn(p.n),kitK(t));
   return ldImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(sv))}
 const logoImg=t=>ldImg(logoUrl(t));
 
+/* ============ CAMPI A TEMA (come Dreamers): parquet scelto per ogni squadra, aree colorate, linee e strisce nel colore della squadra ============ */
+const CWOOD={classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#1c1d22","#34353c"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
+/* [legno, motivo, opzioni]: o.tinta = quanto il parquet prende il colore della squadra (0-1), o.lc = colore linee */
+const CSTY={ORC:["maple","orizz",{tinta:.18}],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag",{tinta:.12}],FIR:["classic","spina",{tinta:.15}],BIS:["walnut","nodi"],GAT:["bamboo","vena",{tinta:.22}],
+ MUS:["classic","doghe",{tinta:.12}],SHA:["maple","orizz",{tinta:.22}],OWL:["ash","quadri",{tinta:.18}],RAT:["sand","diag"],COR:["slate","orizz",{tinta:.2}],ROA:["sand","nodi"],POL:["ice","doghe",{tinta:.15}],
+ CUD:["maple","onda",{tinta:.2}],RHI:["bamboo","quadri"],DRA:["mahogany","spina",{tinta:.1}],KRA:["ebony","vena",{tinta:.35}],SCO:["sand","diag"],PAN:["ebony","spina",{tinta:.3}],CON:["ash","orizz"],
+ FLA:["maple","quadri",{tinta:.3}],YET:["ice","vena",{tinta:.2}],TIT:["honey","doghe"],BEA:["walnut","nodi"],TIG:["classic","diag"],BDG:["maple","spina",{tinta:.15}],RAM:["ash","nodi",{tinta:.2}],
+ PEL:["maple","orizz",{tinta:.25}],WIZ:["ebony","quadri",{tinta:.45}],KNI:["ash","quadri"],HOR:["honey","esa"],KAN:["bamboo","doghe",{tinta:.15}],COY:["walnut","nodi",{tinta:.1}],
+ INV:["ebony","esa",{tinta:.55}],GHO:["slate","vena",{tinta:.15}],COU:["classic","spina",{tinta:.2}],TOR:["cherry","doghe",{tinta:.12}]};
+const cMix=(a,b,q)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round((A>>s&255)*(1-q)+(B>>s&255)*q);return"#"+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)};
+function campoTema(t){const c=TM[t],s=CSTY[t]||["classic","doghe",{}],o=s[2]||{},w=CWOOD[s[0]]||CWOOD.classic,q=o.tinta||0;
+  const w0=cMix(w[0],c.bg,q),w1=cMix(w[1],c.bg,q),fl=jLum(cMix(w0,w1,.5));
+  /* linee: il colore "trim" se si legge sul parquet, altrimenti bianco (parquet scuro) o il colore della squadra scurito (parquet chiaro) */
+  const tr=c.trim,ok=x=>Math.abs(jLum(x)-fl)>.3;
+  const lc=o.lc||(ok(tr)?tr:ok(c.bg)?c.bg:fl<.5?"#ffffff":shade0(c.bg,.55));
+  /* area dipinta: colore della squadra; se si confonde col parquet lo scurisco */
+  const paint=Math.abs(jLum(c.bg)-fl)<.14?shade0(c.bg,fl<.45?-.25:.35):c.bg;
+  /* striscia interna (lungo il perimetro): il trim, oppure il colore squadra se il trim è uguale alle linee */
+  const st=lc===tr?c.bg:tr;
+  return{w0,w1,pat:s[1],lc,paint,st,ap:shade0(c.bg,.22),fl}}
+/* motivi del parquet (unità: campo largo 100) */
+function cWoodPat(k,id){const L=(o,w)=>`stroke="#000" stroke-opacity="${o}" stroke-width="${w}"`,P=(w,h,x,r)=>`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"${r?` patternTransform="rotate(${r})"`:""}>${x}</pattern>`;
+ if(k==="spina")return P(6,6,`<path d="M0 0L3 3L6 0Z" fill="#fff" fill-opacity=".08"/><path d="M0 6L3 3L6 6Z" fill="#000" fill-opacity=".07"/><path d="M0 0L3 3L6 0M0 6L3 3L6 6" fill="none" ${L(.2,.3)}/>`);
+ if(k==="orizz")return P(46,14,`<rect y="3.5" width="46" height="3.5" fill="#fff" fill-opacity=".06"/><rect y="10.5" width="46" height="3.5" fill="#fff" fill-opacity=".06"/><path d="M0 3.5H46M0 7H46M0 10.5H46M0 14H46M14 0V3.5M33 3.5V7M6 7V10.5M25 10.5V14" fill="none" ${L(.16,.25)}/>`);
+ if(k==="diag")return P(10,10,`<rect width="5" height="10" fill="#fff" fill-opacity=".07"/><path d="M0 0V10M5 0V10M0 3H5M5 7H10" fill="none" ${L(.16,.25)}/>`,45);
+ if(k==="quadri")return P(12,12,`<rect width="6" height="6" fill="#fff" fill-opacity=".07"/><rect x="6" y="6" width="6" height="6" fill="#fff" fill-opacity=".07"/><path d="M1.5 0V6M3 0V6M4.5 0V6M7.5 6V12M9 6V12M10.5 6V12M6 1.5H12M6 3H12M6 4.5H12M0 7.5H6M0 9H6M0 10.5H6" fill="none" ${L(.1,.18)}/><path d="M0 0H12M0 6H12M6 0V12M0 0V12" fill="none" ${L(.22,.3)}/>`);
+ if(k==="vena")return P(25,60,`<rect width="12.5" height="60" fill="#fff" fill-opacity=".035"/><path d="M2 0C5 15-1 30 3 45S2 57 2 60M7 0C10 12 4 28 8 42S7 56 7 60M12.5 0C9 14 15 30 11 44S13 56 12.5 60M18 0C21 15 16 28 19 43S18 57 18 60M23 0C25 10 21 30 24 45S23 55 23 60" fill="none" ${L(.22,.3)}/><path d="M0 0V60M12.5 0V60" fill="none" ${L(.1,.25)}/>`);
+ if(k==="nodi")return P(20,64,`<rect x="10" width="10" height="64" fill="#fff" fill-opacity=".06"/><path d="M0 0V64M10 0V64M0 30H10M10 52H20" fill="none" ${L(.2,.3)}/><path d="M2 0C3 20 1 40 2 64M7 0C6 20 8 40 7 64M13 0C12 20 14 40 13 64M18 0C19 20 17 40 18 64" fill="none" ${L(.07,.2)}/><ellipse cx="5" cy="14" rx="1.1" ry="1.7" fill="#000" fill-opacity=".28"/><ellipse cx="5" cy="14" rx="2.5" ry="3.8" fill="none" ${L(.18,.22)}/><ellipse cx="15" cy="43" rx="1.1" ry="1.7" fill="#000" fill-opacity=".28"/><ellipse cx="15" cy="43" rx="2.5" ry="3.8" fill="none" ${L(.18,.22)}/>`);
+ if(k==="esa")return P(9,15.6,`<path d="M0 0L4.5 2.6V7.8L0 10.4M9 0L4.5 2.6M4.5 7.8L9 10.4M0 10.4V15.6M9 10.4V15.6" fill="none" ${L(.24,.3)}/><path d="M4.5 2.6L9 0V10.4L4.5 7.8Z" fill="#fff" fill-opacity=".05"/>`);
+ if(k==="onda")return P(14,6,`<rect width="14" height="3" fill="#fff" fill-opacity=".05"/><path d="M0 3Q3.5 1.6 7 3T14 3M0 6Q3.5 4.6 7 6T14 6" fill="none" ${L(.16,.25)}/>`);
+ return P(5,112,`<rect width="5" height="112" fill="none" stroke="#000" stroke-opacity=".09" stroke-width=".25"/><path d="M0 37H5M2.5 83H5" stroke="#000" stroke-opacity=".06" stroke-width=".25"/>`)}
+/* pavimento di una metà campo (SVG, unità 100 di larghezza): parquet + motivo + lucido */
+function campoPav(t,id,x,y,w,h){const T=campoTema(t);
+  return{defs:`<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="${T.w0}"/><stop offset=".5" stop-color="${T.w1}"/><stop offset="1" stop-color="${T.w0}"/></linearGradient>${cWoodPat(T.pat,id+"p")}<radialGradient id="${id}s" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>`,
+    body:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}w)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}p)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}s)"/>`,T}}
+/* campo della squadra (pagina squadra): grembiule col colore della squadra, parquet a tema, area e lunetta dipinte, linee e striscia interna nei colori della squadra */
+function campoSquadraSvg(t,id,logo){const c=TM[t],PV=campoPav(t,id,3,6,94,106),T=PV.T,a=T.ap;
+  const aL=Math.max(c.city.length,c.nick.length),afs=Math.min(7.2,(35-(aL-1)*.5)/(aL*.49)),TX=11,ay=(8+afs*.43).toFixed(2),astk=shade0(c.bg,.55);
+  return`<svg class="cbg" viewBox="0 0 100 128.8" preserveAspectRatio="none" aria-hidden="true"><defs>${PV.defs}</defs>
+    <rect width="100" height="128.8" fill="${a}"/><rect y="0" width="100" height="1.2" fill="${T.st}" opacity=".9"/>
+    <g transform="translate(0,9.785) scale(1,1.0358)">${PV.body}
+     <rect x="34" y="6" width="32" height="38" fill="${T.paint}" fill-opacity=".9"/><path d="M39 44A11 11 0 0 0 61 44Z" fill="${T.paint}" fill-opacity=".55"/>
+     <path d="M7 6V20A43 43 0 0 0 93 20V6Z" fill="${T.paint}" fill-opacity=".12"/><path d="M39 112A11 11 0 0 1 61 112Z" fill="${T.paint}" fill-opacity=".9"/>
+     <g fill="none" stroke="${T.st}" stroke-width=".9" stroke-opacity=".95"><path d="M5 6V112M95 6V112"/><rect x="35.3" y="6" width="29.4" height="36.7"/></g>
+     <g fill="none" stroke="${T.lc}" stroke-width=".8"><path d="M3 6H97M3.3 6V112M96.7 6V112M3 111.7H97"/><rect x="34" y="6" width="32" height="38"/><path d="M39 44A11 11 0 0 0 61 44"/><path d="M39 44A11 11 0 0 1 61 44" stroke-dasharray="1.6 1.3"/><path d="M7 6V20A43 43 0 0 0 93 20V6"/><circle cx="50" cy="112" r="11"/><circle cx="50" cy="112" r="4"/></g></g>
+    <g font-family="CourtBlock,Impact,Arial Narrow,sans-serif" font-size="${afs.toFixed(2)}" letter-spacing=".5" fill="#fff" stroke="${astk}" stroke-width=".45" stroke-linejoin="round" paint-order="stroke"><text x="${(50-TX).toFixed(2)}" y="${ay}" text-anchor="end">${c.city.toUpperCase()}</text><text x="${(50+TX).toFixed(2)}" y="${ay}" text-anchor="start">${c.nick.toUpperCase()}</text></g>
+    <image href="${logo}" x="40.5" y=".3" width="19" height="15.4" preserveAspectRatio="xMidYMid meet"/></svg>`}
 /* ============ VISUALE CAMPO (stessa di Dreamers: codice di campoScontro con i dati del College) ============ */
 const CAMPO=(function(drWeek,drTeam,TEAMS,ROSTER,drSettimana,dmJer,shLogo,ruoloDi,tvNm){
 function rrp(x,X,Y,W,H,tl,tr,br,bl){x.beginPath();x.moveTo(X+tl,Y);x.lineTo(X+W-tr,Y);x.arcTo(X+W,Y,X+W,Y+tr,tr);x.lineTo(X+W,Y+H-br);x.arcTo(X+W,Y+H,X+W-br,Y+H,br);x.lineTo(X+bl,Y+H);x.arcTo(X,Y+H,X,Y+H-bl,bl);x.lineTo(X,Y+tl);x.arcTo(X,Y,X+tl,Y,tl);x.closePath();}
@@ -2807,21 +2854,30 @@ async function campoDraw(cv,k,a,b,dream){
     if(opt.slot)slotPill(px,py-3,opt.slot,opt.slotFs||Math.max(15,nameFs*.72));}
   const M=16,top=310,bot=H0-310,cw=W0-2*M,ch=bot-top,cx=W0/2,cyMid=(top+bot)/2;
   x.save();shRR(x,M,top,cw,ch,24);x.clip();
-  if(dream){const gg=x.createLinearGradient(0,top,0,bot);gg.addColorStop(0,CA.bg);gg.addColorStop(.5,'#0c0a20');gg.addColorStop(1,CB.bg);x.globalAlpha=.5;x.fillStyle=gg;x.fillRect(M,top,cw,ch);x.globalAlpha=1;}
-  else{const g=x.createLinearGradient(0,top,0,bot);g.addColorStop(0,'#c58a4e');g.addColorStop(.5,'#e4b67a');g.addColorStop(1,'#c58a4e');x.fillStyle=g;x.fillRect(M,top,cw,ch);
-    x.strokeStyle='rgba(90,50,15,.12)';x.lineWidth=2;x.beginPath();for(let px=M+26;px<M+cw;px+=26){x.moveTo(px,top);x.lineTo(px,bot);}x.stroke();
-    const sh=x.createLinearGradient(0,top,0,bot);sh.addColorStop(0,'rgba(255,255,255,.13)');sh.addColorStop(.5,'rgba(255,255,255,.02)');sh.addColorStop(1,'rgba(255,255,255,.13)');x.fillStyle=sh;x.fillRect(M,top,cw,ch);}
+  /* (campi a tema) ogni metà campo ha il parquet, le aree dipinte e la striscia della sua squadra (come i campi Dreamers) */
+  const TA=campoTema(a),TB=campoTema(b);
+  {const s=100/cw,H=ch*s,hh=H/2,PA=campoPav(a,'fa',0,0,100,hh),PB=campoPav(b,'fb',0,hh,100,hh),u=v=>(v*s).toFixed(2);
+    const KX=u(cx-M-125),KW=u(250),i9=9*s,R3=cw*.42*s,cxs=(cx-M)*s,st=26*s;
+    const end=(T,N)=>{const by=N?i9:H-i9,d=N?1:-1,ky=N?by:by-250*s,ay=by+d*140*s,ft=by+d*250*s;
+      return`<path d="M${(cxs-R3).toFixed(2)} ${by}V${ay.toFixed(2)}A${R3.toFixed(2)} ${R3.toFixed(2)} 0 0 ${N?0:1} ${(cxs+R3).toFixed(2)} ${ay.toFixed(2)}V${by}Z" fill="${T.paint}" fill-opacity=".13"/>`+
+      `<path d="M${(cxs-100*s).toFixed(2)} ${ft.toFixed(2)}A${u(100)} ${u(100)} 0 0 ${N?0:1} ${(cxs+100*s).toFixed(2)} ${ft.toFixed(2)}Z" fill="${T.paint}" fill-opacity=".55"/>`+
+      `<rect x="${KX}" y="${ky.toFixed(2)}" width="${KW}" height="${u(250)}" fill="${T.paint}" fill-opacity=".9"/>`+
+      `<rect x="${u(cx-M-125+14)}" y="${(N?ky:ky+14*s).toFixed(2)}" width="${u(250-28)}" height="${u(250-14)}" fill="none" stroke="${T.st}" stroke-width="${u(7)}"/>`+
+      `<path d="M${u(30)} ${N?0:hh} V${N?hh:H} M${u(cw-30)} ${N?0:hh} V${N?hh:H}" stroke="${T.st}" stroke-width="${u(9)}" stroke-opacity=".9"/>`+
+      `<path d="M${(cxs-70*s).toFixed(2)} ${hh}A${u(70)} ${u(70)} 0 0 ${N?1:0} ${(cxs+70*s).toFixed(2)} ${hh}Z" fill="${T.paint}" fill-opacity=".9"/>`};
+    const sv=`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="0 0 100 ${H.toFixed(2)}"><defs>${PA.defs}${PB.defs}</defs>${PA.body}${PB.body}${end(TA,true)}${end(TB,false)}</svg>`;
+    const im=await ldImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(sv)).catch(()=>null);
+    if(im)x.drawImage(im,M,top,cw,ch);else{x.fillStyle=TA.w0;x.fillRect(M,top,cw,ch/2);x.fillStyle=TB.w0;x.fillRect(M,cyMid,cw,ch/2);}}
   x.restore();
   x.save();x.shadowColor=homeAcc;x.shadowBlur=22;x.strokeStyle=homeAcc;x.lineWidth=12;shRR(x,M,top,cw,ch,24);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=3;shRR(x,M+9,top+9,cw-18,ch-18,16);x.stroke();x.restore();
-  const LC=dream?'#a3e635':'rgba(255,255,255,.9)';x.strokeStyle=LC;x.lineWidth=4;x.lineJoin='round';if(dream){x.shadowColor='#a3e635';x.shadowBlur=10;}
-  x.beginPath();x.moveTo(M+9,cyMid);x.lineTo(M+cw-9,cyMid);x.stroke();
-  x.beginPath();x.arc(cx,cyMid,70,0,7);x.stroke();
+  x.lineWidth=5;x.lineJoin='round';x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=4;
+  x.strokeStyle=TA.lc;x.beginPath();x.moveTo(M+9,cyMid-2.5);x.lineTo(M+cw-9,cyMid-2.5);x.stroke();x.beginPath();x.arc(cx,cyMid,70,Math.PI,Math.PI*2);x.stroke();x.beginPath();x.arc(cx,cyMid,22,Math.PI,Math.PI*2);x.stroke();
+  x.strokeStyle=TB.lc;x.beginPath();x.moveTo(M+9,cyMid+2.5);x.lineTo(M+cw-9,cyMid+2.5);x.stroke();x.beginPath();x.arc(cx,cyMid,70,0,Math.PI);x.stroke();x.beginPath();x.arc(cx,cyMid,22,0,Math.PI);x.stroke();
   const keyW=250,keyH=250;
-  for(const end of['N','S']){const baseY=end==='N'?top+9:bot-9,dir=end==='N'?1:-1;
+  for(const end of['N','S']){const baseY=end==='N'?top+9:bot-9,dir=end==='N'?1:-1;x.strokeStyle=(end==='N'?TA:TB).lc;
     x.strokeRect(cx-keyW/2,end==='N'?baseY:baseY-keyH,keyW,keyH);
     x.beginPath();x.arc(cx,baseY+dir*keyH,keyW*.4,0,7);x.stroke();/* lunetta del tiro libero: resta */
     const R3=cw*.42,ay=baseY+dir*140;x.beginPath();x.moveTo(cx-R3,baseY);x.lineTo(cx-R3,ay);x.arc(cx,ay,R3,Math.PI,0,dir>0);x.lineTo(cx+R3,baseY);x.stroke();}
-    /* tolto solo il cerchietto dell'area vicino al canestro (quello sotto il collo del centro) */
   x.shadowBlur=0;
   const SLOT=[[.5,0],[.13,1],[.87,1],[.34,2],[.66,2]],jwC=118,wP=215,TUCK=18;/* maglie +23%; ali (riga centrale) aperte verso i 3 punti; capsule larghe (B): nome 28 / PDK 35 */
   const courtNames=[...RA.slice(0,5),...RB.slice(0,5)].map(p=>drSur(p.n)||p.n);
@@ -3050,12 +3106,7 @@ function vSquadra(t){const c=TM[t],st=classifica(),pos=st.findIndex(x=>x.t===t),
     if(!GG2.length)return h;return`<span class="gw">${h}<span class="gd gbar">${GG2.map(y=>{const cc=y.v!=null?col(y.v):null;return`<i class="${y.lv?"lv":y.fin?(y.v!=null?"ok":"ng"):""}"${cc&&(y.fin||y.lv)?` style="--gc:${cc}"`:""}>${(y.lv||y.fin)&&y.v!=null?f1(y.v):y.fin&&!y.lv?"NG":y.st==="P"?"RINV":"N"+y.nt}</i>`}).join("")}</span></span>`};
   const sur=n=>typeof drSur==="function"?drSur(n):n.split(" ").slice(1).join(" ")||n;
   const gioca=(x,cl)=>{if(!x)return`<span class="pj"></span><span class="pnm">—</span>${pcd(null)}`;const r=(PL[x.n]||{}).r||"F";return`<span class="pj">${maglia(t,x.n,kit)}${cl==="cap"?'<i class="pjc" title="Capitano ×1,5">C</i>':""}</span><span class="pnm ${r}"><i>${RS[r]}</i><b class="pn">${H(sur(x.n))}</b></span>${pcd(x,cl)}`};
-  const apron=shade(c.bg,.18),astk=shade(c.bg,.55),aL=Math.max(c.city.length,c.nick.length),afs=Math.min(7.2,(35-(aL-1)*.5)/(aL*.49)),TX=11,ay=(8+afs*.43).toFixed(2);
-  const court=`<svg class="cbg" viewBox="0 0 100 128.8" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bdwood" x1="0" x2="1"><stop offset="0" stop-color="#b9793f"/><stop offset=".5" stop-color="#dba567"/><stop offset="1" stop-color="#b9793f"/></linearGradient><radialGradient id="bdshine" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
-    <rect width="100" height="128.8" fill="${apron}"/><g transform="translate(0,9.785) scale(1,1.0358)"><rect x="3" y="6" width="94" height="106" fill="url(#bdwood)"/><rect x="3" y="6" width="94" height="106" fill="url(#bdshine)"/><rect x="34" y="6" width="32" height="38" fill="${c.bg}" fill-opacity=".38"/>
-    <g fill="none" stroke="#fff" stroke-opacity=".92" stroke-width=".6"><path d="M3 6H97M3.3 6V112M96.7 6V112M3 111.7H97"/><rect x="34" y="6" width="32" height="38"/><path d="M39 44A11 11 0 0 0 61 44"/><path d="M39 44A11 11 0 0 1 61 44" stroke-dasharray="1.6 1.3"/><path d="M7 6V20A43 43 0 0 0 93 20V6"/><circle cx="50" cy="112" r="11"/></g></g>
-    <g font-family="CourtBlock,Impact,Arial Narrow,sans-serif" font-size="${afs.toFixed(2)}" letter-spacing=".5" fill="#fff" stroke="${astk}" stroke-width=".45" stroke-linejoin="round" paint-order="stroke"><text x="${(50-TX).toFixed(2)}" y="${ay}" text-anchor="end">${c.city.toUpperCase()}</text><text x="${(50+TX).toFixed(2)}" y="${ay}" text-anchor="start">${c.nick.toUpperCase()}</text></g>
-    <image href="${logoUrl(t)}" x="40.5" y=".3" width="19" height="15.4" preserveAspectRatio="xMidYMid meet"/></svg>`;
+  const court=campoSquadraSvg(t,"bdc",logoUrl(t));
   const q=T.top.slice(0,5).filter(Boolean),ROWY={C:27.6,F:55.8,G:83.2},XS={C:[33,67],G:[33,67],F:[21,79]},XN={1:[50],3:[18,50,82],4:[11,37,63,89],5:[9,29,50,71,91]},KS=n=>n<=3?1:n===4?.7:.55,FILA={C:[],F:[],G:[]};
   q.forEach(x=>FILA[(PL[x.n]||{}).r||"F"].push(x));const P_={};["G","F","C"].forEach(r=>{const l=FILA[r],n=l.length;l.forEach((x,i)=>P_[x.n]=[n===2?XS[r][i]:XN[n]?XN[n][i]:(i+1)/(n+1)*100,ROWY[r],KS(n)])});
   const onC=q.map(x=>`<button class="cpl dr" data-cd="pl" data-n="${H(x.n)}" style="left:${P_[x.n][0]}%;top:${P_[x.n][1]}%;--k:${P_[x.n][2]}">${gioca(x,x===T.top[0]?"cap":"full")}</button>`).join("");
