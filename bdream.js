@@ -2817,7 +2817,7 @@ const CWOOD={bianco:["#e7d9bf","#f7eedd"],classic:["#b9793f","#dba567"],maple:["
 const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["bamboo","vena"],
  MUS:["classic","doghe"],SHA:["maple","orizz"],OWL:["ash","quadri"],RAT:["sand","diag"],COR:["ash","orizz"],ROA:["sand","nodi"],POL:["maple","doghe"],
  CUD:["maple","orizz"],RHI:["bamboo","quadri"],DRA:["mahogany","spina"],KRA:["ebony","vena"],SCO:["sand","diag"],PAN:["ebony","spina"],CON:["ash","orizz"],
- FLA:["maple","quadri"],YET:["maple","vena"],TIT:["honey","doghe"],BEA:["honey","nodi"],TIG:["classic","diag"],BDG:["maple","spina"],RAM:["ash","nodi"],
+ FLA:["maple","quadri"],YET:["maple","vena"],TIT:["honey","doghe"],BEA:["sand","doghe"],TIG:["classic","diag"],BDG:["maple","spina"],RAM:["ash","nodi"],
  PEL:["maple","orizz"],WIZ:["ebony","quadri"],KNI:["ash","quadri"],HOR:["honey","spina"],KAN:["bamboo","doghe"],COY:["walnut","nodi"],
  INV:["bianco","doghe"],GHO:["walnut","vena"],COU:["classic","spina"],TOR:["cherry","doghe"],
  WHA:["maple","orizz"],SEL:["maple","doghe"],KCR:["walnut","spina"]};
