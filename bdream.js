@@ -74,6 +74,7 @@ const T16={
  KAN:{city:"Akron",nick:"Kangaroos",bg:"#16a34a",fg:"#ffffff",trim:"#fde047",mono:"A",ico:"bolt",shape:"circle",gm:"Il saltatore",stile:"salta da un'idea all'altra: un mese compra per vincere, il mese dopo ricostruisce",P:{p:0,role:{G:1,F:1.04,C:1},star:1.05,form:.55,spend:.7,act:.93,sp:.4,cash:.95}},
  COY:{city:"El Paso",nick:"Coyotes",bg:"#e2725b",fg:"#ffffff",trim:"#fde68a",mono:"EP",ico:"paw",shape:"crest",gm:"L'opportunista",stile:"vive di avanzi: prende chi gli altri hanno appena tagliato o svalutato, e spende pochissimo",P:{p:.1,role:{G:1,F:1,C:1},star:.9,form:-.3,spend:.28,act:.7,sp:.15,cash:1.35}},
  INV:{city:"Roswell",nick:"Invaders",bg:"#4c1d95",fg:"#ffffff",trim:"#a3e635",mono:"R",ico:"star",shape:"hex",gm:"L'invasore",stile:"atterra sul mercato e si prende tutto: compra in blocco i nomi che piacciono agli altri e paga anche a debito",P:{p:.55,role:{G:1,F:1,C:1.04},star:1.15,form:.4,spend:.95,act:.95,sp:.55,cash:.8}},
+ GHO:{city:"Nevada",nick:"Ghosts",bg:"#334155",fg:"#ffffff",trim:"#67e8f9",mono:"N",ico:"eye",shape:"shield",gm:"Il fantasma",stile:"sparisce per settimane e poi colpisce: ama i giocatori dimenticati, chi torna da un infortunio e chi nessuno guarda",P:{p:-.1,role:{G:1.04,F:1,C:1},star:.95,form:-.1,spend:.6,act:.45,sp:.35,cash:1.1}},
  COU:{city:"Boulder",nick:"Cougars",bg:"#a855f7",fg:"#ffffff",trim:"#fde68a",mono:"B",ico:"paw",shape:"shield",gm:"La solitaria",stile:"non tratta quasi con nessuno: la squadra se la fa da sola, al draft e al mercato libero",P:{p:.25,role:{G:1,F:1.05,C:1},star:1.1,form:.1,spend:.72,act:.25,sp:.5,cash:1}},
  TOR:{city:"Amarillo",nick:"Bulls",bg:"#dc2626",fg:"#ffffff",trim:"#f8fafc",mono:"A",ico:"bolt",shape:"shield",gm:"Il toro",stile:"testa bassa e carica: stelle, tutto sul presente e zero pazienza",P:{p:.92,role:{G:1,F:1.02,C:1.03},star:1.27,form:.2,spend:.96,act:.85,sp:.6,cash:.72}}};
 const ALL=Object.keys(T16);
@@ -875,7 +876,21 @@ return p(T,"M82 118L44 168H166L126 112Z")+`<path fill="${W}" fill-opacity=".3" d
 +p(md,"M12 100Q40 112 100 112Q160 112 188 100Q184 122 100 124Q16 122 12 100Z")
 +OL(4,p("#334155","M60 114Q100 120 140 114L132 128Q100 134 68 128Z"))
 +[24,44,70,100,130,156,176].map((x,i)=>`<circle cx="${x}" cy="${103-[3,1,-1,-2,-1,1,3][i]}" r="4.5" fill="${T}" stroke="${K}" stroke-width="2.5"/>`).join("")
-+`</g>`}});
++`</g>`},GHO:(P,T,W,K)=>{const b="#e2e8f0",s="#94a3b8",sd="#64748b",td=shade0(T,0.5),p=(f,d)=>`<path fill="${f}" d="${d}"/>`;
+return OL(7,p(b,"M70 40L22 22L100 18C128 12 156 18 172 34C186 48 190 64 186 82C184 96 176 108 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96L46 86L12 58L52 62C56 52 62 46 70 40Z"))
++p(s,"M46 86C70 110 120 122 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96Z")
++p(sd,"M132 150L124 136L136 134ZM96 152L98 134L110 134ZM54 146L70 126L80 128ZM14 130L50 108L58 114ZM8 96L46 86L50 94Z")+`<path d="M6 76H30M14 114H34" stroke="${T}" stroke-width="4" stroke-linecap="round"/>`
++p(s,"M22 22L70 40L84 30Z")+p(W,"M40 22L100 22C128 16 154 22 166 34C140 28 112 32 92 44C84 40 66 30 40 22Z")
++`<path d="M156 20C180 32 192 56 186 84" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round"/>`
++p(s,"M80 60L124 74L122 66L86 50ZM130 72L182 52L180 44L134 62Z")
++OL(3,p(K,"M86 66L120 78L114 94C100 96 88 86 86 66ZM134 78L176 60C178 80 168 96 150 96C138 94 134 88 134 78Z"))
++p(T,"M94 74L114 82L110 90C102 90 96 84 94 74ZM142 82L168 70C166 82 158 90 150 90C144 90 142 86 142 82Z")
++`<circle cx="106" cy="84" r="2.5" fill="${W}"/><circle cx="154" cy="82" r="2.5" fill="${W}"/>`
++`<g transform="translate(-8 0)">`+OL(4,p(K,"M108 104L124 100L134 104L150 100L162 106C164 128 152 148 134 150C116 148 104 128 108 104Z"))
++p(td,"M112 128C122 122 146 122 158 128C152 142 144 148 134 148C122 148 114 140 112 128Z")+p(T,"M120 140C128 134 140 134 150 138C144 146 126 146 120 140Z")
++p(b,"M110 104L116 118L122 102ZM128 102L134 116L140 102ZM146 102L152 114L158 104ZM120 148L126 138L130 150ZM140 150L144 138L150 146Z")
++`</g>`+OL(5,p(b,"M150 132L168 114L184 132L176 156L160 158Z"))+p(s,"M150 132L160 158L176 156L170 146Z")+[[D0,14],[b,8]].map(([c,w])=>`<path d="M170 136L177 122L184 111L188 104M176 144L186 140L193 137M172 152L180 158L184 165" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")+`<path d="M188 104L191 97M193 137L199 135M184 165L186 171" stroke="${T}" stroke-width="5" stroke-linecap="round"/>`}
+});
 /* 4 STILI di logo: 1 pallone col nastro · 2 scudo · 3 sigillo rotondo con la scritta in cerchio · 4 mascotte su stella con la scritta grande */
 const LSTY={};const ADY={OWL:12,GAT:6};const LDRT={};let LSTYD=19;
 const EST={BEA:1953,TIG:1978,BDG:1947,RAM:1984,PEL:1992,WIZ:1962,KNI:1951,HOR:1987,KAN:2000,COY:1974,COU:1991,TOR:1969,ORC:1967,COM:1966,BAR:1946,JAC:2004,FIR:1968,BIS:1949,GAT:1988,MUS:1972,SHA:1995,OWL:1961,RAT:2008,COR:1963,ROA:1976,POL:1989,CUD:1998,RHI:1970,DRA:1971,KRA:2021,SCO:1996,PAN:2001,CON:1980,FLA:1988,YET:1959,TIT:1957,INV:1947,GHO:1999};
@@ -2204,32 +2219,65 @@ function mtAzione(a,d){const T=BDV.mt;
   if(a==="mtmod"&&M){BDV.trm=M.teams.length;BDV.mt={n:M.teams.length,teams:M.teams.slice(),mv:Object.fromEntries(M.mv.map(x=>[x[0],x[2]])),cr:Object.assign({},M.cr)};if(M.stato==="aperta"){M.stato="saltata";say(M.id,"sys","Proposta ritirata per modificarla.")}BDV.tab="merc";BDV.ms="merc";BDV.th=null;gSave();return true}
   return false}
 
-/* ============ DIRETTA: durante le partite i GM commentano i loro giocatori live (festeggiano), sfottono i flop degli altri,
-   e chi ha contro quella squadra nel turno si dispera. Ogni evento esce una volta sola per giocatore e per notte ============ */
+/* ============ DIRETTA: durante le partite i GM sono incollati al telefono.
+   - ogni volta che un loro giocatore fa un balzo di PDK esultano (col ritmo: PDK al minuto e dove arriva a quel ritmo)
+   - soglie 25/40/55, ritmo da MVP, ritmo da panchina, flop: chi sbaglia viene sfottuto e spesso risponde (anche col Cuginooo)
+   - seguono la % di vittoria del turno (la stessa della pagina sfida) e la commentano quando si sposta
+   Ogni evento esce una volta sola; al massimo 5 messaggi per giro e 90 a notte ============ */
 const DLX={
- c1:["{n} già a {v} e siamo solo all'inizio {e}","Scaldate i motori: {n}, {l}","Ecco perché l'ho preso io: {n} a {v} 🔥","{n} sta cucinando: {l}","Partenza col botto: {n} a {v} {e}","Occhio a {n} stasera. Già {v}"],
- c2:["{n} a {v}! Ditelo a chi mi rideva dietro 😏","Mossi. {n}, {l}, e la partita è ancora aperta 😂","Questo è il mio uomo: {n} a {v} {e}","Qualcuno avvisi i miei avversari: {n} a {v}","Frate, {n} stasera non lo marca nessuno","{n} a {v} live. Io ve l'avevo detto 🔥"],
+ su:["+{dv} in un attimo!! {n} sale a {v} in {m}' 🔥","DAI {n}!!! +{dv}, siamo a {v} 🚀","Ancora {n}! {v} PDK in {m} minuti, a questo ritmo chiude a {pj} {e}","{n} non si ferma più: +{dv}, ora {v} 💪","Che giocata di {n}!! {v} in {m}', {r} al minuto 🔥","Siiii {n}!!! +{dv} e siamo a {v} {e}","Mossi, {n} sta impazzendo: {v} in {m}' 😂🔥","Guardatelo {n}: {l}. Questo l'ho preso io 😏"],
+ c1:["{n} già a {v} e siamo solo all'inizio {e}","Scaldate i motori: {n}, {l} 🔥","Ecco perché l'ho preso io: {n} a {v} 🔥","{n} sta cucinando: {l}","Partenza col botto: {n} a {v} in {m}' {e}","Occhio a {n} stasera. Già {v}, ritmo da {pj}"],
+ c2:["{n} a {v}!!! Ditelo a chi mi rideva dietro 😏","Mossi. {n}, {l}, e la partita è ancora aperta 😂","Questo è il mio uomo: {n} a {v} {e}","Qualcuno avvisi i miei avversari: {n} a {v} 🚨","Frate, {n} stasera non lo marca nessuno","{n} a {v} live. Io ve l'avevo detto 🔥"],
  c3:["{n} A {v}!!! Inchinatevi 👑","Crollai. {n}: {l}. Sto piangendo 😭","Ritirate la maglia di {n}, adesso. {v} PDK","{v} PDK, {n}. Fine delle discussioni {e}","Siccu. {n} a {v}, la TV si è fusa 😂","Mettetelo in copertina: {n} a {v} 👑"],
- me:["{o}, {n} a {v} live… va bene, ammetto che è forte 🙄","Qualcuno fermi {n} dei {o}! {v} live 😤","Siccu. {n} a {v}, {o} spegni la TV per favore 😭","{o} stasera ha vinto la lotteria con {n}: {l}","Mossi. {n} dei {o} a {v}, ma chi gliel'ha venduto? 😂"],
+ mvp:["{n}: {v} in {m}' = {r} PDK al minuto. Ritmo da MVP 🚀","{r} PDK al minuto per {n}. Se gioca 36 minuti fa {p36} 😱","Calcolatrice alla mano: {n} viaggia a {r} al minuto, proiezione {pj} 📈","{n} a {r} al minuto. Statisticamente illegale 😂"],
+ me:["{o}, {n} a {v} live… va bene, ammetto che è forte 🙄","Qualcuno fermi {n} dei {o}! {v} live 😤","Siccu. {n} a {v}, {o} spegni la TV per favore 😭","{o} stasera ha vinto la lotteria con {n}: {l}","Mossi. {n} dei {o} a {v}, ma chi gliel'ha venduto? 😂","{o}, {n} a {r} al minuto. Fortuna sfacciata 🙄"],
+ lento:["{n}: {v} in {m}', {r} al minuto. Ritmo da panchina 😂","{o}, {n} sta giocando a rallentatore: {v} in {m} minuti","Mossi. {n} a {r} PDK al minuto. Mio nonno corre di più 😂","{n} in campo da {m}' e ha fatto {v}. {o}, è entrato?","Frate {o}, {n} a questo ritmo chiude a {pj}. Complimenti 👏😂"],
  flop:["{o}, {n} a {v} in {m} minuti: è in campo o in tribuna? 😂","Mossi. {n}: {l} in {m} minuti. {o}, chiedi il rimborso","Frate {o}, {n} stasera gioca per gli avversari","Siccu. {n} a {v} dopo {m} minuti 😂","{o}, accendi la TV e guarda {n}. Anzi no, spegnila","Crollai. {n}: {v} PDK in {m} minuti. Bel colpo {o} 😏","Cucì {o}, {n} l'hai preso al buio?","{n} a {v} in {m} minuti. {o}, il tuo fenomeno 😂"],
- dif:["Il secondo tempo è mio. Ne riparliamo","Si sta solo scaldando, calmi","Ridi ridi, che la notte è lunga","Una serata storta capita a tutti. Anche a voi, spesso","Scrivetelo pure. Domani lo cancellate","A fine turno vediamo chi ride"],
- soffre:["{o}, {n} mi sta rovinando il turno 😤","Qualcuno tolga {n} dal campo, sono {v} PDK contro di me","Ok {n}, basta così. Grazie, eh","Proprio stasera doveva svegliarsi {n}? 😩","{o}, tienti {n} e lasciami vivere","Mossi. {n} a {v} contro di me. Non è giornata"]};
+ dif:["Il secondo tempo è mio. Ne riparliamo","Si sta solo scaldando, calmi","Ridi ridi, che la notte è lunga","Una serata storta capita a tutti. Anche a voi, spesso","Scrivetelo pure. Domani lo cancellate","A fine turno vediamo chi ride","Mancano ancora tanti minuti, frate","Parla quando la partita è finita"],
+ rosica:["Tutta fortuna","Vediamo a fine partita, frate","Ha segnato due tiri e già esulta 🙄","Calma, che adesso lo mettono in panchina","Cucì, goditela finché dura","Mossi, ma quanto scrive questo quando segna 😂"],
+ soffre:["{o}, {n} mi sta rovinando il turno 😤","Qualcuno tolga {n} dal campo, sono {v} PDK contro di me","Ok {n}, basta così. Grazie, eh","Proprio stasera doveva svegliarsi {n}? 😩","{o}, tienti {n} e lasciami vivere","Mossi. {n} a {v} contro di me. Non è giornata"],
+ soffre2:["Mettiti comodo, non è finita 😏","Frate, abituati","Questo è solo il primo tempo","Cucì, prendi i pop-corn","Tranquillo, domani te lo presto. No."],
+ wSu:["📈 Turno contro {b}: sono al {p}% di vittoria! {e}","📈 {p}% e salgo. {b}, preparati 😏","Siamo al {p}% contro {b}. Si mette bene 🔥","📈 Da {q}% a {p}% in un attimo. {b}, senti il fiato? 😂","{p}% di vittoria. Frate {b}, inizia a preparare le scuse"],
+ wGiu:["📉 Scendo al {p}% contro {b}... dai ragazzi, svegliatevi","📉 {p}%. Non è finita finché non è finita","Dal {q}% al {p}%. Qualcuno mi spieghi cosa sta succedendo 😩","{p}% contro {b}. Mi serve una partita da 50 di qualcuno 🙏","📉 {p}%... va bene, mi rimetto a pregare"],
+ wFlip:["🔄 Sorpasso!! Ora sono io avanti contro {b}: {p}% 🚀","🔄 Ribaltata! {p}% per me. {b}, ciao ciao 👋","Mossi. Ribaltone: {p}% di vittoria, {b} trema 😂"],
+ wMe:["📈 {b}, contro di te sono al {p}% adesso 😏","{b}, {p}% di vittoria per me. Ci vediamo a fine turno","📈 {b}, sono salito al {p}%. Non esultare troppo presto","🔄 {b}, guarda la sfida: {p}% per me 🚀"]};
 const dlF=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
-function direttaTick(){if(!G||!G.base||!ME)return false;const C=CH(),DL=C.dl=C.dl||{},o=oggiUS(),now=Date.now();let ch=false,usciti=0;
+/* minuti tipici del giocatore (ultime 10 partite già finite) */
+const mAvg=n=>{const L=(PL[n].g||[]).filter(x=>!x.lv&&x.min>0).slice(-10);return L.length?L.reduce((a,x)=>a+x.min,0)/L.length:30};
+/* % di vittoria del turno per a (stessa formula della pagina sfida) */
+function wpTurno(k,a,b){try{const W=week(k);if(W.closed)return null;const pa=proiez(k,a,W),pb=proiez(k,b,W);if(pa==null||pb==null)return null;const left=Math.max(.15,1-W.nights/W.len);return Math.round(100/(1+Math.exp(-(pa-pb)/(40*left+8))))}catch(e){return null}}
+function direttaTick(){if(!G||!G.base||!ME)return false;const C=CH(),DL=C.dl=C.dl||{},DV=C.dlv=C.dlv||{},DW=C.dlw=C.dlw||{},o=oggiUS(),now=Date.now();let ch=false,usciti=0;
   for(const d of[dAdd(o,-1),o]){const GD=TV.days[d]||[];if(!GD.some(g=>g[5]==="L"))continue;const k=Math.max(k0(),kOfD(d)),R=roseAt(k);if(!R)continue;
     const vs={};try{pairs(k).forEach(([a,b])=>{vs[a]=b;vs[b]=a})}catch(e){}
-    const tot=Object.keys(DL).filter(x=>x.startsWith(d)).length;if(tot>=40)continue;const EV=[];
-    ORD.forEach(t=>(R[t]||[]).forEach(n=>{const x=PL[n]&&PL[n].byD[d];if(!x||!x.lv||spFuoriB(n,t,k))return;const v=x.v||0,m=Math.round(x.min||0),key=d+n;
-      const liv=v>=55?3:v>=40?2:v>=25?1:0;if(liv&&!DL[key+"c"+liv])EV.push({p:liv*10+v/10,n,t,x,ev:"c"+liv,key:key+"c"+liv,v,m});
-      if(!DL[key+"f"]&&((m>=20&&v<=8)||(m>=28&&v<=13)))EV.push({p:15+m/10,n,t,x,ev:"flop",key:key+"f",v,m});
-      if(liv>=2&&vs[t]&&vs[t]!==ME&&!DL[key+"s"])EV.push({p:12+v/10,n,t,x,ev:"soffre",key:key+"s",v,m})}));
+    const tot=Object.keys(DL).filter(x=>x.startsWith(d)).length;if(tot>=90)continue;const EV=[],V=DV[d]=DV[d]||{},WP=DW[d]=DW[d]||{};
+    ORD.forEach(t=>(R[t]||[]).forEach(n=>{const x=PL[n]&&PL[n].byD[d];if(!x||!x.lv||spFuoriB(n,t,k))return;const v=x.v||0,m=Math.round(x.min||0),key=d+n,r=m>0?v/m:0,pj=Math.round(r*Math.max(m,mAvg(n))),Z={n,t,x,v,m,r,pj};
+      const liv=v>=55?3:v>=40?2:v>=25?1:0;if(liv&&!DL[key+"c"+liv])EV.push({...Z,p:40+liv*10,ev:"c"+liv,key:key+"c"+liv});
+      else if(V[n]!=null&&v-V[n]>=7&&m>=3)EV.push({...Z,p:30+(v-V[n]),ev:"su",key:key+"su"+Math.floor(v),dv:Math.round(v-V[n])});
+      if(m>=8&&r>=1.5&&v>=15&&!DL[key+"mvp"])EV.push({...Z,p:34,ev:"mvp",key:key+"mvp"});
+      if(!DL[key+"f"]&&((m>=20&&v<=8)||(m>=28&&v<=13)))EV.push({...Z,p:32,ev:"flop",key:key+"f"});
+      else if(!DL[key+"lento"]&&m>=12&&r<.45)EV.push({...Z,p:26,ev:"lento",key:key+"lento"});
+      if(liv>=2&&vs[t]&&vs[t]!==ME&&!DL[key+"s"])EV.push({...Z,p:28,ev:"soffre",key:key+"s"});
+      if(V[n]==null)V[n]=v}));
+    /* la % di vittoria del turno: si commenta quando si sposta di almeno 12 punti o c'è il sorpasso */
+    const fatte=new Set();Object.keys(vs).forEach(a=>{const b=vs[a],pr=[a,b].sort().join();if(fatte.has(pr))return;fatte.add(pr);if(!(R[a]||[]).concat(R[b]||[]).some(n=>PL[n]&&PL[n].byD[d]&&PL[n].byD[d].lv))return;
+      const p=wpTurno(k,a,b);if(p==null)return;const q=WP[pr];if(q==null){WP[pr]={a,p};return}const qa=q.a===a?q.p:100-q.p,flip=(qa-50)*(p-50)<0&&Math.abs(p-50)>=8;
+      if(Math.abs(p-qa)>=12||flip){const up=p>qa,win=up?a:b,lose=up?b:a,pw=up?p:100-p,qw=up?qa:100-qa;EV.push({p:flip?36:27,ev:flip?"wFlip":"wSu",key:d+"w"+pr+now,t:win,lose,pw,qw});WP[pr]={a,p}}});
     EV.sort((a,b)=>b.p-a.p);
-    for(const z of EV){if(usciti>=3)break;DL[z.key]=now;if(z.ev.startsWith("c"))for(let i=1;i<=+z.ev[1];i++)DL[d+z.n+"c"+i]=DL[d+z.n+"c"+i]||now;
-      const s=z.key,O={n:cvP(z.n),v:f1(z.v),l:cvLine(z.x),m:z.m,e:VE(z.t),o:z.t===ME?TM[ME].nick:TM[z.t].nick};let t0=now;
-      if(z.ev.startsWith("c")){if(z.t!==ME)say("GRP",z.t,`🔴 ${dlF(pk(DLX[z.ev],"dl"+z.ev,s),O)}`);else{const a=altri(s,ME)[0];if(!a)continue;say("GRP",a,`🔴 ${dlF(pk(DLX.me,"dlme",s),{...O,o:cvTag(ME)})}`,{tag:1})}}
-      else if(z.ev==="flop"){const a=(vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0]);if(!a)continue;say("GRP",a,`🔴 ${dlF(pk(DLX.flop,"dlf",s),{...O,o:z.t===ME?cvTag(ME):TM[z.t].nick})}`,z.t===ME?{tag:1}:{});
-        if(z.t!==ME&&rng("dld",s)<.7){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,rng("dlc",s)<.4?cuginoJab(z.t,a,s):pk(DLX.dif,"dld",s),t0,{q:{f:a,t:`${sur(z.n)} a ${f1(z.v)} in ${z.m} minuti`}})}}
-      else if(z.ev==="soffre"){const b=vs[z.t];say("GRP",b,`🔴 ${dlF(pk(DLX.soffre,"dls",s),O)}`);if(z.t!==ME&&rng("dls2",s)<.5){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,pk(["Mettiti comodo, non è finita 😏","Frate, abituati","Questo è solo il primo tempo","Cucì, prendi i pop-corn","Tranquillo, domani te lo presto. No."],"dls3",s),t0)}}
+    for(const z of EV){if(usciti>=5)break;if(DL[z.key])continue;DL[z.key]=now;if(/^c[123]$/.test(z.ev))for(let i=1;i<=+z.ev[1];i++)DL[d+z.n+"c"+i]=DL[d+z.n+"c"+i]||now;
+      const s=z.key;let t0=now;
+      if(z.ev.startsWith("w")){/* chi sale esulta, chi scende si lamenta (l'utente lo prendono in giro, mai al suo posto) */
+        if(z.t!==ME)say("GRP",z.t,dlF(pk(z.lose===ME?DLX.wMe:DLX[z.ev],"dlw"+z.ev,s),{b:z.lose===ME?cvTag(ME):TM[z.lose].nick,p:z.pw,q:z.qw,e:VE(z.t)}),z.lose===ME?{tag:1}:{});
+        if(z.lose!==ME&&rng("dlw2",s)<.75){t0+=z.t!==ME?Math.max(3500,Math.round(ritG(z.lose,s)/6)):0;sayAt("GRP",z.lose,dlF(pk(DLX.wGiu,"dlwg",s),{b:z.t===ME?cvTag(ME):TM[z.t].nick,p:100-z.pw,q:100-z.qw}),t0)}
+        usciti++;ch=true;continue}
+      V[z.n]=z.v;
+      const O={n:cvP(z.n),v:f1(z.v),l:cvLine(z.x),m:z.m,e:VE(z.t),o:TM[z.t].nick,r:f1(z.r),pj:z.pj,p36:Math.round(z.r*36),dv:z.dv};
+      if(z.ev==="su"||z.ev==="mvp"||/^c[123]$/.test(z.ev)){
+        if(z.t!==ME){say("GRP",z.t,`🔴 ${dlF(pk(DLX[z.ev],"dl"+z.ev,s),O)}`);
+          if(rng("dlr",s)<.35){const a=vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0];if(a){t0+=Math.max(3000,Math.round(ritG(a,s)/6));sayAt("GRP",a,pk(DLX.rosica,"dlr2",s),t0)}}}
+        else{const a=altri(s,ME)[0];if(!a)continue;say("GRP",a,`🔴 ${dlF(pk(DLX.me,"dlme",s),{...O,o:cvTag(ME)})}`,{tag:1})}}
+      else if(z.ev==="flop"||z.ev==="lento"){const a=(vs[z.t]&&vs[z.t]!==ME?vs[z.t]:altri(s,z.t,ME)[0]);if(!a)continue;say("GRP",a,`🔴 ${dlF(pk(DLX[z.ev],"dl"+z.ev,s),{...O,o:z.t===ME?cvTag(ME):TM[z.t].nick})}`,z.t===ME?{tag:1}:{});
+        if(z.t!==ME&&rng("dld",s)<.75){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,rng("dlc",s)<.4?cuginoJab(z.t,a,s):pk(DLX.dif,"dld",s),t0,{q:{f:a,t:`${sur(z.n)} a ${f1(z.v)} in ${z.m} minuti`}})}}
+      else if(z.ev==="soffre"){const b=vs[z.t];say("GRP",b,`🔴 ${dlF(pk(DLX.soffre,"dls",s),O)}`);if(z.t!==ME&&rng("dls2",s)<.5){t0+=Math.max(4000,Math.round(ritG(z.t,s)/5));sayAt("GRP",z.t,pk(DLX.soffre2,"dls3",s),t0)}}
       usciti++;ch=true}}
   return ch}
 
@@ -3415,6 +3463,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
