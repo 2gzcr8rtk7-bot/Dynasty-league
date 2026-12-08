@@ -805,47 +805,54 @@ Object.assign(ART,{/* orca: testa che sfonda l'acqua, fauci aperte */
   <path d="M144 122 C148 114 158 110 168 111 C158 114 152 118 148 126 Z M22 108 C28 102 38 100 46 102 C36 104 30 108 26 114 Z" fill="#fca5a5"/>
   <path d="M152 138 C146 130 150 120 158 120 C166 122 166 132 160 140 M48 130 C54 122 50 112 42 112 C34 114 34 124 40 132" fill="none" stroke="${D0}" stroke-width="2.5" stroke-linecap="round"/>`,
  /* coyote di profilo che ringhia, guance a ciuffi */
- /* (8/12) coyote GRIGIO DESERTO di fronte che ringhia, collare d'oro borchiato */
+ /* (8/12) coyote GRIGIO DESERTO di fronte, orecchie grandi, sopracciglia sottili, bocca aperta con denti e lingua; collare d'oro */
  COY:(()=>{const sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
 const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`;
-function coy(c,o){o=o||{};const ear=o.ear||0,op=o.open||0;
-  const tipX=146+ear,tipY=2+Math.abs(ear)*.5;
-  const head=[[100,42],[114,40],[122,40],[tipX,tipY],[158,46],[164,58],[184,70],[174,84],[192,96],[176,104],[188,120],[168,122],[172,138],[150,136],[138,150],[114,160],[100,162]];
+const mx=s=>`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`;
+const T=(pts,f)=>`<path d="M${pts.map(q=>q.join(" ")).join("L")}Z" fill="${f||"#fff"}" stroke="${D0}" stroke-width="1.5" stroke-linejoin="round"/>`;
+/* il coyote ufficiale (grigio deserto) con orecchie più grandi, sopracciglia leggere, occhi e bocca più espressivi */
+function coyW(c,o){o=o||{};const tx=154+(o.ear||0),ty=0;
+  const head=[[100,44],[110,42],[116,44],[tx,ty],[168,50],[170,62],[186,72],[176,84],[192,96],[176,104],[188,120],[168,122],[172,138],[150,136],[138,150],[114,160],[100,162]];
   let s="";
-  /* spalle / collo */
   s+=OL(7,`<path d="${sy([[100,136],[146,132],[176,146],[188,166],[100,166]])}" fill="${c.dk}"/>`);
   s+=m(`<path d="M150 136 L176 148 L186 166 L160 166 L166 152 Z" fill="${c.sh}"/>`);
-  if(o.collar)s+=OL(5,`<path d="${sy([[100,146],[140,142],[170,152],[176,162],[140,156],[100,160]])}" fill="${o.collar}"/>`)+m(`<path d="M118 150 L124 140 L130 149 Z M146 150 L154 141 L158 152 Z" fill="#e5e7eb" stroke="${D0}" stroke-width="2"/>`);
-  /* testa */
+  s+=OL(5,`<path d="${sy([[100,146],[140,142],[170,152],[176,162],[140,156],[100,160]])}" fill="#b8860b"/>`)+m(`<path d="M118 150 L124 140 L130 149 Z M146 150 L154 141 L158 152 Z" fill="#e5e7eb" stroke="${D0}" stroke-width="2"/>`);
   s+=OL(7,`<path d="${sy(head)}" fill="${c.base}"/>`);
-  /* ombre laterali del pelo e luce */
-  s+=m(`<path d="M168 62 L186 72 L174 84 L192 96 L176 104 L188 120 L168 122 L172 138 L150 136 L156 116 L150 96 L158 74 Z" fill="${c.sh}"/>`);
-  s+=m(`<path d="M128 40 L${tipX} ${tipY} L158 46 L150 58 Z" fill="${c.sh}"/>`);
-  s+=m(`<path d="M126 42 L${tipX-1} ${tipY+14} L153 52 L136 56 Z" fill="${c.ear}"/><path d="M131 46 L${tipX-2} ${tipY+22} L140 52 Z" fill="${c.lt}" opacity=".55"/>`);
-  s+=m(`<path d="M116 40 L124 37 L136 60 L120 66 Z" fill="${c.lt}"/>`);
-  /* guance chiare (ruff) */
+  s+=m(`<path d="M170 62 L186 72 L176 84 L192 96 L176 104 L188 120 L168 122 L172 138 L150 136 L156 116 L150 96 L160 74 Z" fill="${c.sh}"/>`);
+  /* orecchie grandi: esterno in ombra, interno marrone con ciuffo chiaro */
+  s+=m(`<path d="M124 44 L${tx} ${ty} L168 50 L156 62 Z" fill="${c.sh}"/>`);
+  s+=m(`<path d="M121 47 L${tx-2} ${ty+12} L161 54 L148 62 L132 60 Z" fill="${c.ear}"/><path d="M128 52 L${tx-4} ${ty+20} L150 56 Z" fill="${c.ear2}"/><path d="M126 56 L134 46 L138 58 M140 58 L146 48 L148 58" stroke="${c.lt}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
+  s+=m(`<path d="M112 44 L118 42 L134 62 L120 68 Z" fill="${c.lt}"/>`);
   s+=m(`<path d="M128 100 L150 96 L160 110 L148 112 L156 124 L138 122 L130 134 Z" fill="${c.cr}"/>`);
-  /* fronte scura */
-  s+=`<path d="${sy([[100,42],[110,42],[106,72],[100,78]])}" fill="${c.dk}"/>`;
-  /* muso */
+  s+=`<path d="${sy([[100,44],[108,44],[105,72],[100,78]])}" fill="${c.dk}"/>`;
   s+=`<path d="${sy([[100,72],[106,74],[111,94],[119,110],[124,126],[118,146],[100,152]])}" fill="${c.cr}"/>`;
   s+=`<path d="${sy([[100,92],[106,94],[112,110],[100,112]])}" fill="${c.crs}"/>`;
-  /* rughe del ringhio */
-  s+=m(`<path d="M112 98 C118 100 121 104 122 108 M110 104 C114 106 117 109 118 113" stroke="${D0}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
-  /* sopracciglia e occhi */
-  s+=m(`<path d="M103 70 L148 54 L154 62 L108 80 Z" fill="${c.brow}" stroke="${D0}" stroke-width="2.5" stroke-linejoin="round"/>`);
-  s+=m(`<path d="M112 81 L146 67 L142 80 L124 88 Z" fill="${c.eye}" stroke="${D0}" stroke-width="3" stroke-linejoin="round"/><circle cx="131" cy="79" r="3.8" fill="${D0}"/><circle cx="133" cy="77" r="1.2" fill="#fff"/>`);
-  if(o.scar)s+=`<path d="M146 50 L120 92 M152 56 L128 96" stroke="${o.scar}" stroke-width="3.4" stroke-linecap="round"/><path d="M146 50 L120 92 M152 56 L128 96" stroke="${D0}" stroke-width="1" stroke-linecap="round" opacity=".5"/>`;
-  /* bocca aperta con zanne */
-  const mb=146+op;
-  s+=OL(3.5,`<path d="${sy([[100,124],[112,122],[122,128],[124,136],[116,mb],[100,mb+4]])}" fill="${c.mouth}"/>`);
-  s+=`<path d="${sy([[100,mb-6],[110,mb-6],[112,mb],[100,mb+3]])}" fill="#f472b6" opacity=".75"/>`;
-  s+=m(`<path d="M108 123.5 L113 123 L110.5 133 Z M115 123 L121 126 L117 140 Z M119 ${mb-1} L113 ${mb+1} L117 ${mb-10} Z" fill="#fff" stroke="${D0}" stroke-width="1.6" stroke-linejoin="round"/>`);
-  /* naso */
-  s+=OL(3,`<path d="M88 108 C88 102 112 102 112 108 C112 116 104 121 100 121 C96 121 88 116 88 108 Z" fill="${D0}"/>`)+`<ellipse cx="96" cy="106.5" rx="4" ry="1.8" fill="#94a3b8"/>`;
-  if(o.extra)s+=o.extra;
+  /* occhi */
+  const eye=(raise)=>{let e="";const ry=raise||0;
+    if(o.white){e+=`<path d="M110 ${82+ry*.3} L146 ${66+ry} L145 ${80+ry*.6} L126 ${89} Z" fill="#fff" stroke="${D0}" stroke-width="3" stroke-linejoin="round"/>`;
+      e+=`<circle cx="${131+(o.look||0)}" cy="${79+ry*.4}" r="5.6" fill="${c.eye}" stroke="${D0}" stroke-width="1.5"/><circle cx="${131+(o.look||0)}" cy="${79+ry*.4}" r="2.8" fill="${D0}"/><circle cx="${133+(o.look||0)}" cy="${77+ry*.4}" r="1.3" fill="#fff"/>`;
+      if(o.lid)e+=`<path d="M108 ${81+ry*.3} L147 ${64+ry} L146 ${72+ry*.6} L112 ${85} Z" fill="${c.sh}" stroke="${D0}" stroke-width="2.6" stroke-linejoin="round"/>`}
+    else e+=`<path d="M112 81 L146 ${67+ry} L142 80 L124 88 Z" fill="${c.eye}" stroke="${D0}" stroke-width="3" stroke-linejoin="round"/><circle cx="131" cy="79" r="3.8" fill="${D0}"/><circle cx="133" cy="77" r="1.2" fill="#fff"/>`;
+    /* sopracciglio sottile */
+    e+=`<path d="M106 ${74+ry*.3} C118 ${66+ry*.6} 134 ${58+ry} 150 ${57+ry} L150 ${62+ry} C136 ${63+ry} 120 ${70+ry*.6} 109 ${78+ry*.3} Z" fill="${c.brow}" stroke="${D0}" stroke-width="2" stroke-linejoin="round"/>`;return e};
+  s+=eye(0)+mx(eye(o.raise||0));
+  s+=MW[o.mouth||"dett"](c);
+  s+=OL(3,`<path d="M88 106 C88 100 112 100 112 106 C112 114 104 119 100 119 C96 119 88 114 88 106 Z" fill="${D0}"/>`)+`<ellipse cx="95.5" cy="104.5" rx="4.2" ry="1.8" fill="#94a3b8"/><path d="M100 119 L100 123" stroke="${D0}" stroke-width="2.4" stroke-linecap="round"/>`;
   return s}
-return(P,T,W,K)=>coy({base:"#8a8279",sh:"#5d5650",dk:"#433d38",lt:"#b8b0a4",cr:"#ede3cf",crs:"#cbbfa8",ear:"#7c4a22",brow:"#2a2420",eye:"#f59e0b",mouth:"#6b1414"},{open:6,collar:"#b8860b"})})(),
+const MW={
+ /* bocca aperta piena di dettagli: labbra, fila di denti, zanne, lingua con la riga, angoli all'insù */
+ dett:c=>OL(3.5,`<path d="${sy([[100,123],[110,121],[122,125],[127,132],[120,146],[100,151]])}" fill="${c.mouth}"/>`)+`<path d="${sy([[100,131],[114,131],[118,140],[100,147]])}" fill="#3d0a0c"/>`+OL(2,`<path d="${sy([[100,137],[108,136],[114,141],[108,147],[100,149]])}" fill="#ef86a5"/>`)+`<path d="M100 138 L100 146" stroke="#c4577a" stroke-width="1.5"/>`+m(T([[101.5,122.5],[105.5,122],[103.5,127]])+T([[105.8,122],[109.8,121.5],[107.8,126.5]])+T([[110.5,121.6],[118,123],[114.5,134]])+T([[118.5,123.4],[123,125.5],[120.5,130]])+T([[104,149.5],[108,148.5],[106.5,144.5]])+T([[113,146],[118,143],[116.5,137]])+`<path d="M126 128 C129 126 131 123 132 119" stroke="${D0}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`),
+ /* sorriso furbo a denti stretti */
+ grin:c=>OL(3.5,`<path d="${sy([[100,124],[114,123],[128,117],[126,129],[114,138],[100,140]])}" fill="#fff"/>`)+`<path d="M100 124 L100 140 M107 123.6 L107 139 M114 123 L114 137.6 M120.5 121 L120 134 M93 123.6 L93 139 M86 123 L86 137.6 M79.5 121 L80 134" stroke="${D0}" stroke-width="1.5"/><path d="M73 120 C86 132 114 132 127 120" stroke="${D0}" stroke-width="1.8" fill="none"/>`+m(`<path d="M128 117 C131 115 133 112 133 108" stroke="${D0}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`)+m(T([[118,124],[124,121],[121,131]])),
+ /* ghigno storto: aperto solo da un lato, zanna che spunta */
+ sly:c=>OL(3.5,`<path d="M92 128 C102 130 116 128 130 116 C131 130 122 142 108 142 C100 142 94 136 92 128 Z" fill="${c.mouth}"/>`)+OL(2,`<path d="M104 136 C110 134 118 135 120 140 C116 143 108 143 104 140 Z" fill="#ef86a5"/>`)+T([[100,129.5],[105,129.6],[102.5,135]])+T([[106,129.4],[111,128.8],[108.5,134]])+T([[112,128.4],[120,125.5],[116.5,139]])+T([[121,124.5],[127,120],[124,129]])+T([[110,141.8],[115,140.6],[113,136]])+`<path d="M92 128 C86 127 80 125 76 122" stroke="${D0}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M130 116 C132 114 134 112 134 108" stroke="${D0}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+ /* ringhio dettagliato con gengive */
+ roar:c=>OL(3.5,`<path d="${sy([[100,121],[110,119],[124,123],[130,132],[121,148],[100,153]])}" fill="${c.mouth}"/>`)+`<path d="${sy([[100,121.5],[110,119.6],[124,123.5],[122,127],[110,124.5],[100,125.5]])}" fill="#d9637e"/>`+`<path d="${sy([[100,133],[116,133],[120,142],[100,149]])}" fill="#3d0a0c"/>`+OL(2,`<path d="${sy([[100,139],[108,138],[115,143],[108,149],[100,151]])}" fill="#ef86a5"/>`)+m(T([[101.5,125],[105.5,124.6],[103.5,129.5]])+T([[106,124.4],[110,124],[108,129]])+T([[111,124],[120,125],[115.5,139]])+T([[120.5,125.5],[126,127.5],[122.5,132]])+T([[104,151.5],[108,150.5],[106.5,146]])+T([[113,148],[119,144],[117,136]])),
+ /* affamato: bocca aperta contenta, lingua di lato */
+ fame:c=>OL(3.5,`<path d="${sy([[100,123],[112,122],[126,118],[128,130],[118,146],[100,150]])}" fill="${c.mouth}"/>`)+OL(2.5,`<path d="M106 134 C114 132 124 134 127 142 C129 152 120 158 113 152 C108 148 104 142 106 134 Z" fill="#ef86a5"/>`)+`<path d="M116 138 L118 151" stroke="#c4577a" stroke-width="1.6"/>`+m(T([[101.5,122.5],[105.5,122.3],[103.5,127]])+T([[106,122.3],[110,122],[108,127]])+T([[111,122],[119,121],[115.5,132]])+`<path d="M126 118 C129 116 131 113 131 109" stroke="${D0}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`)
+};
+const C={base:"#8a8279",sh:"#5d5650",dk:"#433d38",lt:"#b8b0a4",cr:"#ede3cf",crs:"#cbbfa8",ear:"#7c4a22",ear2:"#a8693a",brow:"#3a332d",eye:"#f59e0b",mouth:"#6b1414"};
+return(P,T,W,K)=>coyW(C,{mouth:"dett"})})(),
  /* puma di fronte che ruggisce */
  COU:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
   return OL(7,`<path d="${sy([[100,108],[150,110],[172,122],[186,144],[186,166],[100,166]])}" fill="#b87a34"/>`)+
