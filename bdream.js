@@ -2944,7 +2944,7 @@ function vFA(){if(!roseBase())return needRose();const k=effK(),aperte=(G.aste||[
   const myR=roseNow()[ME]||[],extra=myR.length-NROSA-nFuori(ME,kNow()),rR=new Set(G.mosse.filter(m=>m.tipo==="sp"&&m.fine<kNow()&&!m.rinA&&myR.includes(m.out)).sort((x,y)=>y.fine-x.fine).slice(0,Math.max(0,extra)).map(m=>PL[m.out].r));
   const mercato=k<=NREG,FAL=liberi().filter(o=>o.g.length).sort((a,b)=>val(b.n)-val(a.n)),q=(BDV.faq||"").toLowerCase(),fr=BDV.far||"";
   const LL=FAL.filter(o=>(!fr||o.r===fr)&&(!q||o.n.toLowerCase().includes(q)||String(o.nba).toLowerCase().includes(q))).slice(0,40);
-  const FEED=(G.news||[]).filter(x=>LIVET.includes(x.tipo)).slice(0,BDV.feedN||25);
+  const FEED=(G.news||[]).filter(x=>LIVET.includes(x.tipo)).slice(0,BDV.feedN||25),myAct=G.mosse.filter(m=>m.tipo==="sp"&&m.t===ME&&m.fine>=kNow());
   return`${msBar("fa")}${uffCard()}${HDR("Trade live",`<em>cassa ${saldo(ME)} cr</em>`)}
   ${extra>0?`<div class="cdcta"><b>Hai ${myR.length} giocatori: svincolane ${extra}</b><span>La trade speciale è finita e il giocatore che era fuori è tornato: la rosa deve tornare a ${NROSA}, svincolando nello stesso ruolo.</span><div class="bdcuts">${myR.filter(x=>!spFuoriB(x,ME,kNow())&&(!rR.size||rR.has(PL[x].r))&&quoteOk(attivi(myR.filter(z=>z!==x)))).sort((x,y)=>val(x)-val(y)).map(x=>`<button data-cd="rel" data-out="${H(x)}">Svincola ${H(nomeB(x))}</button>`).join("")}</div></div>`:""}
   <h4 class="drplh" style="margin-top:0">Aste in corso · ${aperte.length}<span></span></h4>${aperte.map(astaCard).join("")||`<div class="cempty">Nessuna asta aperta.</div>`}
