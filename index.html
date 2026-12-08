@@ -3077,6 +3077,21 @@ html.dlt-parquet:not(.notte) header .hnt.hnthd:not(.on){background:rgba(253,243,
 <style>/* (1576) Home › Seguiti: prospetti del College */.hmcolw:empty{display:none}.hmcolh{margin:8px 0 4px;font:italic 900 13px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.85}.hmcolr{display:grid;grid-template-columns:auto 30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}.hmcolr .dsini{width:30px;height:30px;font-size:12px}.hmcoln{min-width:0}.hmcoln b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmcoln small{display:block;opacity:.8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmcold{width:7px;height:7px;border-radius:50%;background:#ff4d5e;animation:lvp 1.4s infinite}.hmcolr:not(:has(.hmcold)){grid-template-columns:30px minmax(0,1fr) auto}</style>
 <style>/* (1577) College: segnalibro piccolo accanto al nome nelle schede della lista; nome un po più staccato dalla capsula dell età */.dsrk .dsrkt{display:flex;align-items:center;gap:6px;min-width:0}.dsrk .dsrkt b{min-width:0}.dsrk .dsrkt .segi{flex:none;transform:scale(.85);transform-origin:left center}.dsrk .dsrki small{margin-top:5px}</style>
 <style>/* (2/12) logo Ducks nella pagina squadra: sui telefoni sotto i 420px era più piccolo (66px); ora grande come sugli schermi larghi */@media (max-width:420px){html body[data-v="roster"] .teamhead .hlogo[data-t="DUC"]:not(#za):not(#zb):not(#zc){width:84px!important;height:84px!important;margin:-12px -8px -12px -8px!important}}</style>
+<style>/* (8/12) pagina Giochi: Lega Bot in evidenza (oro), All-Star in azzurro, sezioni Simulazione e Arcade */
+.sgz .hoftile.sgvip{position:relative;overflow:hidden;min-height:112px;padding:20px 16px;border:2px solid #ffd75e;background:linear-gradient(135deg,#4a3206 0%,#2a1a04 45%,#160c02 100%);box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 26px rgba(245,180,0,.35),inset 0 1px 0 rgba(255,236,170,.45)}
+.sgz .hoftile.sgvip::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,230,140,.22) 45%,transparent 60%);background-size:250% 100%;animation:sgshine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes sgshine{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+.sgz .hoftile.sgvip .hi{width:70px;height:70px;font-size:38px;background:linear-gradient(160deg,#fff2b0,#f5c400 45%,#b07800);box-shadow:0 0 24px rgba(255,200,40,.7),inset 0 -3px 0 rgba(0,0,0,.18)}
+.sgz .hoftile.sgvip{grid-template-columns:70px minmax(0,1fr) auto}
+.sgz .hoftile.sgvip b{font-size:27px;background:linear-gradient(180deg,#fff6c8,#ffd75e 50%,#e0a200);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.sgz .hoftile.sgvip small{color:#f3e3b0}.sgz .hoftile.sgvip i{color:#ffd75e}
+.sgz .sgtag{display:inline-block;font-style:normal;font:800 10px var(--display),system-ui;letter-spacing:.14em;text-transform:uppercase;color:#1a1002;background:linear-gradient(180deg,#ffe58a,#f5b400);border-radius:999px;padding:2px 8px;margin-bottom:5px}
+.sgz .hoftile.sgasgt{border-color:#5ec8ff;background:linear-gradient(135deg,#0b3a6b,#0a1f45 60%,#071230);box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 18px rgba(56,170,255,.3),inset 0 1px 0 rgba(170,220,255,.35)}
+.sgz .hoftile.sgasgt .hi{background:linear-gradient(180deg,#bfe8ff,#38a8ff 55%,#1565c0);box-shadow:0 0 18px rgba(56,170,255,.6)}
+.sgz .hoftile.sgasgt b{color:#9fdcff}.sgz .hoftile.sgasgt small{color:#cfe9ff}.sgz .hoftile.sgasgt i{color:#7dd3fc}
+.sgz .sgsec{margin:18px 2px 2px;font:800 italic 15px var(--display),system-ui;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd;display:flex;align-items:center;gap:10px}
+.sgz .sgsec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,rgba(196,181,253,.5),transparent)}
+</style>
 </head>
 
 <body><script>try{if(window.__early&&window.__early.nt)document.body.classList.add("notte")}catch(e){}</script>
@@ -14732,12 +14747,14 @@ function drmLaunch(t,op){try{const AC=window.AudioContext||window.webkitAudioCon
  const go=()=>{try{window.dreamOpen(t,op||{})}catch(er){console.error(er)}};if(window.dreamOpen)return go();const s=document.createElement("script");s.src="dream.js?v=1441";s.onload=go;s.onerror=()=>alert("Modalità Dream non disponibile: controlla la connessione.");document.head.appendChild(s)}
 function vSGiochi(){const T=Object.keys(TEAMS).filter(k=>!DRM_NO.includes(k));
  return`<div class="hof sgz"><div class="hofhd"><div style="grid-column:1/3"><small>Dreamers</small><b>Giochi</b><em>Gioca con i giocatori della lega</em></div></div>
- <button class="hoftile" data-hof="bdream"><span class="hi">🤖</span><span><b>Lega Bot</b><small>Il Dreamers da solo contro 3-15 GM bot · draft, aste, scambi in chat, playoff e dinastia</small></span><i>›</i></button>
- <button class="hoftile" data-hof="bet"><span class="hi">🎰</span><span><b>Sala scommesse</b><small>Gettoni · sfide · sopra/sotto · duelli</small></span><i>›</i></button>
- <button class="hoftile" data-hof="hoop"><span class="hi">🎮</span><span><b>Poke Dream</b><small>Avventura a quadretti · cattura e allena i nostri giocatori</small></span><i>›</i></button>
- <button class="hoftile" data-sgsimt="1"><span class="hi">🔄</span><span><b>Simulatore trade</b><small>Cambia la rosa e rigioca la stagione: la trade conviene?</small></span><i>›</i></button>
+ <button class="hoftile sgvip" data-hof="bdream"><span class="hi">🤖</span><span><em class="sgtag">Modalità principale</em><b>Lega Bot</b><small>Il Dreamers da solo o con gli amici contro 3-15 GM bot · draft, aste, scambi in chat, playoff e dinastia</small></span><i>›</i></button>
+ <button class="hoftile sgasgt" data-sgasg="1"><span class="hi">🌟</span><span><b>All-Star Game</b><small>Coppa a coppie · eliminazione diretta secca prima dell'All-Star NBA</small></span><i>›</i></button>
+ <h4 class="sgsec">Simulazione</h4>
  <button class="hoftile" data-sgtempo="1"><span class="hi">⏳</span><span><b>Macchina del tempo</b><small>La stagione di oggi con le rose del 1° e del 2° anno</small></span><i>›</i></button>
- <button class="hoftile" data-sgasg="1"><span class="hi">🌟</span><span><b>All-Star Game</b><small>Coppa a coppie · eliminazione diretta secca prima dell'All-Star NBA</small></span><i>›</i></button>
+ <button class="hoftile" data-sgsimt="1"><span class="hi">🔄</span><span><b>Simulatore trade</b><small>Cambia la rosa e rigioca la stagione: la trade conviene?</small></span><i>›</i></button>
+ <h4 class="sgsec">Arcade</h4>
+ <button class="hoftile" data-hof="hoop"><span class="hi">🎮</span><span><b>Poke Dream</b><small>Avventura a quadretti · cattura e allena i nostri giocatori</small></span><i>›</i></button>
+ <button class="hoftile" data-hof="bet"><span class="hi">🎰</span><span><b>Sala scommesse</b><small>Gettoni · sfide · sopra/sotto · duelli</small></span><i>›</i></button>
  <section class="hofcard sgcity"><h4>🏙️ Dream City</h4><p class="setnote">Scegli in quale arena vuoi partire: poi puoi uscire in città, guidare, entrare nelle altre arene e nei palazzi.</p>
  <div class="sgar">${T.map(k=>`<button class="sgt" data-sgcity="${k}" style="--tc:${TEAMS[k].bg}"><span class="badge logo lg-${k}"></span><small>${TEAMS[k].nick}</small></button>`).join("")}</div></section></div>`}
 /* (1212) Macchina del tempo anche nella pagina Giochi della barra; «‹ Home» del gioco riporta qui */
