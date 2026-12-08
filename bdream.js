@@ -910,8 +910,15 @@ return p(T,"M82 118L44 168H166L126 112Z")+`<path fill="${W}" fill-opacity=".3" d
 +p(md,"M12 100Q40 112 100 112Q160 112 188 100Q184 122 100 124Q16 122 12 100Z")
 +OL(4,p("#334155","M60 114Q100 120 140 114L132 128Q100 134 68 128Z"))
 +[24,44,70,100,130,156,176].map((x,i)=>`<circle cx="${x}" cy="${103-[3,1,-1,-2,-1,1,3][i]}" r="4.5" fill="${T}" stroke="${K}" stroke-width="2.5"/>`).join("")
-+`</g>`},GHO:(P,T,W,K)=>{const b="#e2e8f0",s="#94a3b8",sd="#64748b",td=shade0(T,0.5),p=(f,d)=>`<path fill="${f}" d="${d}"/>`;
-return OL(7,p(b,"M70 40L22 22L100 18C128 12 156 18 172 34C186 48 190 64 186 82C184 96 176 108 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96L46 86L12 58L52 62C56 52 62 46 70 40Z"))
++`</g>`},GHO:(P,T,W,K)=>{const b="#e2e8f0",s="#94a3b8",sd="#64748b",td=shade0(T,0.5),p=(f,d,x)=>`<path fill="${f}" d="${d}" ${x||""}/>`; /* l'abete della Foresta Nera, davanti, col bordo spettrale */ const G={d:"#14532d",m:"#15803d",l:"#22c55e",h:"#4ade80",tr:"#5b3a1e",tr2:"#3f2812"};const tree=function(cx,top,bot,w,n,o){o=o||{};const c=o.c||G,h=(bot-top)/(1+.6*(n-1)),out=[];let tr="";
+  const tw=Math.max(4,w*.16);tr=p(c.tr,`M${cx-tw} ${bot-4}L${cx+tw} ${bot-4}L${cx+tw*1.1} ${bot+14}L${cx-tw*1.1} ${bot+14}Z`)+p(c.tr2,`M${cx} ${bot-4}L${cx+tw} ${bot-4}L${cx+tw*1.1} ${bot+14}L${cx} ${bot+14}Z`);
+  for(let i=n-1;i>=0;i--){const yT=top+i*h*.6,yB=yT+h,wi=w*(.42+.58*(i+1)/n),teeth=3+Math.round(wi/14),pts=[];
+    for(let j=0;j<=teeth;j++){const x=cx-wi+2*wi*j/teeth;pts.push(`${x.toFixed(1)} ${(yB+(j%2?-0:0)).toFixed(1)}`);if(j<teeth){const xm=x+wi/teeth;pts.push(`${xm.toFixed(1)} ${(yB-6-(o.deep||0)).toFixed(1)}`)}}
+    const L=`M${cx} ${yT}L${pts.join("L")}Z`;
+    const S=`M${cx} ${yT}L${cx+wi} ${yB}L${cx} ${yB-6}Z`;
+    out.push(OL(o.ol||6,p(c.m,L))+p(c.d,S)+`<path d="M${cx-2} ${yT+6}L${(cx-wi*.75).toFixed(1)} ${(yB-6).toFixed(1)}" stroke="${c.h}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`+(o.trim?`<path d="${L}" fill="none" stroke="${o.trim}" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>`:""))}
+  return OL(o.ol||6,tr)+out.join("")};
+const g0=OL(7,p(b,"M70 40L22 22L100 18C128 12 156 18 172 34C186 48 190 64 186 82C184 96 176 108 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96L46 86L12 58L52 62C56 52 62 46 70 40Z"))
 +p(s,"M46 86C70 110 120 122 166 116L150 128L132 150L124 136L96 152L98 134L54 146L70 126L14 130L50 108L8 96Z")
 +p(sd,"M132 150L124 136L136 134ZM96 152L98 134L110 134ZM54 146L70 126L80 128ZM14 130L50 108L58 114ZM8 96L46 86L50 94Z")+`<path d="M6 76H30M14 114H34" stroke="${T}" stroke-width="4" stroke-linecap="round"/>`
 +p(s,"M22 22L70 40L84 30Z")+p(W,"M40 22L100 22C128 16 154 22 166 34C140 28 112 32 92 44C84 40 66 30 40 22Z")
@@ -923,7 +930,8 @@ return OL(7,p(b,"M70 40L22 22L100 18C128 12 156 18 172 34C186 48 190 64 186 82C1
 +`<g transform="translate(-8 0)">`+OL(4,p(K,"M108 104L124 100L134 104L150 100L162 106C164 128 152 148 134 150C116 148 104 128 108 104Z"))
 +p(td,"M112 128C122 122 146 122 158 128C152 142 144 148 134 148C122 148 114 140 112 128Z")+p(T,"M120 140C128 134 140 134 150 138C144 146 126 146 120 140Z")
 +p(b,"M110 104L116 118L122 102ZM128 102L134 116L140 102ZM146 102L152 114L158 104ZM120 148L126 138L130 150ZM140 150L144 138L150 146Z")
-+`</g>`+OL(5,p(b,"M150 132L168 114L184 132L176 156L160 158Z"))+p(s,"M150 132L160 158L176 156L170 146Z")+[[D0,14],[b,8]].map(([c,w])=>`<path d="M170 136L177 122L184 111L188 104M176 144L186 140L193 137M172 152L180 158L184 165" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")+`<path d="M188 104L191 97M193 137L199 135M184 165L186 171" stroke="${T}" stroke-width="5" stroke-linecap="round"/>`}
++`</g>`+OL(5,p(b,"M150 132L168 114L184 132L176 156L160 158Z"))+p(s,"M150 132L160 158L176 156L170 146Z")+[[D0,14],[b,8]].map(([c,w])=>`<path d="M170 136L177 122L184 111L188 104M176 144L186 140L193 137M172 152L180 158L184 165" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")+`<path d="M188 104L191 97M193 137L199 135M184 165L186 171" stroke="${T}" stroke-width="5" stroke-linecap="round"/>`;
+return g0+tree(42,34,150,38,4,{trim:T})+`<path d="M8 128C30 118 52 124 70 110" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" opacity=".9"/><path d="M8 128C30 118 52 124 70 110" fill="none" stroke="${T}" stroke-width="2" stroke-linecap="round"/>`}
 });
 /* 4 STILI di logo: 1 pallone col nastro · 2 scudo · 3 sigillo rotondo con la scritta in cerchio · 4 mascotte su stella con la scritta grande */
 const LSTY={};const ADY={OWL:12,GAT:6};const LDRT={};let LSTYD=19;
