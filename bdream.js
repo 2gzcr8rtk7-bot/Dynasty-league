@@ -2102,11 +2102,53 @@ function rispCtx(b,q,t0,cx){const t=nrm(t0),P=TM[b].P,me=TM[ME].nick,s=Date.now(
   /* un altro GM, di idee opposte, a volte si infila */
   if((giov||win)&&rng("rc3",s)<.4){const o=BOT.filter(z=>z!==b&&(giov?TM[z].P.p>.5:TM[z].P.p<-.2)).sort((a,c)=>rng("rc4",a,s)-rng("rc4",c,s))[0];if(o)out.push([o,giov?k([`${me}, lascia stare i ragazzini: qui si vince con gli adulti`,`Un altro che sogna il futuro. Io il presente me lo prendo`,`I giovani crescono, ${me}. Intanto però le partite le vinco io`,`Mossi, ancora con la storia dei giovani. Svegliatevi, si gioca stanotte`],"rco1",o,s):k([`${me} ha fretta. La fretta costa cara, in questa lega`,`Vincere subito… e poi? Io vi aspetto tra due anni`,`Tutto adesso, ${me}? Poi non lamentarti quando i tuoi vecchietti si siedono in panchina`,`Cucì, ma l'hai sentito? Vuole vincere subito 😂`],"rco2",o,s)])}
   C.conv={b,ts:Date.now(),q:ask||x.replace(/<[^>]+>/g,""),ask:!!ask,n:giro};return out}
-JOBS.grp=function(th,p){let t=Date.now(),L=null;try{const cx=ctxBot(p.t,p.re);if(cx)L=rispCtx(cx.b,cx.q,p.t,cx)}catch(e){console.error(e)}
+const C0q=m=>{const C=CH();C.conv={b:m.f,ts:Date.now(),q:String(m.txt||"").replace(/<[^>]+>/g,""),ask:false,n:1}};
+JOBS.grp=function(th,p){let t=Date.now(),L=null;try{if(spiegaReq(p.t,p.re)){const m=spiegaMsg(p.re);if(m){L=spiega(m.f,m,p.t);C0q(m)}}}catch(e){console.error(e)}
+  try{if(!L){const cx=ctxBot(p.t,p.re);if(cx)L=rispCtx(cx.b,cx.q,p.t,cx)}}catch(e){console.error(e)}
   if(!L){parlaGruppo(p.t).forEach(([b,x],i)=>{if(i)t+=Math.max(2500,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t)});return}
   L.forEach(([b,x,o],i)=>{if(i)t+=Math.max(3000,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t,Object.assign(i?{}:{q:{f:ME,t:String(p.t).slice(0,90)}},o||{}))})};
 /* @squadra scritto da te: evidenziato come un tag */
 const tagMio=h=>h.replace(/@([A-Za-zÀ-ÿ]+)/g,(m,w)=>{const b=ORD.find(z=>nrm(TM[z].nick)===nrm(w)||nrm(TM[z].nick).replace(/s$/,"")===nrm(w));return b?`<i class="bdtag">@${TM[b].nick}</i>`:m});
+
+/* ============ "OVVERO?" "IN CHE SENSO?" "SPIEGATI": il bot spiega cosa intendeva e porta le prove (numeri veri di giocatori e squadre) ============ */
+const SPQ=/^(ovvero|cioe|in che senso|che senso|spiegati|spiega|spiegami|spiegati meglio|cosa intendi|che intendi|cosa vuoi dire|che vuoi dire|che significa|cosa significa|tipo|ovvero dire|prove|le prove|dimostra|dimostralo|fammi vedere|fai vedere|e quindi|quindi|perche|come mai|ma perche|chi|quale|quali|in base a cosa|da dove|su che base|dove|quando|davvero|sicuro|sei sicuro|ah si|numeri|dati|fonte)\b/;
+function spiegaReq(t0,re){const t=nrm(t0);if(!t)return false;if(SPQ.test(t)||/(spiegati|spiegami|cosa intendi|che intendi|in che senso|vuoi dire|che significa|prove|dimostr|numeri alla mano|su che base|in base a cosa)/.test(t))return true;
+  return !!(re&&BOT.includes(re.f)&&/\?/.test(t0)&&t.split(" ").length<=5)}
+/* il messaggio da spiegare: quello citato, altrimenti l'ultimo di un bot negli ultimi 30 minuti */
+function spiegaMsg(re){const L=CH().th.GRP||[],now=Date.now();if(re&&re.id){const m=L.find(z=>z.id===re.id);if(m&&BOT.includes(m.f))return m}
+  if(re&&BOT.includes(re.f)){const m=[...L].reverse().find(z=>z.f===re.f&&String(z.txt||"").replace(/<[^>]+>/g,"").startsWith(String(re.t||"").slice(0,30)));if(m)return m}
+  return [...L].reverse().find(z=>BOT.includes(z.f)&&now-z.ts<30*60000)||null}
+const spGame=(n,d)=>{const x=PL[n]&&PL[n].byD[d];return x&&(x.min>0||x.lv)?x:null};
+function spGiocatore(n){const o=PL[n];if(!o)return"";const o2=oggiUS(),dl=[o2,dAdd(o2,-1)].find(d=>{const x=spGame(n,d);return x&&x.lv}),d=dl||cvNight(),x=d?spGame(n,d):null,g=o.g||[],l5=g.length>=5?g.slice(-5).reduce((a,y)=>a+y.v,0)/5:null,mn=Math.round(x?x.min:0);
+  const r=[];if(x)r.push(`${dl?"stanotte, in diretta":"nell'ultima notte"} ${cvP(n)} ha ${cvLine(x)}${x.fga?`, ${x.fgm}/${x.fga} al tiro`:""}: <b>${f1(x.v)} PDK in ${mn}'</b>${mn?` (${f1(x.v/mn)} al minuto${dl?`, se gioca i suoi soliti ${Math.round(mAvg(n))}' chiude a ${Math.round(x.v/mn*Math.max(mn,mAvg(n)))}`:""})`:""}`);
+  r.push(`${x?"":cvP(n)+": "}media stagionale ${f1(o.avg||0)}${l5!=null?`, ultime 5 a <b>${f1(l5)}</b>`:""}${g.length?`, ${Math.round(mAvg(n))}' di media in campo`:""}`);
+  if(injOut2(n))r.push(`ed è pure in infermeria 🚑`);if(o.q)r.push(`quotato ${String(o.q).replace(".",",")} crediti`);return r.join("; ")}
+function spSquadra(T,pl){const R=roseNow()[T]||[],d=cvNight(),A=T===ME?cvTag(ME):`i ${nk(T)}`,r=[];
+  if(d){const L=R.map(n=>({n,x:spGame(n,d)})).filter(z=>z.x&&!z.x.lv).sort((a,b)=>a.x.v-b.x.v);
+    if(L.length){const w=L[0],b=L[L.length-1];const tv=L.reduce((a,z)=>a+z.x.v,0),ta=L.reduce((a,z)=>a+(PL[z.n].avg||0),0)||1,pc=Math.round((tv/ta-1)*100);
+    r.push(`nell'ultima notte (${dIt(d)}) ${A}: ${f1(tv)} PDK in ${L.length} partite, <b>${pc>=0?"+":""}${pc}%</b> sulle loro medie. ${pc<0?"Ecco cosa intendevo":"Va bene, quella è andata bene, ma non è tutto"}: ${cvP(w.n)} a <b>${f1(w.x.v)}</b> in ${Math.round(w.x.min)}' (media ${f1(PL[w.n].avg||0)})${L.length>1?`, il migliore ${cvP(b.n)} a ${f1(b.x.v)}`:""}`)}}
+  const fr=R.filter(n=>PL[n]&&(PL[n].avg||0)>=12&&hot(n)>0).map(n=>({n,r:hot(n)/PL[n].avg})).sort((a,b)=>a.r-b.r)[0];if(fr&&fr.r<.9)r.push(`${cvP(fr.n)} viaggia a ${f1(hot(fr.n))} nelle ultime contro ${f1(PL[fr.n].avg)} di media`);
+  const inj=R.filter(n=>injOut2(n));if(inj.length)r.push(`in infermeria: ${inj.slice(0,3).map(cvP).join(", ")}`);
+  try{const c=classifica().find(q=>q.t===T);if(c&&c.n)r.push(`in classifica ${pos(T)}° (${c.w}-${c.l})`)}catch(e){}
+  if(/credit|cassa|spes|soldi|debit/.test(nrm(pl||""))||saldo(T)<15)r.push(`in cassa ${saldo(T)} crediti`);return r.map(z=>z[0].toUpperCase()+z.slice(1)).join(". ")}
+function spiega(b,m,t0){const txt=String(m.txt||""),pl=txt.replace(/<[^>]+>/g,""),R=roseNow(),own=cvOwn(),s=Date.now()%9973,k=(...a)=>pk(...a);
+  /* chi e cosa: giocatori in grassetto, squadre taggate, il messaggio a cui rispondeva, la card del tabellino */
+  const bold=[...txt.matchAll(/<b>([^<]+)<\/b>/g)].map(x=>x[1].trim()),pls=[];bold.forEach(w=>{const n=Object.keys(own).find(n=>n===w||sur(n)===w);if(n&&!pls.includes(n))pls.push(n)});
+  if(m.x&&m.x.n&&!pls.includes(m.x.n))pls.unshift(m.x.n);
+  if(m.q&&m.q.t){Object.keys(own).forEach(n=>{if(!pls.includes(n)&&String(m.q.t).includes(sur(n)))pls.push(n)})}
+  const tags=[...txt.matchAll(/class="bdtag( me)?">@([^<]+)</g)].map(x=>x[1]?ME:ORD.find(t=>TM[t].nick===x[2])).filter(Boolean);
+  const nomiT=ORD.filter(t=>t!==b&&new RegExp("\\b"+TM[t].nick+"\\b").test(pl));
+  let T=tags.find(t=>t!==b)||(m.q&&m.q.f&&m.q.f!==b&&ORD.includes(m.q.f)?m.q.f:null)||nomiT[0]||(pls[0]?own[pls[0]]:null)||(m.tag?ME:null);
+  const P=[];pls.slice(0,2).forEach(n=>{const z=spGiocatore(n);if(z)P.push(z[0].toUpperCase()+z.slice(1))});
+  const ST=T&&(!pls.length||(/notte|giocator|infermer|classific|crediti|cassa|squadra|turno/.test(nrm(pl))&&T!==own[pls[0]]))?spSquadra(T,pl):"";
+  if(!P.length&&!ST){return[[b,k([`Intendevo esattamente quello che ho scritto. Rileggilo con calma 😏`,`Che c'è da spiegare? Era una battuta, frate`,`Ovvero che ho ragione io. Fine 😌`,`Cucì, se te lo devo spiegare non fa più ridere`],"spx",b,s)]]}
+  const ap=k([`Te lo spiego coi numeri, così non ci sono dubbi 📊`,`Ovvero? Ecco le prove 👇`,`Facile. Numeri alla mano:`,`In che senso? Nel senso che parlano i dati:`,`Spiego, ma poi non piangere 😏`,`Ok, ti faccio il disegnino 🖍️`,`Prove, vuoi? Eccole:`],"spa",b,s);
+  const corpo=[...P,ST?ST[0].toUpperCase()+ST.slice(1):""].filter(Boolean).join(".<br>")+".";
+  const ch=k([`Adesso dimmi che non avevo ragione`,`Domande? 😌`,`Fine della spiegazione. Prego`,`Contestate pure, i numeri non mentono`,`Ecco. Archiviato`,`I fatti, cucì. Solo i fatti`],"spc",b,s);
+  const out=[[b,`${ap}<br>${corpo}<br>${ch}`]];
+  /* il chiamato in causa a volte replica */
+  if(T&&T!==ME&&T!==b&&rng("spr",b,s)<.5)out.push([T,k([`Numeri presi a caso. Ne riparliamo a fine turno`,`Tutto vero, e allora? Il turno lo vinco lo stesso`,`Ma ti metti a fare le statistiche su di me? Ossessionato 😂`,`Frate, hai troppo tempo libero`,`Quanta fatica per sfottermi. Lusingato`],"spr",T,s)]);
+  return out}
 
 /* ============ GIRO DI PARERI: a ogni scambio chiuso 4-6 GM dicono la loro, ognuno coi SUOI gusti (età, ruolo, forma, stelle, crediti) ============ */
 /* i lati dello scambio: per ogni squadra chi arriva, chi parte e i crediti incassati (anche negli scambi a 3 e a 4) */
@@ -3169,7 +3211,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="chsend"){const inp=document.getElementById("bdchin"),t0=(inp&&inp.value||"").trim();if(!t0)return;const th=BDV.th;
     if(isMT(th)){const M=mtOf(th);say(th,ME,tagMio(H(t0)));if(M&&M.stato==="aperta")mtTalk(M,t0);if(inp)inp.value="";gSave();BDV.scrollChat=true;rr(false);return}
     if(th!=="GRP"){const it=intentoOff(th,t0);const el=it&&document.querySelector(`[data-cd="${it.a}"][data-id="${it.id}"]`);if(el){el.click();return}}
-    const rp=BDV.rep&&BDV.rep.th===th?BDV.rep:null;BDV.rep=null;say(th,ME,tagMio(H(t0)),rp?{q:{f:rp.f,t:rp.t}}:{});job(th,th==="GRP"?"grp":"txt",{t:t0,re:rp&&rp.f!==ME?{f:rp.f,t:rp.t}:null});gSave();top=false;BDV.scrollChat=true}
+    const rp=BDV.rep&&BDV.rep.th===th?BDV.rep:null;BDV.rep=null;say(th,ME,tagMio(H(t0)),rp?{q:{f:rp.f,t:rp.t}}:{});job(th,th==="GRP"?"grp":"txt",{t:t0,re:rp&&rp.f!==ME?{f:rp.f,t:rp.t,id:rp.id}:null});gSave();top=false;BDV.scrollChat=true}
   else if(a==="chrep"){const th=BDV.th,m=(CH().th[th]||[]).find(z=>z.id===d.id);if(!m||m.f==="sys")return;BDV.rep={th,id:m.id,f:m.f,t:(plain(m.txt)||(m.k==="poster"?"Locandina del turno":m.k==="flop"?"Flop della notte":"Proposta di scambio")).slice(0,90)};const v=(document.getElementById("bdchin")||{}).value||"";rr(false);const i=document.getElementById("bdchin");if(i){i.value=v;try{i.focus({preventScroll:true})}catch(e){}}return}
   else if(a==="chrepx"){BDV.rep=null;top=false;BDV.scrollChat=false}
   else if(a==="chtag"){const i=document.getElementById("bdchin");if(i&&TM[d.t]){const tg="@"+TM[d.t].nick+" ";if(!i.value.includes(tg))i.value=(i.value&&!/\s$/.test(i.value)?i.value+" ":i.value)+tg;try{i.focus({preventScroll:true})}catch(e){}}return}
@@ -3579,6 +3621,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
