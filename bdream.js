@@ -648,7 +648,8 @@ Object.assign(ART,{/* orca: testa che sfonda l'acqua, fauci aperte */
   <path d="M104 86 C122 72 146 72 160 80 L161 90 C146 82 126 82 112 92 Z" fill="#3f4858"/><path d="M126 98 L148 102 L130 106 Z" fill="${W}"/><circle cx="92" cy="140" r="3" fill="#3f4858"/><circle cx="60" cy="140" r="3" fill="${T}"/>`,/* orso bruno che ruggisce, di fronte */
  BEA:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`,sy=p=>"M"+p.concat(p.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(q=>q.join(" ")).join("L")+"Z";
   const b=m(`<circle cx="146" cy="30" r="17" fill="#5e3616"/>`)+`<path d="${sy([[100,18],[122,20],[142,34],[154,58],[153,82],[164,96],[151,102],[158,118],[143,122],[136,140],[120,152],[100,156]])}" fill="#5e3616"/>`;
-  return `<g stroke="${T}" stroke-width="13" stroke-linejoin="round">${b}</g>`+OL(7,`<path d="M14 166 L24 138 L56 122 L144 122 L176 138 L186 166Z" fill="#40230d"/>`+b)+
+  const sh=`<path d="M14 166 L24 138 L56 122 L144 122 L176 138 L186 166Z" fill="#40230d"/>`;
+  return `<g stroke="${T}" stroke-width="13" stroke-linejoin="round">${sh}${b}</g>`+OL(7,sh+b)+
   m(`<circle cx="147" cy="31" r="8.5" fill="#2e1808"/>
   <path d="M153 82 L164 96 L151 102 L158 118 L143 122 L136 140 L120 152 C128 136 132 118 134 100 C142 96 150 90 153 82Z" fill="#40230d"/>
   <path d="M100 24 L120 26 L136 38 L126 46 L112 40 L100 44Z M150 134 L172 142 L176 152Z" fill="#84522a"/>
