@@ -1089,10 +1089,14 @@ const MAN=()=>ORD.filter(t=>!BOT.includes(t));
 /* DRAFT A SERPENTINA: 1→N, poi N→1 (l'ultimo sceglie due volte di fila), e così via. I bot scelgono il giocatore che vale di più per il loro carattere tra i ruoli che gli mancano */
 const snTeam=i=>{const r=Math.floor(i/N),p=i%N;return ORD[r%2?N-1-p:p]};
 function snAdd(t,n){dSnap();DS.rose[t].push([n,0]);DS.log.push([n,t,0,DS.pk+1]);DS.pk++}
-function snNext(){let g=0;for(;;){if(ORD.every(t=>dSlots(t)<=0)||g++>N*NROSA*3){DS.done=true;DS.cur=null;return}const t=snTeam(DS.pk);if(dSlots(t)<=0){DS.pk++;continue}
+function snNext(one){let g=0;for(;;){if(ORD.every(t=>dSlots(t)<=0)||g++>N*NROSA*3){DS.done=true;DS.cur=null;return}const t=snTeam(DS.pk);if(dSlots(t)<=0){DS.pk++;continue}
     if(!BOT.includes(t)){DS.cur={scegli:t};return}
-    const pres=dPres(),av=dPool().filter(o=>!pres.has(o.n)&&dNeed(t,o.r)),sc=o=>bv(t,o.n)*(.9+.2*hash(DS.seed+t+o.n));const pick=av.sort((a,b)=>sc(b)-sc(a))[0];if(!pick){DS.pk++;continue}snAdd(t,pick.n)}}
-function dNext(){if(DS.mode==="sn")return snNext();if(ORD.every(t=>dSlots(t)<=0)){DS.done=true;DS.cur=null;return}
+    if(one&&!(DS.cur&&DS.cur.tocca===t&&DS.cur.pk===DS.pk)){DS.cur={tocca:t,pk:DS.pk};return}
+    const pres=dPres(),av=dPool().filter(o=>!pres.has(o.n)&&dNeed(t,o.r)),sc=o=>bv(t,o.n)*(.9+.2*hash(DS.seed+t+o.n));const pick=av.sort((a,b)=>sc(b)-sc(a))[0];DS.cur=null;if(!pick){DS.pk++;continue}snAdd(t,pick.n);if(one){snNext(true);return}}}
+/* serpentina "dal vivo": i bot scelgono uno alla volta, circa 1,5 secondi a giocatore, finché non tocca a una persona vera */
+let SNT=0;function snAnim(){if(SNT||!DS||DS.mode!=="sn"||DS.done||!DS.cur||!DS.cur.tocca)return;const D=DS;
+  SNT=setTimeout(()=>{SNT=0;if(!G||G.ds!==D||DS!==D||!D.cur||!D.cur.tocca)return;snNext(true);dSave();if(cur==="bdream"&&BDV.tab==="draft"){const y=scrollY;render();scrollTo(0,y)}snAnim()},1500)}
+function dNext(){if(DS.mode==="sn")return snNext(true);if(ORD.every(t=>dSlots(t)<=0)){DS.done=true;DS.cur=null;return}
   let g=0;while(dSlots(ORD[DS.ni%N])<=0&&g<N+1){DS.ni++;g++}const t=ORD[DS.ni%N];DS.ni++;
   if(!BOT.includes(t)){DS.cur={chiama:t};return}
   /* il bot chiama: il giocatore che vuole di più tra quelli che può prendere (a volte una stella per far spendere gli altri) */
@@ -2623,7 +2627,9 @@ function vDraft0(){DS=G.ds;if(G.base)return`<div class="cdcta win"><b>Draft fatt
   if(!DS)return`<div class="cdcta"><b>Draft a crediti · ${N} franchigie</b><span>${BUDGET} crediti a testa per ${NROSA} posti: 5 guardie, 5 ali, 3 centri (ogni turno giocano i 10 migliori 4-4-2, gli altri 3 vanno in tribuna). A turno ogni squadra chiama un giocatore e parte l'asta da 1 credito: i bot rilanciano da soli fino al loro prezzo massimo segreto (valore del giocatore per il loro carattere, crediti che restano, scarsità del ruolo). Tu rilanci con i tasti o lasci. I crediti che avanzano alla fine si perdono: dopo il draft ognuno ha ${CASSA0} crediti in cassa.</span><span class="cdtu">${lg(ME,"s")} Giochi con i <b>${TM[ME].name}</b></span><button data-cd="dstart">Inizia il draft ›</button></div>${vHomeInfo()}${prezziTab()}`;
   if(DS.done)return`<div class="cdcta win"><b>Draft finito!</b><span>Tutte le ${N} rose sono complete. I crediti avanzati si perdono e ogni franchigia riceve ${CASSA0} crediti in cassa; la lega parte dal turno in corso.</span><button data-cd="dfine">Inizia il campionato ›</button></div>${roseTab(DS.rose,DS.bud)}<div class="cdrow2"><button class="cdbtn alt" data-cd="dundo">Annulla l'ultima</button><button class="cdbtn alt" data-cd="dreset">Rifai il draft da capo</button></div>`;
   const c=DS.cur;let top="";
-  if(c&&c.scegli){const tt=c.scegli,pres=dPres(),fr=BDV.dr||"",av=dPool().filter(o=>!pres.has(o.n)&&dNeed(tt,o.r)&&(!fr||o.r===fr)&&drQ(o)).sort((a,b)=>mval(b.n)-mval(a.n)).slice(0,80),giro=Math.floor(DS.pk/N)+1,ult=DS.log.slice(-Math.min(8,N)).reverse();
+  if(c&&c.tocca){const tt=c.tocca,giro=Math.floor(DS.pk/N)+1;setTimeout(snAnim,0);
+    top=`<div class="cdauc"><b>Stanno scegliendo i ${TM[tt].nick}…</b><small>Giro ${giro} di ${NROSA} · scelta ${DS.pk+1} di ${N*NROSA}</small><button class="cdbtn alt" data-cd="dskip" style="margin:8px 0 0">Salta l'attesa ⏩</button></div>${snBoard()}`}
+  else if(c&&c.scegli){const tt=c.scegli,pres=dPres(),fr=BDV.dr||"",av=dPool().filter(o=>!pres.has(o.n)&&dNeed(tt,o.r)&&(!fr||o.r===fr)&&drQ(o)).sort((a,b)=>mval(b.n)-mval(a.n)).slice(0,80),giro=Math.floor(DS.pk/N)+1,ult=DS.log.slice(-Math.min(8,N)).reverse();
     top=`<div class="cdauc${tt===ME?" bdmio":""}"><b>${tt===ME?"🔔 Tocca a te scegliere!":`Tocca ai ${TM[tt].nick} (persona vera) scegliere`}</b><small>Giro ${giro} di ${NROSA} · scelta ${DS.pk+1} di ${N*NROSA}${snTeam(DS.pk+1)===tt&&DS.pk+1<N*NROSA?" · poi scegli ancora (doppia scelta)":""}. Mancano: ${["G","F","C"].map(r=>`${RN[r]} ${DQ[r]-DS.rose[tt].filter(x=>PL[x[0]].r===r).length}`).join(" · ")}</small></div>
     ${snBoard()}
     <div class="cdfil"><input class="cdq bddq" type="search" placeholder="Cerca un giocatore o squadra NBA" value="${H(BDV.dq||"")}" autocomplete="off"><label class="cdsel"><select data-bdf="dr">${[["","Tutti i ruoli"],["G","Guardie"],["F","Ali"],["C","Centri"]].map(([v,l])=>`<option value="${v}"${fr===v?" selected":""}>${l}</option>`).join("")}</select></label></div>
@@ -2789,11 +2795,12 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   else if(a==="dstart"){if(!ME)return;DS=dNuovo();G.ds=DS;dNext();dSave()}
   else if(a==="dreset"){if(!confirm("Ricominciare il draft da capo?"))return;DS=null;G.ds=null;gSave()}
   else if(a==="dcall"){BDV.dq="";const CT=DS&&DS.cur&&DS.cur.chiama;if(!CT||!PL[d.n]||!dNeed(CT,PL[d.n].r)||dSlots(CT)<=0)return;DS.cur={n:d.n,p:1,lead:CT,da:CT,steps:[[CT,1]]};dWar();dSave()}
-  else if(a==="dpick"){BDV.dq="";const tt=DS&&DS.mode==="sn"&&DS.cur&&DS.cur.scegli;if(!tt||!PL[d.n]||dPres().has(d.n)||!dNeed(tt,PL[d.n].r)||dSlots(tt)<=0)return;snAdd(tt,d.n);DS.cur=null;snNext();dSave()}
+  else if(a==="dpick"){BDV.dq="";const tt=DS&&DS.mode==="sn"&&DS.cur&&DS.cur.scegli;if(!tt||!PL[d.n]||dPres().has(d.n)||!dNeed(tt,PL[d.n].r)||dSlots(tt)<=0)return;snAdd(tt,d.n);DS.cur=null;snNext(true);dSave()}
   else if(a==="dwho"){BDV.dwho=d.t;top=false}
+  else if(a==="dskip"){if(!DS||!DS.cur||!DS.cur.tocca)return;let g=0;while(DS.cur&&DS.cur.tocca&&g++<400)snNext(true);dSave();top=false}
   else if(a==="dbid"||a==="dbidv"){const inp=document.getElementById("bddbid"),v=a==="dbid"?+d.v:+(inp||{}).value,WH=(a==="dbid"?d.w:inp&&inp.dataset.w)||ME;const c=DS&&DS.cur;if(!c||!c.n||!MAN().includes(WH)||!dNeed(WH,PL[c.n].r)||dSlots(WH)<=0||!v||v<=c.p||v>dCap(WH))return;c.p=v;c.lead=WH;c.steps=[[WH,v]];dWar();dSave();top=false}
   else if(a==="dok"||a==="dpass"){dAss();dNext();dSave()}
-  else if(a==="dfill"&&DS&&DS.mode==="sn"){if(!confirm("Completo io il draft: per ogni scelta che manca (tua e delle persone vere) prendo il giocatore di maggior valore nel ruolo che serve. Vuoi?"))return;let g=0;while(!DS.done&&g++<800){const c=DS.cur;if(!c||!c.scegli){snNext();continue}const tt=c.scegli,pres=dPres(),o=dPool().filter(x=>!pres.has(x.n)&&dNeed(tt,x.r)).sort((x,y)=>mval(y.n)-mval(x.n))[0];if(!o){DS.done=true;break}snAdd(tt,o.n);DS.cur=null;snNext()}dSave()}
+  else if(a==="dfill"&&DS&&DS.mode==="sn"){if(!confirm("Completo io il draft: per ogni scelta che manca (tua e delle persone vere) prendo il giocatore di maggior valore nel ruolo che serve. Vuoi?"))return;let g=0;while(!DS.done&&g++<800){const c=DS.cur;if(!c||!c.scegli){if(c&&c.tocca)DS.cur=null;snNext();continue}const tt=c.scegli,pres=dPres(),o=dPool().filter(x=>!pres.has(x.n)&&dNeed(tt,x.r)).sort((x,y)=>mval(y.n)-mval(x.n))[0];if(!o){DS.done=true;break}snAdd(tt,o.n);DS.cur=null;snNext()}dSave()}
   else if(a==="dfill"){if(!confirm("Completo io il draft per te: il computer prende i migliori giocatori che ti mancano, offrendo fino alla stima di mercato. Vuoi?"))return;let g=0;
     const myMax=n=>{const sl=dSlots(ME),per=(DS.bud[ME]-sl)/Math.max(1,sl)+1;const q=Math.min(3,Math.max(.5,per/23));return Math.min(dCap(ME),Math.round(prezzi()[n]*2+4),Math.max(1,Math.round(prezzi()[n]*(q>1?Math.pow(q,1.1):Math.sqrt(q)))))};
     while(!DS.done&&g<2000){g++;const c=DS.cur;if(!c){dNext();continue}
