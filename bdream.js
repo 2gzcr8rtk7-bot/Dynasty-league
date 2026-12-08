@@ -28,7 +28,7 @@ const nz=s=>{try{return tvNm(s)}catch(e){return String(s).toLowerCase()}};
 
 /* ============ REGOLE (come il Dreamers originale) ============ */
 const QUOTE={G:4,F:4,C:2}/* i 10 titolari */,DQ={G:5,F:5,C:3}/* rosa del draft */,NROSA=13,BUDGET=300,CASSA0=80,COMM=10,SOGLIA_LIST=3;
-const SP={30:{dur:20,cr:30},40:{dur:40,cr:40},50:{dur:999,cr:50}};
+const SP={30:{dur:20,cr:30},40:{dur:30,cr:40},50:{dur:999,cr:50}};
 const TURNI=DR_TURNI,NT=DR_TOT,OFF=DR_OFF;let NREG=DR_REG;/* con 4 o 6 squadre niente playoff: la regular season dura fino all'ultimo turno */const NPO=n=>n>=8;const kL=k=>k+OFF;/* il numero di turno come in Dreamers (Turno k+2) */
 /* premi di fine anno: regular season (al contrario: più crediti a chi arriva dietro) e playoff, riscalati sul numero di squadre */
 const premioRS=(pos,N)=>{const A=[30,40,50,100,150,250,350,450];if(N<=1)return A[0];if(N>=8)return pos<=8?A[pos-1]:450+100*(pos-8);/* oltre le 8: come Dreamers fino all'8°, poi +100 a posizione */const x=(pos-1)/(N-1)*(A.length-1),i=Math.floor(x),f=x-i;return Math.round(A[i]+(A[Math.min(A.length-1,i+1)]-A[i])*f)};
