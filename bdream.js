@@ -2807,14 +2807,14 @@ async function magliaImg(t,p){let sv=maglia0(t,jn(p.n),kitK(t));
 const logoImg=t=>ldImg(logoUrl(t));
 
 /* ============ CAMPI A TEMA (come Dreamers): parquet scelto per ogni squadra, aree colorate, linee e strisce nel colore della squadra ============ */
-const CWOOD={classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#3a2519","#5a3b27"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
+const CWOOD={bianco:["#e7d9bf","#f7eedd"],classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#3a2519","#5a3b27"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
 /* [legno, motivo, opzioni]: parquet sempre del suo colore naturale (il colore della squadra va solo su aree, linee, strisce e cornice), o.lc = colore linee */
 const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["bamboo","vena"],
  MUS:["classic","doghe"],SHA:["maple","orizz"],OWL:["ash","quadri"],RAT:["sand","diag"],COR:["ash","orizz"],ROA:["sand","nodi"],POL:["maple","doghe"],
  CUD:["maple","orizz"],RHI:["bamboo","quadri"],DRA:["mahogany","spina"],KRA:["ebony","vena"],SCO:["sand","diag"],PAN:["ebony","spina"],CON:["ash","orizz"],
  FLA:["maple","quadri"],YET:["maple","vena"],TIT:["honey","doghe"],BEA:["walnut","nodi"],TIG:["classic","diag"],BDG:["maple","spina"],RAM:["ash","nodi"],
  PEL:["maple","orizz"],WIZ:["ebony","quadri"],KNI:["ash","quadri"],HOR:["honey","spina"],KAN:["bamboo","doghe"],COY:["walnut","nodi"],
- INV:["ebony","spina"],GHO:["walnut","vena"],COU:["classic","spina"],TOR:["cherry","doghe"],
+ INV:["bianco","doghe"],GHO:["walnut","vena"],COU:["classic","spina"],TOR:["cherry","doghe"],
  WHA:["maple","orizz"],SEL:["maple","doghe"],KCR:["walnut","spina"]};
 const cMix=(a,b,q)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round((A>>s&255)*(1-q)+(B>>s&255)*q);return"#"+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)};
 function campoTema(t){const c=TM[t],s=CSTY[t]||["classic","doghe",{}],o=s[2]||{},w=CWOOD[s[0]]||CWOOD.classic,q=0;
