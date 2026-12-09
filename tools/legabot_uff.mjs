@@ -8,11 +8,13 @@ const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..');
 let chromium;try{({chromium}=await import('playwright'))}catch(e){({chromium}=createRequire('/opt/node-tools/')('playwright'))}
 const txt=await readFile(process.argv[2],'utf8');
 // ogni prompt: riga "… codice <seed> …" e riga "Dati: {json}"
-const blocchi=txt.split(/(?=LEGA BOT · )/).filter(b=>b.includes('Dati:'));const leghe={},ops={};
-for(const b of blocchi){const seed=(b.match(/codice (\d+)/)||[])[1],i=b.indexOf('Dati:');let j=null;try{j=JSON.parse(b.slice(i+5).trim().split('\n')[0])}catch(e){console.log('⚠️ prompt illeggibile (JSON tagliato?):',b.slice(0,120).replace(/\n/g,' | '));continue}
+// (10/12/2026) anche il prompt unico "N MOSSE INSIEME": ogni "— MOSSA i di N —" prende il codice dall'intestazione
+const blocchi=txt.split(/(?=LEGA BOT · |— MOSSA \d+ di )/);const leghe={},ops={};let seed0=null;
+for(const b of blocchi){const sd=(b.match(/codice (\d+)/)||[])[1];if(sd)seed0=sd;if(!b.includes('Dati:'))continue;const seed=sd||seed0,i=b.indexOf('Dati:');let j=null;try{j=JSON.parse(b.slice(i+5).trim().split('\n')[0])}catch(e){console.log('⚠️ prompt illeggibile (JSON tagliato?):',b.slice(0,120).replace(/\n/g,' | '));continue}
   if(!seed){console.log('⚠️ prompt senza codice lega');continue}if(j.cfg&&j.base)leghe[seed]=j;else (ops[seed]=ops[seed]||[]).push(j)}
 await mkdir(join(ROOT,'legabot'),{recursive:true});const file=s=>join(ROOT,'legabot',s+'.json');
 for(const s in leghe){const old=existsSync(file(s))?JSON.parse(await readFile(file(s),'utf8')):null;const j=leghe[s];j.rev=Math.max((old&&old.rev||0)+1,(j.rev||0)+1);if(old&&old.uff&&!(j.uff||[]).length)j.uff=old.uff;await writeFile(file(s),JSON.stringify(j));console.log(`📦 lega ${s} «${j.nome}» pubblicata, versione ${j.rev} (${j.cfg.teams.length} squadre, persone vere: ${(j.cfg.umani||[]).join(', ')})`)}
+for(const s in ops){const v=new Set();ops[s]=ops[s].filter(o=>!o.id||!v.has(o.id)&&v.add(o.id))}
 const seeds=Object.keys(ops);if(seeds.length){
   const MT={'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.css':'text/css'};
   const srv=createServer(async(req,res)=>{try{let p=decodeURIComponent(req.url.split('?')[0]);if(p==='/')p='/index.html';const b=await readFile(join(ROOT,normalize(p)));res.writeHead(200,{'content-type':MT[extname(p)]||'application/octet-stream'});res.end(b)}catch(e){res.writeHead(404);res.end()}});
@@ -26,7 +28,7 @@ const seeds=Object.keys(ops);if(seeds.length){
     const r=await pg.evaluate(o=>{if(!BDREAM.G||!BDREAM.G.base||!BDREAM.STDL())return{err:'lega non caricata'};return BDREAM.uffRun(o)},ops[s]);
     if(r.err||errs.length){console.log(`⚠️ lega ${s}:`,r.err||errs.join(' | '));await ctx.close();continue}
     await writeFile(file(s),JSON.stringify(r.stato));console.log(`✅ lega ${s} «${r.stato.nome}» → versione ${r.stato.rev}`);
-    for(const e of r.esiti)console.log(`   ${e.ok?'✅ UFFICIALE':'❌ NON VALIDA'} · ${e.tipo} · ${e.chi} · ${new Date(e.ts).toLocaleString('it-IT',{timeZone:'Europe/Rome'})}${e.motivo?' · '+e.motivo:''}`);
+    for(const e of r.esiti){if(e.motivo==='già registrata'){console.log(`   ↩︎ già ufficiale (saltata) · ${e.id}`);continue}console.log(`   ${e.ok?'✅ UFFICIALE':'❌ NON VALIDA'} · ${e.tipo} · ${e.chi} · ${new Date(e.ts).toLocaleString('it-IT',{timeZone:'Europe/Rome'})}${e.motivo?' · '+e.motivo:''}`)}
     await ctx.close()}
   await br.close();srv.close()}
 process.exit(0)
