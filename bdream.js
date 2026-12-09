@@ -143,7 +143,7 @@ function faStima(n){const o=PL[n];if(!o)return null;try{if(ROSTER_HAS(n))return 
   let v;try{v=faValK()*valF(p,valEta(n,Date.now()),(typeof INF_STELLE!=="undefined"&&INF_STELLE[n])??2.5)}catch(e){return null}
   const SG=FAVK.sg;if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;
   try{return valRound(v)}catch(e){return Math.round(v/5)*5}}
-function dVal(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;try{v=faStima(n)}catch(e){}if(v==null)try{v=faValStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
+function dVal(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;/* (9/12/2026) stesso valore del Dreamers: catena della domenica per tutti (faValStima → faAuto), poi stima locale */try{v=faValStima(n)}catch(e){}if(v==null)try{v=faStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
 function addP(n,r,nba,nm,q){if(PL[n]){if(!PL[n].nba&&nba)PL[n].nba=nba;return PL[n]}const o={n,r:"GFC".includes(r)?r:"F",nba:nba||"",num:nm!=null&&nm!==""?String(nm):num(n),q0:q,g:[],byD:{}};PL[n]=o;LIST.push(o);BYNZ[nz(n)]=o;return o}
 function initData(){
   for(const t in ROSTER)for(const p of ROSTER[t])addP(p[0],p[2],p[3],p[1],p[4]>0?p[4]:null);

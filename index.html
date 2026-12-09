@@ -5248,7 +5248,7 @@ function prezzo(v,n){if(n&&PREZZO_FISSO[n]!=null)return PREZZO_FISSO[n];if(v==nu
    valore = valore di partenza × F(oggi) / F(partenza), con F = PDKrif^1,78 × 0,93^(età−25) × 0,80^max(0; 2,5 − stelle infortuni) [0,925 fino al 31/10/2026, vedi (764)]
    (formula imparata dai valori di Francesco: vedi tools/CRITERI_VALORI.md). Massimo ±15% a settimana (deciso il 26/10, prima 10%): se serve di più, il resto
    arriva le settimane dopo. PDKrif = stagione in corso (partite fino alla domenica prima del lunedì) pesata g/(g+15)
-   + base storica (2025/26 peso 1, 2024/25 peso ½). Rookie e chi non ha storia NBA: fermi finché non hanno 20 partite, poi partono da lì.
+   + base storica (2025/26 peso 1, 2024/25 peso ½). Rookie e chi non ha storia NBA: fermi finché non hanno 10 partite (VAL_RK_G), poi vanno verso la formula (prestazioni, età, infortuni) col tetto ±15% a settimana.
    I prezzi fissati si muovono della stessa percentuale del valore; gli altri prezzi vengono dalla formula prezzo() sul valore nuovo.
    QUANDO FRANCESCO CORREGGE un valore o un prezzo: scrivere il nuovo numero in VALORI/PREZZO_FISSO e in VAL_BASE[nome]
    [data del lunedì di quella settimana, stelle infortuni di quel momento]. Da lì riparte il calcolo per quel giocatore. */
@@ -5285,7 +5285,7 @@ function valAuto(n,now){const V0=VAL_MAN[n];if(V0==null)return null;const B=VAL_
     /* (1598) valore forzato a mano in quella settimana: vale anche se il giocatore è «in attesa» (nuovo o poche partite) */
     if(i>0&&VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;out.attesa=false;if(r)F0=valF(r.p,valEta(n,cut),injNow);continue}
     if(!r)continue;
-    if(F0==null){if((rk||r.nuovo)&&r.g<20){out.attesa=true;continue}out.attesa=false;F0=valF(r.p,valEta(n,cut),i===0?B[1]:injNow);continue}
+    if(F0==null){if((rk||r.nuovo)&&r.g<VAL_RK_G){out.attesa=true;continue}out.attesa=false;if(rk||r.nuovo){F0=VB/faValK()/* (9/12/2026) rookie: contano anche le prime partite, il valore va verso la formula (prestazioni, età, infortuni) */}else{F0=valF(r.p,valEta(n,cut),i===0?B[1]:injNow);continue}}
     const t=VB*valF(r.p,valEta(n,cut),injNow)/F0;v=Math.min(v*1.15,Math.max(v*.85,t));if(VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;F0=valF(r.p,valEta(n,cut),injNow)/* da qui il calcolo riparte da questo valore */}}
   out.v=v;return out}
 const VAL_INFO={};
@@ -5299,6 +5299,7 @@ function valAt(n,t){const r=valAuto(n,t);if(!r)return VAL_MAN[n]??null;return r.
 function valReg(n){const out=[];try{VAL_LOG.forEach(e=>{if(vnz(e.n)===vnz(n))out.push({t:Date.parse(e.d+"T12:00:00Z"),da:e.da,a:e.a,why:e.why||"Correzione a mano",man:1})});
   if(VAL_MAN[n]!=null){const B=VAL_BASE[n]||[VAL_ORIGINE,INF_STELLE[n]??3],d0=Date.parse(B[0]+"T00:00:00Z"),kn=valK(d0,Date.now());
    for(let k=1;k<=kn;k++){const t=valScatto(d0,k);if(t<VAL_LOG_DAL)continue;const a=valAt(n,t-1e3),b=valAt(n,t+1e3);if(a!=null&&b!=null&&a!==b)out.push({t,da:a,a:b,why:(()=>{try{return"Aggiornamento automatico della domenica: "+valMotivo(n,k,d0,a,b)}catch(_){return"Aggiornamento automatico della domenica (PDK, età, infortuni)"}})(),auto:1})}}}catch(e){}
+  if(VAL_MAN[n]==null){try{const r=faAuto(n,Date.now());(r&&r.hist||[]).forEach(h=>{if(h.t>=VAL_LOG_DAL)out.push({t:h.t,da:h.da,a:h.a,why:"Aggiornamento automatico della domenica (partite vere, età, minuti giocati, infortuni)",auto:1})})}catch(e){}}
   return out.sort((x,y)=>y.t-x.t)}
 function vValPl(){const n=curPlayer,t=curTeam,v=valOf(n),R=valReg(n),f=d=>{const x=new Date(d);return String(x.getUTCDate()).padStart(2,"0")+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+x.getUTCFullYear()};
   const rows=R.map(e=>{const q=e.da?(e.a/e.da-1)*100:0,p=Math.abs(q)<1?(Math.round(q*10)/10).toString().replace(".",","):Math.round(q);return`<div class="vrg-row ${e.a>e.da?"su":"giu"}"><div class="vrg-d"><b>${f(e.t)}</b><small>${e.auto?"automatico":"a mano"}</small></div><div class="vrg-v"><span>${e.da}</span><i>→</i><b>${e.a}</b><em>${q>0?"+":""}${p}%</em></div><p>${e.why}</p></div>`}).join("");
@@ -5339,10 +5340,40 @@ const faInNBA=n=>{try{const R=GMNBA&&GMNBA.ruoli;if(!R||Object.keys(R).length<40
 function faPdkRif(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let c=S["26/27"];try{const T=faTab();if(T.ok){const L=T.M[tvNm(n)]||[];c=L.length?[L.length,0,L.reduce((a,b)=>a+b,0)/L.length]:null}}catch(e){}let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=S[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}
     const b=den?num/den:null,g=c&&c[0]?c[0]:0,cp=g?c[2]:null;if(b==null)return cp;if(cp==null)return b;const w=g/(g+15);return w*cp+(1-w)*b}
   const r=valPdkRif(n,Date.now());return r?r.p:null}
-function valNuovo(n){let g=null,T=null;try{T=faTab();if(T.ok)g=(T.M[tvNm(n)]||[]).length}catch(e){}
-  if(FA_FUORI.has(n)||(T&&T.ok&&g===0&&FA.some(x=>x[0]===n)&&!faInNBA(n)))return FA_MIN;/* fuori dalla NBA */
-  const p=faPdkRif(n);if(p==null)return null;let v=faValK()*valF(p,valEta(n,Date.now()),INF_STELLE[n]??2.5);
-  if(T&&T.ok&&T.sg>=10&&g!=null)v*=g?.75+.25*Math.min(1,g/(T.sg*.6)):.6;/* disponibilità */return valRound(v)}
+/* (9/12/2026) AGGIORNAMENTO DELLA DOMENICA PER TUTTI (regola di Francesco): non solo i giocatori con VALORI, ma ogni giocatore del gioco
+   (free agent, G League, chi è in rosa senza VALORI) ha un valore che si muove ogni domenica alle 18, come gli altri:
+   - partenza = valore della formula alla settimana base (26/10/2026) con le partite fino a quel momento;
+   - ogni domenica il valore va verso quello della formula (PDK di riferimento dalle partite VERE dei tabellini fino al sabato, 2 stagioni prima, età,
+     stelle infortuni, minuti giocati), al massimo ±15% a settimana, come i VALORI;
+   - chi non ha storia NBA (rookie e nuovi) parte quando arriva a VAL_RK_G partite; prima il valore è quello della formula di oggi;
+   - fuori dalla NBA (nessuna partita e in nessuna rosa NBA ESPN, o Westbrook): valore minimo FA_MIN.
+   Il calcolo riparte ogni volta dalla settimana base, quindi chi era rimasto fermo si ritrova dove sarebbe arrivato muovendosi ogni settimana. */
+const VAL_RK_G=10;/* (9/12/2026) rookie e giocatori senza storia NBA: il valore si muove da 10 partite (prima 20) */
+let FA_TG=null;
+function faTG(){const key=TV.upd+"|"+Object.keys(TV.box).length;if(FA_TG&&FA_TG.key===key)return FA_TG;const M={};let ok=false;
+  try{for(const d in TV.days)for(const g of TV.days[d]){if(g[5]!=="F")continue;const B=g[7]&&TV.box[g[7]];if(!B)continue;ok=true;
+    for(const side of["a","h"])for(const r of B[side]||[]){const m=String(r[2]||"0").split(":"),min=+m[0]+(+m[1]||0)/60;if(!(min>0))continue;const k=tvNm(r[0]);(M[k]=M[k]||[]).push([d,+r[19]||0])}}}catch(e){ok=false}
+  for(const k in M)M[k].sort((a,b)=>a[0]<b[0]?-1:1);FA_TG={key,ok,M,sg:{}};return FA_TG}
+const faCutS=ms=>new Date(ms).toISOString().slice(0,10);
+function faSG(T,cs){if(T.sg[cs]!=null)return T.sg[cs];const c=Object.values(T.M).map(a=>a.filter(x=>x[0]<=cs).length).filter(x=>x).sort((a,b)=>b-a);return T.sg[cs]=c[Math.min(c.length-1,40)]||0}
+function faBase(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=S[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}return den?num/den:null}
+  try{return valBaseStorica(n)}catch(e){return null}}
+/* valore della formula di un giocatore con le partite fino a cs (data USA) */
+function faFormula(n,cs,ms,T,b){const L=(T.M[tvNm(n)]||[]).filter(x=>x[0]<=cs),g=L.length,cp=g?L.reduce((a,x)=>a+x[1],0)/g:null;if(b==null&&cp==null)return null;
+  const p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
+const FA_AC={};
+function faAuto(n,now){now=now||Date.now();const T=faTG(),d0=Date.parse(VAL_ORIGINE+"T00:00:00Z"),kn=valK(d0,now),key=kn+"|"+T.key;if(FA_AC[n]&&FA_AC[n].key===key)return FA_AC[n].r;
+  let r=null;try{
+  if(FA_FUORI.has(n)||(T.ok&&!(T.M[tvNm(n)]||[]).length&&FA.some(x=>x[0]===n)&&!faInNBA(n)))r={v:FA_MIN,fuori:1,hist:[]};
+  else if(!T.ok){const p=faPdkRif(n);r=p==null?null:{v:valRound(faValK()*valF(p,valEta(n,now),INF_STELLE[n]??2.5)),hist:[]}}
+  else{const b=faBase(n);let v=null;const hist=[];
+    for(let i=0;i<=Math.max(0,kn);i++){const ms=valCut(d0,i),cs=faCutS(ms),f=faFormula(n,cs,ms,T,b);if(!f)continue;
+      if(v==null){if(f.nuovo&&f.g<VAL_RK_G)continue;v=f.v;continue}
+      const a=v;v=Math.min(v*1.15,Math.max(v*.85,f.v));if(valRound(a)!==valRound(v))hist.push({k:i,t:valScatto(d0,i),da:valRound(a),a:valRound(v)})}
+    if(v==null){const f=faFormula(n,"9999-12-31",now,T,b);r=f?{v:valRound(f.v),attesa:1,hist:[]}:null}else r={v:valRound(v),hist}}
+  }catch(e){r=null}
+  FA_AC[n]={key,r};return r}
+function valNuovo(n){const r=faAuto(n,Date.now());return r?r.v:null}
 function valNuovoRos(n){if(n in FA_VN)return FA_VN[n];if(!ROSTER_HAS(n))return null;let v=FA_VAL[n];if(v==null){try{v=valNuovo(n)}catch(e){v=null}}return FA_VN[n]=v}
 /* (1598) TUTTI i free agent hanno un valore: chi non ha nessuna partita NBA nei dati prende il minimo FA_MIN */
 const FA_MIN=100;
