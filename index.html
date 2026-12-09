@@ -5316,17 +5316,36 @@ const FA_VAL={};let FA_VK=null;const FA_VN={};
 function faValK(){if(FA_VK!=null)return FA_VK;const cut=Date.parse(VAL_ORIGINE+"T00:00:00Z"),rs=[];
   for(const n in VAL_MAN){if(isRookie(n))continue;const r=valPdkRif(n,cut);if(!r||r.nuovo)continue;const e=valEta(n,cut);if(e<24)continue;const B=VAL_BASE[n]||[VAL_ORIGINE,INF_STELLE[n]??3];rs.push(VAL_MAN[n]/valF(r.p,e,B[1]))}
   rs.sort((a,b)=>a-b);return FA_VK=rs.length?rs[rs.length>>1]:3.4}
-function faPdkRif(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{},c=S["26/27"];let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=S[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}
+/* (9/12/2026) VALORE DEI FREE AGENT, AGGIORNAMENTO AUTOMATICO (regola di Francesco: tutti i FA, come nella Lega Bot).
+   - Partite di quest'anno: dai TABELLINI veri dell'app (tv-data.js, caricati ogni notte dal report), non dalle medie della scheda FA
+     (che arrivano dal report Dunkest e a volte mancano). Se i tabellini non ci sono si usano le medie della scheda come prima.
+   - Una volta a settimana, come i VALORI: contano le partite fino alla domenica (data USA) dell'ultimo aggiornamento.
+   - PDK di riferimento = quest'anno pesato g/(g+15) con le due stagioni prima (2025/26 peso 1, 2024/25 peso 0,5, ridotte sotto le 20 partite); età; stelle 2,5.
+   - Disponibilità: a stagione avviata (almeno 10 partite) chi gioca poco perde fino al 25%; chi è in una rosa NBA ma non ha ancora giocato (di solito
+     un infortunio lungo) perde il 40%; chi non ha giocato e non è in nessuna rosa NBA di ESPN (GMNBA, aggiornate ogni giorno) è fuori dalla NBA: valore minimo.
+   Il listone dell'app (base asta FA e Lottery) è questo valore ÷ 100, per difetto. */
+const FA_FUORI=new Set(["Russell Westbrook"]);
+const faDomCut=()=>{const o=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York"}).format(new Date()),d=new Date(o+"T12:00:00Z");return new Date(Date.parse(o+"T00:00:00Z")-d.getUTCDay()*864e5).toISOString().slice(0,10)};
+let FA_TB=null;
+function faTab(){const c=faDomCut();if(FA_TB&&FA_TB.cut===c)return FA_TB;const M={};let ok=false;
+  try{for(const d in TV.days){if(d>=c)continue;for(const g of TV.days[d]){if(g[5]!=="F")continue;const B=g[7]&&TV.box[g[7]];if(!B)continue;ok=true;
+    for(const side of["a","h"])for(const r of B[side]||[]){const m=String(r[2]||"0").split(":"),min=+m[0]+(+m[1]||0)/60;if(!(min>0))continue;const k=tvNm(r[0]);(M[k]=M[k]||[]).push(+r[19]||0)}}}}catch(e){ok=false}
+  const cnt=Object.values(M).map(a=>a.length).sort((a,b)=>b-a);FA_TB={cut:c,ok,M,sg:cnt[Math.min(cnt.length-1,40)]||0};return FA_TB}
+const faInNBA=n=>{try{const R=GMNBA&&GMNBA.ruoli;if(!R||Object.keys(R).length<400)return true;if(!faInNBA.S)faInNBA.S=new Set(Object.keys(R).map(tvNm));return faInNBA.S.has(tvNm(n))}catch(e){return true}};
+function faPdkRif(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let c=S["26/27"];try{const T=faTab();if(T.ok){const L=T.M[tvNm(n)]||[];c=L.length?[L.length,0,L.reduce((a,b)=>a+b,0)/L.length]:null}}catch(e){}let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=S[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}
     const b=den?num/den:null,g=c&&c[0]?c[0]:0,cp=g?c[2]:null;if(b==null)return cp;if(cp==null)return b;const w=g/(g+15);return w*cp+(1-w)*b}
   const r=valPdkRif(n,Date.now());return r?r.p:null}
-function valNuovo(n){const p=faPdkRif(n);if(p==null)return null;return valRound(faValK()*valF(p,valEta(n,Date.now()),INF_STELLE[n]??2.5))}
+function valNuovo(n){let g=null,T=null;try{T=faTab();if(T.ok)g=(T.M[tvNm(n)]||[]).length}catch(e){}
+  if(FA_FUORI.has(n)||(T&&T.ok&&g===0&&FA.some(x=>x[0]===n)&&!faInNBA(n)))return FA_MIN;/* fuori dalla NBA */
+  const p=faPdkRif(n);if(p==null)return null;let v=faValK()*valF(p,valEta(n,Date.now()),INF_STELLE[n]??2.5);
+  if(T&&T.ok&&T.sg>=10&&g!=null)v*=g?.75+.25*Math.min(1,g/(T.sg*.6)):.6;/* disponibilità */return valRound(v)}
 function valNuovoRos(n){if(n in FA_VN)return FA_VN[n];if(!ROSTER_HAS(n))return null;let v=FA_VAL[n];if(v==null){try{v=valNuovo(n)}catch(e){v=null}}return FA_VN[n]=v}
 /* (1598) TUTTI i free agent hanno un valore: chi non ha nessuna partita NBA nei dati prende il minimo FA_MIN */
 const FA_MIN=100;
 (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>{try{for(const x of FA){const v=valNuovo(x[0]);FA_VAL[x[0]]=v!=null?v:FA_MIN}}catch(e){}},{timeout:6000});
 /* (1598) riquadro Valore / Prezzo nel profilo dei free agent e della G League (valore stimato con la formula della domenica) */
 function faValBox(n){let v=null;try{v=VALORI[n]?VALORI[n][1]:faValStima(n)??valOf(n)}catch(e){}if(v==null)return"";let pr=null;try{pr=prezzo(v,n)}catch(e){}
- return`<div class="pgbox fapgv"><div class="pgvp"><div><small>Valore${VALORI[n]?"":" <em>stimato</em>"}</small><b>${v}</b></div><div><small>Prezzo</small><b class="pr">${pr??"—"}<i> cr</i></b></div><div><small>Base asta FA</small><b class="pr">${Math.max(1,Math.floor(v/100))}<i> cr</i></b></div><div class="pgag"><small>Come</small><span>${VALORI[n]?VALORI_AGG:"PDK di quest anno e delle 2 stagioni prima, età"}</span></div></div></div>`}
+ return`<div class="pgbox fapgv"><div class="pgvp"><div><small>Valore${VALORI[n]?"":" <em>stimato</em>"}</small><b>${v}</b></div><div><small>Prezzo</small><b class="pr">${pr??"—"}<i> cr</i></b></div><div><small>Base asta FA</small><b class="pr">${Math.max(1,Math.floor(v/100))}<i> cr</i></b></div><div class="pgag"><small>Come</small><span>${VALORI[n]?VALORI_AGG:"partite vere di quest'anno (fino a domenica) e delle 2 stagioni prima, età, minuti giocati · si aggiorna ogni domenica"}</span></div></div></div>`}
 function faValStima(n){if(VALORI[n])return null;let v=FA_VAL[n];if(v==null){try{v=valNuovo(n)}catch(e){v=null}if(v==null&&FA.some(x=>x[0]===n))v=FA_MIN;if(v!=null)FA_VAL[n]=v}return v}
 const valDelta=n=>{const a=VAL_MAN[n],b=VALORI[n]&&VALORI[n][1];if(a==null||b==null||a===b)return"";const p=Math.round((b/a-1)*100);return p?`<i class="vdl ${p>0?"su":"giu"}">${p>0?"▲ +":"▼ "}${p}%</i>`:""};
 valApply();
