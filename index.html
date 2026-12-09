@@ -5297,6 +5297,12 @@ function rkRuolo(n){const r=ruoloDi(n);return RK_EF.soglie[r]?r:"F"}/* i nostri 
 /* anno NBA nella stagione 2026/27: 1 = rookie, 2 = ha giocato il 2025/26 ma non il 2024/25, 3 = veterano o senza dati */
 function rkAnno(n){try{if(isRookie(n))return 1}catch(e){}let S={};try{const x=FA.find(r=>r[0]===n);S=x&&x[4]||{}}catch(e){}/* FA è definito più sotto: valApply gira prima */
   const ha=(sz,z)=>((STAGIONI[sz]||{})[n]||[]).length>0||(S[z]&&S[z][0]>0);if(ha("2024/25","24/25"))return 3;if(ha("2025/26","25/26"))return 2;return 3/* nessun dato: veterano (i rookie sono in isRookie; chi non ha storia tra i FA passa anno 1 da faFormula) */}
+/* (9/12/2026) FORMA dei primi due anni (Francesco: i rookie crescono durante l'anno): la parte "stagione in corso" del PDK di riferimento
+   è 60% media della stagione + 40% media delle ultime 5 partite (da 5 partite in su). wc = peso della stagione in corso nel PDK di riferimento. */
+function rkForma(G,p,wc){if(!G||G.length<5||p==null)return p;const c=G.reduce((a,x)=>a+x[1],0)/G.length,l5=G.slice(-5).reduce((a,x)=>a+x[1],0)/5;return p+wc*.4*(l5-c)}
+/* (9/12/2026) POTENZIALE dei rookie: il valore di partenza (scelta al draft, potenziale, valutazione dei GM) resta per metà nel primo anno:
+   obiettivo della domenica = √(partenza × formula). Chi è al secondo anno con VALORI si muove già in proporzione alla partenza (come i veterani). */
+const RK_POT=.5;
 /* G = partite della stagione fino al taglio [[data ms, pdk, minuti]], cut = ms del taglio, p = PDK di riferimento normale */
 function rkMix(n,G,cut,p,anno){anno=anno||rkAnno(n);if(anno>2||!G||!G.length||p==null)return p;const E=RK_EF;let sp=0,sm=0;for(const x of G){sp+=x[1];sm+=x[2]||0}if(!(sm>0))return p;
   const[sb,so]=E.soglie[rkRuolo(n)],ef=(sp+sb*E.pm)/(sm+E.pm),sc=Math.max(-2,Math.min(2,(ef-sb)/(so-sb)));
@@ -5309,12 +5315,13 @@ function valAuto(n,now){const V0=VAL_MAN[n];if(V0==null)return null;const B=VAL_
   try{const dal=(typeof INJ_STORIA!=="undefined")&&INJ_STORIA[n];if(dal&&injNow<B[1]){const kk=dm=>{const[d,m]=String(dm).split("/").map(Number);return(m>=8?m:m+12)*100+d},k0=kk(dal);
     const back=((typeof PARTITE!=="undefined"&&PARTITE[n])||[]).some(r=>r&&typeof r[0]==="string"&&/^\d{2}\/\d{2}$/.test(r[0])&&+r[2]>0&&kk(r[0])>k0);if(!back)injNow=B[1]}}catch(e){}try{injNow=Math.max(0,injNow-injRic(n))/* (916) infortuni ricorrenti in stagione */}catch(e){}let F0=null,v=V0;
   const anno=rkAnno(n),PG=anno<=2?(PARTITE[n]||[]).map(x=>[valDt(x[0]),+x[3]||0,+x[2]||0]).sort((a,b)=>a[0]-b[0]):null;
-  let VB=V0;for(let i=0;i<=k;i++){const cut=valCut(d0,i),r0=valPdkRif(n,cut),r=r0&&PG?Object.assign({},r0,{p:rkMix(n,PG.filter(x=>x[0]<=cut),cut,r0.p,anno)}):r0;/* (9/12/2026) rookie e secondo anno: efficienza per ruolo (rkMix) */
+  let VB=V0;for(let i=0;i<=k;i++){const cut=valCut(d0,i),r0=valPdkRif(n,cut),r=r0&&PG?(()=>{const G=PG.filter(x=>x[0]<=cut),wc=r0.nuovo?1:r0.g/(r0.g+15);return Object.assign({},r0,{p:rkMix(n,G,cut,rkForma(G,r0.p,wc),anno)})})():r0;/* (9/12/2026) rookie e secondo anno: efficienza per ruolo (rkMix) */
     /* (1598) valore forzato a mano in quella settimana: vale anche se il giocatore è «in attesa» (nuovo o poche partite) */
     if(i>0&&VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;out.attesa=false;if(r)F0=valF(r.p,valEta(n,cut),injNow);continue}
     if(!r)continue;
     if(F0==null){if((rk||r.nuovo)&&r.g<VAL_RK_G){out.attesa=true;continue}out.attesa=false;if(rk||r.nuovo){F0=VB/faValK()/* (9/12/2026) rookie: contano anche le prime partite, il valore va verso la formula (prestazioni, età, infortuni) */}else{F0=valF(r.p,valEta(n,cut),i===0?B[1]:injNow);continue}}
-    const t=VB*valF(r.p,valEta(n,cut),injNow)/F0;v=Math.min(v*1.15,Math.max(v*.85,t));if(VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;F0=valF(r.p,valEta(n,cut),injNow)/* da qui il calcolo riparte da questo valore */}}
+    let t=VB*valF(r.p,valEta(n,cut),injNow)/F0;if(rk||r.nuovo)t=Math.pow(VB,RK_POT)*Math.pow(t,1-RK_POT);/* rookie: metà potenziale (partenza), metà formula */
+    v=Math.min(v*1.15,Math.max(v*.85,t));if(VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;F0=valF(r.p,valEta(n,cut),injNow)/* da qui il calcolo riparte da questo valore */}}
   out.v=v;return out}
 const VAL_INFO={};
 /* (878) REGISTRO DEI VALORI (dal 01/11/2026): ogni modifica al valore di un giocatore.
@@ -5402,7 +5409,7 @@ function faBase(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let num=0
   try{return valBaseStorica(n)}catch(e){return null}}
 /* valore della formula di un giocatore con le partite fino a cs (data USA) */
 function faFormula(n,cs,ms,T,b){const L=(T.M[tvNm(n)]||[]).filter(x=>x[0]<=cs),g=L.length,cp=g?L.reduce((a,x)=>a+x[1],0)/g:null;if(b==null&&cp==null)return null;
-  let p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;if(g)p=rkMix(n,L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),Date.parse(cs+"T00:00:00Z"),p,b==null?1:undefined);/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
+  let p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;if(g){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+15)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
 const FA_AC={};
 function faAuto(n,now){now=now||Date.now();const T=faTG(),d0=Date.parse(VAL_ORIGINE+"T00:00:00Z"),kn=valK(d0,now),key=kn+"|"+T.key;if(FA_AC[n]&&FA_AC[n].key===key)return FA_AC[n].r;
   let r=null;try{
