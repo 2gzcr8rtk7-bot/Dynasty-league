@@ -5304,9 +5304,19 @@ function rkForma(G,p,wc){if(!G||G.length<5||p==null)return p;const c=G.reduce((a
    obiettivo della domenica = √(partenza × formula). Chi è al secondo anno con VALORI si muove già in proporzione alla partenza (come i veterani). */
 const RK_POT=.5;
 /* G = partite della stagione fino al taglio [[data ms, pdk, minuti]], cut = ms del taglio, p = PDK di riferimento normale */
-function rkMix(n,G,cut,p,anno){anno=anno||rkAnno(n);if(anno>2||!G||!G.length||p==null)return p;const E=RK_EF;let sp=0,sm=0;for(const x of G){sp+=x[1];sm+=x[2]||0}if(!(sm>0))return p;
-  const[sb,so]=E.soglie[rkRuolo(n)],ef=(sp+sb*E.pm)/(sm+E.pm),sc=Math.max(-2,Math.min(2,(ef-sb)/(so-sb)));
-  let W=G.filter(x=>x[0]>cut-7*864e5);if(!W.length)W=G.slice(-5);const mw=W.reduce((a,x)=>a+(x[2]||0),0)/W.length,w=rkPeso(mw,anno)*Math.min(1,G.length/10);/* poche partite (infortunio): l'efficienza entra piano, piena da 10 partite */
+/* (9/12/2026) STESSO METRO ALLA PARTENZA E OGGI: per chi è al secondo anno conta anche la stagione scorsa (2025/26, da rookie).
+   Efficienza = media pesata tra stagione scorsa e stagione in corso (peso della stagione in corso g/(g+15), come il PDK);
+   minuti per il peso = settimana in corso (o ultime 5), e se quest'anno non ha ancora giocato i minuti medi della stagione scorsa.
+   Così alla partenza (26/10) il PDK di riferimento è già "con l'efficienza" e la domenica il valore si muove solo per quello che cambia davvero
+   (prima: partenza senza efficienza, oggi con → Maluach ×4,4). */
+function rkStor(n){const a=(STAGIONI["2025/26"]||{})[n]||[];if(a.length)return{g:a.length,m:a.reduce((s,x)=>s+(+x[2]||0),0)/a.length,p:a.reduce((s,x)=>s+(+x[3]||0),0)/a.length};
+  try{const x=FA.find(r=>r[0]===n),z=x&&x[4]&&x[4]["25/26"];if(z&&z[0])return{g:z[0],m:z[1],p:z[2]}}catch(e){}return null}
+function rkMix(n,G,cut,p,anno){anno=anno||rkAnno(n);if(anno>2||p==null)return p;G=G||[];const E=RK_EF,H=anno===2?rkStor(n):null;if(!G.length&&!H)return p;
+  const[sb,so]=E.soglie[rkRuolo(n)];let sp=0,sm=0;for(const x of G){sp+=x[1];sm+=x[2]||0}
+  const efC=sm>0?(sp+sb*E.pm)/(sm+E.pm):null,efH=H&&H.m>0?(H.p*H.g+sb*E.pm)/(H.m*H.g+E.pm):null;if(efC==null&&efH==null)return p;
+  const wc=G.length/(G.length+15),ef=efC==null?efH:efH==null?efC:wc*efC+(1-wc)*efH,sc=Math.max(-2,Math.min(2,(ef-sb)/(so-sb)));
+  let mw;if(G.length){let W=G.filter(x=>x[0]>cut-7*864e5);if(!W.length)W=G.slice(-5);mw=W.reduce((a,x)=>a+(x[2]||0),0)/W.length}else mw=H.m;
+  const w=rkPeso(mw,anno)*Math.min(1,(G.length+(H?H.g:0))/10);/* poche partite (infortunio): l'efficienza entra piano, piena da 10 partite */
   return(1-w)*p+w*E.base*(1+E.step*sc)*E.ref}
 function valAuto(n,now){const V0=VAL_MAN[n];if(V0==null)return null;const B=VAL_BASE[n]||[VAL_ORIGINE,INF_STELLE[n]??3],d0=Date.parse(B[0]+"T00:00:00Z"),k=valK(d0,now);
   const out={v0:V0,v:V0,k:Math.max(0,k),attesa:false};if(k<1)return out;const rk=isRookie(n);let injNow=INF_STELLE[n]??B[1];
@@ -5409,7 +5419,7 @@ function faBase(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let num=0
   try{return valBaseStorica(n)}catch(e){return null}}
 /* valore della formula di un giocatore con le partite fino a cs (data USA) */
 function faFormula(n,cs,ms,T,b){const L=(T.M[tvNm(n)]||[]).filter(x=>x[0]<=cs),g=L.length,cp=g?L.reduce((a,x)=>a+x[1],0)/g:null;if(b==null&&cp==null)return null;
-  let p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;if(g){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+15)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
+  let p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;if(g||b!=null){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+15)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
 const FA_AC={};
 function faAuto(n,now){now=now||Date.now();const T=faTG(),d0=Date.parse(VAL_ORIGINE+"T00:00:00Z"),kn=valK(d0,now),key=kn+"|"+T.key;if(FA_AC[n]&&FA_AC[n].key===key)return FA_AC[n].r;
   let r=null;try{
