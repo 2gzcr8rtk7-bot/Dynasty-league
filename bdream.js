@@ -2582,10 +2582,10 @@ function sfotto(b,dai,ricevi,ev){if(!dai.length)return"";const P=TM[b].P,w=dai.s
    - riscrive la risposta del motore con la voce del GM, senza cambiare nomi, numeri ed esito;
    - quando il motore non ha capito, risponde lei in modo naturale e, se l'utente sta proponendo uno scambio, lo passa al motore.
    Catena: server legabot (Gemini → Groq) → se non risponde, resta la risposta del bot a regole. Gruppo e chat delle trattative a più squadre: l'IA scrive le risposte dei GM solo quando scrivi tu; quando non scrivi nessuno i bot vanno avanti col modello offline. */
-const AI_URL="https://legabot.ciccioneroverde94.workers.dev/",AI_LIM=150,AI_WAIT=14000;let AIDONE=false;
+const AI_URL="https://legabot.ciccioneroverde94.workers.dev/",AI_WAIT=14000;let AIDONE=false;
 const aiSt=()=>{let o={};try{o=JSON.parse(localStorage.getItem("bd_ai")||"{}")||{}}catch(e){}const d=oggiIT();if(o.d!==d){o.d=d;o.n=0}return o};
 const aiPut=o=>{try{localStorage.setItem("bd_ai",JSON.stringify(o))}catch(e){}};
-function aiOn(){try{if(typeof fetch!=="function"||(typeof navigator!=="undefined"&&navigator.onLine===false))return false;const C=CH();if(C.aiOff)return false;const o=aiSt();return o.n<AI_LIM&&!(o.off&&Date.now()<o.off)}catch(e){return false}}
+function aiOn(){try{if(typeof fetch!=="function"||(typeof navigator!=="undefined"&&navigator.onLine===false))return false;const C=CH();if(C.aiOff)return false;const o=aiSt();return !(o.off&&Date.now()<o.off)}catch(e){return false}}
 const aiTesto=s=>String(s==null?"":s).replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').trim();
 const aiHtml=s=>H(String(s).trim()).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n+/g,"<br>");
 const AI_NC=/Non ho capito bene|Parliamo di affari: dimmi chi vuoi|Se vuoi trattare scrivi per esempio|Eh\? Traduci|Mi sono perso\. Chi vuoi|Ok, ma in concreto\?/;
@@ -2619,7 +2619,7 @@ function aiStoria(b,esclusi){const L=(CH().th[b]||[]).filter(m=>!esclusi.include
   return L.map(m=>({role:m.f===ME?"user":"assistant",content:aiTesto(m.txt).slice(0,400)})).filter(m=>m.content)}
 async function aiPost(system,messages,mt){const o=aiSt();o.n=(o.n||0)+1;aiPut(o);let ctl=null,tm=null;try{ctl=new AbortController();tm=setTimeout(()=>ctl.abort(),AI_WAIT)}catch(e){}
   try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system,messages,json:true,max_tokens:mt||400,temperature:.85}),signal:ctl?ctl.signal:undefined});
-    const j=await r.json();if(!j||!j.text){const o2=aiSt();o2.off=Date.now()+15*60000;aiPut(o2);return null}
+    const j=await r.json();if(!j||!j.text){const o2=aiSt();o2.off=Date.now()+2*60000;aiPut(o2);return null}
     let x=null;const s=String(j.text).trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");try{x=JSON.parse(s)}catch(e){const m=s.match(/\{[\s\S]*\}/);if(m)try{x=JSON.parse(m[0])}catch(e2){}}
     if(!x||typeof x!=="object")x={testo:s,azione:null};x.via=j.via;return x}
   catch(e){return null}finally{if(tm)clearTimeout(tm)}}
