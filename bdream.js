@@ -1636,6 +1636,7 @@ function chatTick(){if(!G||!G.base||!ME)return false;
   try{if(cvTick())ch=true}catch(e){console.error(e)}
   try{if(rivTick())ch=true}catch(e){console.error(e)}
   try{if(rpTick())ch=true}catch(e){console.error(e)}
+  try{if(gmTick())ch=true}catch(e){console.error(e)}
   if(ch)gSave();return ch}
 const kOfD=d=>{const i=TURNI.findIndex(t=>t[0]<=d&&d<=t[1]);if(i>=0)return i+1;const j=TURNI.findIndex(t=>t[0]>d);return j>=0?j+1:NT};
 
@@ -1812,11 +1813,12 @@ function carta(b,dai,ricevi,cr,txt,kv){(G.offerte||[]).forEach(o=>{if(o.b===b&&o
   const of=mandaOfferta(b,{da:ricevi,ricevi:dai,cr:-cr,why:"",txt,chi:"cnt",kv:kv||null});const L=CH().th[b];if(L&&L.length)L[L.length-1].k="cnt";return of}
 const crTxt=cr=>cr>0?` + <b>${cr} crediti</b> tuoi`:cr<0?` e ti aggiungo <b>${-cr} crediti</b>`:"";
 /* perché sì / perché no, detto col carattere */
-function umore(b,ev,dai,ricevi,c,si){const d=soglia(b,dai,ricevi,c,true),w=d.W.filter(x=>si?x[0]<0:x[0]>0).sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]))[0],k=w?w[1]:"";
+function umore(b,ev,dai,ricevi,c,si,kk){const d=soglia(b,dai,ricevi,c,true),w=kk?d.W.find(x=>x[1]===kk):d.W.filter(x=>si?x[0]<0:x[0]>0).sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]))[0],k=w?w[1]:"";
   const T={gusto:w&&w[0]<0?"sono giocatori in linea col mio progetto":"non sono giocatori da mio progetto",corsa:w&&w[0]<0?"sono in corsa per il titolo e mi rinforza subito":"sono in corsa per il titolo e così mi indebolisco adesso",futuro:w&&w[0]<0?"ormai penso alla prossima stagione e così ringiovanisco":"ormai penso al futuro e questo non mi aiuta",presto:"è presto, la stagione è appena iniziata e non ho fretta",scadenza:"il mercato sta per chiudere e voglio chiudere",buco:"ho un infortunato in quel ruolo e mi serve",rotto:"mi dai un infortunato",cassa:"i crediti mi fanno comodo, sono a secco",ricco:"di crediti ne ho già abbastanza",paga:"mi svuoti la cassa",pilastro:"mi tocchi uno dei miei pilastri",irritato:"dopo le offerte che mi hai fatto il prezzo sale",vuole:"un affare con te lo voglio fare",fiducia:"con te ho già fatto buoni affari",pronto:"sono in corsa e mi serve uno pronto adesso: per questo ti lascio il giovane a meno",gioiello:"mi chiedi uno dei miei giovani, e quelli me li tengo stretti",talento:"un giovane così nel mio progetto ci sta benissimo",salvadanaio:"i crediti li sto mettendo via per un obiettivo preciso, non li spendo volentieri",liquidi:"mi servono crediti adesso, quindi un piccolo sconto lo faccio",incedibile:"mi chiedi l'unico giocatore della mia rosa che non ha prezzo",pupillo:"quel giocatore lo seguo da tempo, è un mio pallino",vecchio:"io costruisco sui giovani, i trentenni non mi servono",acerbo:"io voglio vincere adesso, e un ragazzo al primo anno oggi non mi porta punti",reparto:w&&w[0]<0?"è proprio il ruolo su cui costruisco la squadra":"mi togli il migliore nel reparto a cui tengo di più",taccagno:"tirare fuori crediti mi fa male, li spendo solo per un affare sicuro",umore:w&&w[0]<0?"oggi sono di buon umore":"oggi non sono in vena di regali"};return T[k]||""}
 /* risposta a una proposta completa scritta a parole */
 function trattaProp(b,dai,ricevi,cr){BDV.lastP={b,dai,ricevi,cr,ts:Date.now()};const r=valuta(b,dai,ricevi,cr);
   if(r.ok){const c=compB(b,ricevi,dai)+cr,u=umore(b,r.ev,dai,ricevi,c,true);carta(b,dai,ricevi,cr,`Fammi capire: mi dai <b>${H(lista(dai))}</b>${crTxt(cr)} per <b>${H(lista(ricevi))}</b>? ${r.ev.th<0?"Ci rimetto qualcosa, ma ":r.ev.gain>r.ev.th+.08?"Volentieri 😏 ":"Si può fare: "}${u||"ci sto"}. Conferma qui sotto 🤝`);return}
+  if(gmRifiuto(b,{dai,ricevi,cr},r))return;
   if(r.cnt){carta(b,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,r.txt);return}
   if(r.ev&&r.ev.gain<r.ev.th-.14)relBad(b);const u=r.ev?umore(b,r.ev,dai,ricevi,compB(b,ricevi,dai)+cr):"";say(b,b,r.txt+(u&&r.ev&&!/No:/.test(r.txt)?` (${u})`:"")+(rel(b).irr>=2?" E basta offerte al ribasso, che mi fai solo alzare il prezzo 😤":""))}
 const libero=(n,t)=>!spFuoriB(n,t,effK());
@@ -1919,13 +1921,15 @@ function offriTu(b,forza){const ap=(G.offerte||[]).filter(x=>x.b===b&&x.stato===
   const o=offertaBot(b,true);if(o){if(ap)ap.stato="sostituita";mandaOfferta(b,o);return}
   say(b,b,pk(["Ho guardato la tua rosa: per ora da te non voglio nulla. Se cambia qualcosa ti scrivo io.","Oggi niente dei tuoi mi serve al prezzo giusto. Ne riparliamo più avanti.","Per ora passo: nessuno scambio con te mi migliora la squadra. Se hai un'idea precisa, fammi i nomi.","Ho sfogliato la tua rosa tre volte. Niente, non scatta la scintilla 🤷","Al momento sto bene così. Se hai un nome in testa, buttalo lì e ne parliamo.","Da te adesso non prendo nessuno. Riprova tra qualche turno, magari qualcuno dei tuoi si sveglia 😏"],"nulla",b,Date.now()%97))}
 /* il bot legge il messaggio e risponde */
-function parla(b,t0){const t=nrm(t0),R=roseNow(),mine=R[ME]||[],his=R[b]||[],all=trovaNomi(t0,mine.concat(his),mine),M=all.filter(n=>mine.includes(n)),Hs=all.filter(n=>his.includes(n)),c=trovaCr(t0),cr=c?c.v:0;
+function parla(b,t0){t0=gmAbbr(gmNumeri(String(t0)));const t=nrm(t0),R=roseNow(),mine=R[ME]||[],his=R[b]||[],all=trovaNomi(t0,mine.concat(his),mine),M=all.filter(n=>mine.includes(n)),Hs=all.filter(n=>his.includes(n)),c=trovaCr(t0),cr=c?c.v:0;
   const ap=(G.offerte||[]).filter(x=>x.b===b&&x.stato==="aperta").slice(-1)[0];
   {const hot=cvCaldo(t0);if(hot&&!(M.length||Hs.length)){say(b,b,chiacchiera(b,t0));return}if(!hot&&cvMood(b).n>=3){say(b,b,pk(["Oggi con te non parlo e non tratto. Prima le scuse.","Dopo quello che mi hai scritto? Niente affari, per oggi.","…","Ne riparliamo domani, se ti calmi. O se chiedi scusa."],"cvcold2",b,Date.now()%97));return}}
   if(effK()>NREG&&(M.length||Hs.length)){say(b,b,"Il mercato è chiuso fino alla prossima stagione.");return}
+  if(gmScelta(b,t))return;if(gmModifica(b,t0))return;if(!(M.length||Hs.length)&&gmDomanda(b,t))return;
   if(M.length&&Hs.length){if(attivi(M).length===attivi(Hs).length&&!stessiRuoli(M,Hs)){say(b,b,`Non si può: ${RUOLI_TXT}. Qui mi dai ${M.map(n=>RN[PL[n].r].toLowerCase()).join(" + ")} e chiedi ${Hs.map(n=>RN[PL[n].r].toLowerCase()).join(" + ")}.`);return}if(attivi(M).length!==attivi(Hs).length){say(b,b,`Devono essere pari: mi nomini ${attivi(M).length} dei tuoi e ${attivi(Hs).length} dei miei (senza contare chi è fuori per speciale, che si aggiunge libero). Dimmi lo stesso numero per parte, così le rose restano a 13.`);return}trattaProp(b,M,Hs,cr);return}
   if(Hs.length){if(Hs.length===1)chiedePer(b,Hs[0]);else{const us=[],fr=Hs.map(h=>{const c=mine.filter(n=>libero(n,ME)&&PL[n].r===PL[h].r&&!us.includes(n)).sort((x,y)=>bv(b,y)-bv(b,x))[0];if(c)us.push(c);return c}).filter(Boolean);trattaProp(b,fr,Hs,cr)}return}
   if(M.length){if(M.length===1)offrePer(b,M[0]);else{const us=[],g=M.map(m=>{const c=his.filter(n=>libero(n,b)&&PL[n].r===PL[m].r&&!us.includes(n)).sort((x,y)=>bv(b,x)/Math.max(1,mval(x))-bv(b,y)/Math.max(1,mval(y)))[0];if(c)us.push(c);return c}).filter(Boolean);trattaProp(b,M,g,cr)}return}
+  if(gmRuolo(b,t))return;
   const oth=trovaNomi(t0,LIST.map(o=>o.n).filter(n=>!mine.includes(n)&&!his.includes(n)));
   if(oth.length&&!capisci(t0).length&&nrm(oth[0]).split(" ").some(w=>w.length>=4&&t.includes(w))){const n=oth[0],ow=ORD.find(x=>(R[x]||[]).includes(n));if(ow)say(b,b,`${n} è dei ${TM[ow].nick}, devi parlare con loro. Io posso trattare solo i miei.`);else{let m=0;try{m=astaMax(b,n).max}catch(e){}say(b,b,`${n} è free agent: chiamalo all'asta in Trade live.${m>0?" Occhio però che potrei rilanciare 😏":" A me non interessa."}`)}return}
   {const TS=tipoScambio(t);if(TS&&!(c&&!TS.n&&!TS.big&&!TS.altra&&!TS.multi&&!TS.mis)){chiedeTipo(b,TS,ap);return}}
@@ -2071,6 +2075,202 @@ function cvGruppo(t0,tm){const I=capisci(t0);if(!I.length)return[];const k=I[0],
   /* chi non è stato insultato a volte si diverte */
   if(tm.length&&["insulto","insultoF","famiglia","minaccia"].includes(k)){const o=BOT.find(x=>!tm.includes(x)&&rng("cvj",x,Date.now()%997)<.25);if(o)out.push([o,pk(["😂😂 Ahia","Uh, qui si mette male 🍿","Mossi, che rissa. Prendo i popcorn 🍿","Calma ragazzi, è solo fantabasket 😅","Siccu. Io non c'entro, eh 🙈"],"cvj",o,Date.now()%97)])}
   return out}
+
+/* ============ CERVELLO GM (9/12/2026) ============
+   - ogni no viene spiegato: quanto si è distanti, perché, quanti crediti mancano, e fino a 3 strade concrete per chiudere ("la 1", "la 2"…)
+   - memoria delle proposte: stessa offerta ripetuta, rilanci di un credito alla volta
+   - modifiche a parole sull'ultima proposta: togli X, aggiungi Y, invece di X metti Y
+   - richieste per ruolo ("mi serve un lungo"), numeri a parole ("una trentina"), abbreviazioni (cmq, nn, xké)
+   - voce di ogni GM (stile, intercalari, ora del giorno) e ricordi degli affari fatti insieme
+   - iniziative: solleciti sulle proposte, offerte d'aiuto se ti si rompe qualcuno, voci di mercato e trattative pubbliche tra bot nel gruppo */
+
+/* ---------- carattere e voce ---------- */
+function gmStile(b){const P=(TM[b]&&TM[b].P)||{},h=rng("gmst",b);if(["MUS","BAR","OWL","POL"].includes(b))return"analitico";if((P.cash||1)>=1.3)return"tirchio";if((P.p||0)>=.6)return h<.55?"sbruffone":"sanguigno";if((P.p||0)<=-.3)return"paziente";return["schietto","simpatico","laconico","sanguigno","schietto"][Math.floor(h*5)]}
+const GMV={
+ analitico:{ap:["Allora, numeri alla mano:","Ho fatto due conti.","Ragioniamo a mente fredda.","Ti rispondo col foglio di calcolo aperto 📊","Dati, non emozioni:","Ho messo tutto in tabella.","Partiamo dai numeri.","Ho analizzato la proposta."],ch:["I numeri non mentono.","Fammi sapere, ragionando.","Il resto sono opinioni.","Statistica, mica antipatia.","Rifai i conti anche tu, vedrai.","Così è più chiaro, no?"]},
+ tirchio:{ap:["Mmm, i crediti non crescono sugli alberi.","Ascolta bene, che io non regalo niente.","Allora.","Senti, parliamoci chiaro.","Io sono uno che conta anche gli spiccioli 🪙","Guarda, ti dico come la vedo."],ch:["Io non regalo niente a nessuno.","Ogni credito è sudato, eh.","Il portafoglio lo tengo chiuso.","A me piacciono gli affari, non le beneficenze.","Pensaci, ma non tirare troppo sul prezzo 😏","Con me si tratta, ma si paga."]},
+ sbruffone:{ap:["Ascolta il re del mercato 👑","Senti, io questo gioco lo conosco meglio di tutti.","Ahah, vediamo.","Bella mossa, ma io sono un'altra categoria.","Mi fai sorridere 😎","Ok campione,"],ch:["Io gioco per vincere, ricordatelo 😎","Con me si alza sempre l'asticella.","Il titolo passa da qui.","Sai dove trovarmi, sono quello in alto 😏","Non è arroganza, è classifica.","Fammi una proposta da grandi."]},
+ sanguigno:{ap:["Oh, ascoltami bene!","Ma dai!","Guarda, te lo dico di pancia:","Ue, frate,","Senti, io sono diretto:","Mamma mia, ok, parliamone:"],ch:["Io sono fatto così, prendere o lasciare!","Dai che la chiudiamo, forza!","Non farmi arrabbiare però 😤","Con passione, eh!","Fammi sapere subito, che mi scaldo 🔥","Daje!"]},
+ paziente:{ap:["Con calma, ragioniamo.","Io guardo lontano, quindi:","Nessuna fretta.","Ci ho pensato con calma.","Ti spiego come la vedo, senza fretta.","Io ragiono sulla prossima stagione, perciò:"],ch:["Ho tempo, aspetto la proposta giusta.","Il mio progetto è a lungo termine.","Pensaci con calma anche tu.","Le cose fatte bene richiedono tempo.","Quando sei pronto, io ci sono.","Niente fretta, ma niente sconti."]},
+ schietto:{ap:["Ti dico come stanno le cose.","Vado dritto:","Senza giri di parole:","Ok, sincero:","Allora, chiaro e tondo:","Te la faccio breve:"],ch:["Tutto qui.","Sincero come sempre.","Questa è la mia posizione.","Più chiaro di così non so dirtelo.","Fammi sapere.","Palla a te."]},
+ simpatico:{ap:["Ahah, allora 😄","Eccomi qua!","Ciao di nuovo 😄","Ok ok, vediamo un po'","Sempre un piacere trattare con te!","Allora amico mio,"],ch:["Dai che ci divertiamo 😄","Ti voglio bene lo stesso eh 😂","Ci becchiamo dopo!","Con simpatia, sempre 😉","Non te la prendere, è mercato 😄","Un abbraccio, ma niente sconti 😂"]},
+ laconico:{ap:["Allora.","Ok.","Vediamo.","Dunque.","Mmm.",""],ch:["","Fammi sapere.","Tutto qui.","Ciao.","A te.",""]}
+};
+const gmNotte=()=>{const h=+new Date().toLocaleString("en-GB",{timeZone:"Europe/Rome",hour:"2-digit",hour12:false});return h>=23||h<7};
+function gmDi(b,txt,kind){const st=gmStile(b),V=GMV[st]||GMV.schietto,s=Date.now()%9973;let a="",c="";
+  if(rng("gmda",b,s)<(kind==="no"?.65:.5)&&!(kind==="no2"&&st==="simpatico"))a=pk(V.ap,"gmap",b,s);if(rng("gmdc",b,s)<(kind==="no"?.5:.4))c=pk(V.ch,"gmch",b,s);
+  if(gmNotte()&&rng("gmnt",b,s)<.35)a=pk(["A quest'ora ancora a trattare? Ok, ti rispondo.","Mezzanotte passata e tu pensi al mercato 😅","Stavo andando a dormire, ma va bene:","Notte fonda, risposta breve:","Ti rispondo dal letto, quindi poche storie:"],"gmnt",b,s);
+  return[a,txt,c].filter(Boolean).join(" ").replace(/\s+/g," ").replace(/([^.])\.\.(?!\.)/g,"$1.").trim()}
+
+/* ---------- ricordi degli affari fatti con Francesco ---------- */
+function gmRicordo(b){try{const T=(G.mosse||[]).filter(m=>m.tipo==="tr"&&((m.a===ME&&m.b===b)||(m.b===ME&&m.a===b))).slice(-3).reverse();for(const m of T){const aB=m.a===ME?m.da:m.ricevi,aMe=m.a===ME?m.ricevi:m.da,s=Date.now()%97;
+    const rot=aB.find(n=>PL[n]&&injOut2(n));if(rot)return pk([`E comunque ${rot}, quello che mi hai dato tu, è ancora in infermeria 🙄`,`Ancora aspetto che torni ${rot}… grazie del regalo 🙄`,`Me lo ricordo ${rot}, eh: arrivato da te e subito rotto.`],"gmr1",b,s);
+    const hb=aB.find(n=>PL[n]&&hot(n)>val(n)*1.15);if(hb)return pk([`${hb} da me sta volando, grazie ancora per quello scambio 😏`,`Ti ricordi ${hb}? Da quando è qui fa numeri da paura 😏`,`Ogni volta che ${hb} segna penso a te 😂`],"gmr2",b,s);
+    const hm=aMe.find(n=>PL[n]&&hot(n)>val(n)*1.15);if(hm)return pk([`${hm} da quando è da te va fortissimo, mi mangio ancora le mani.`,`Non nominarmi ${hm}, che ancora mi brucia 😅`,`Quello scambio di ${hm}… diciamo che l'hai vinto tu. Stavolta no però.`],"gmr3",b,s)}}catch(e){}return""}
+
+/* ---------- diagnosi di una proposta ---------- */
+const gmOk=(b,o,kv)=>withKV(kv||o.kv,()=>{try{const R=roseNow(),mine=R[ME]||[];if(effK()>NREG)return false;if(!attivi(o.dai).length||attivi(o.dai).length!==attivi(o.ricevi).length||!stessiRuoli(o.dai,o.ricevi))return false;
+  if(!quoteOk2(attivi(mine.filter(n=>!o.dai.includes(n)).concat(o.ricevi))))return false;if(o.cr>0&&capCr(ME)<o.cr||o.cr<0&&capCr(b)<-o.cr)return false;return tEv(b,o.dai,o.ricevi,compB(b,o.ricevi,o.dai)+o.cr).ok}catch(e){return false}});
+/* crediti che mancano (senza contare il limite di cassa): null = nemmeno con 400 */
+function gmMancaCr(b,dai,ricevi,cr,kv){return withKV(kv,()=>{const cb=compB(b,ricevi,dai);const ok=e=>{const c=cb+cr+e;try{return tradeEval(b,dai,ricevi,c,1,Math.max(-.05,soglia(b,dai,ricevi,c))).ok}catch(x){return false}};
+  if(ok(0))return 0;let lo=0,hi=null;for(const e of[5,10,20,35,60,100,160,250,400]){if(ok(e)){hi=e;break}lo=e}if(hi==null)return null;while(hi-lo>1){const m=Math.floor((lo+hi)/2);if(ok(m))hi=m;else lo=m}return hi})}
+/* i motivi del no (o del sì), dal più pesante */
+function gmMotivi(b,dai,ricevi,c,si){try{const d=soglia(b,dai,ricevi,c,true),W=d.W.filter(x=>si?x[0]<0:x[0]>0&&x[1]!=="umore").sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]));const out=[];
+  for(let i=0;i<W.length&&out.length<2;i++){const u=umore(b,null,dai,ricevi,c,si,W[i][1]);if(u&&!out.includes(u))out.push(u)}
+  /* motivi concreti sui giocatori */
+  const inj=dai.find(n=>injOut2(n));if(!si&&inj&&!out.some(x=>/infortun/.test(x)))out.push(`${inj} è infortunato e non lo valuto come lo valuti tu`);
+  const hh=ricevi.find(n=>hot(n)>val(n)*1.15);if(!si&&hh&&out.length<3)out.push(`${hh} è in un momento d'oro, adesso costa di più`);
+  return out.slice(0,3)}catch(e){return[]}}
+const gmLiv=g=>g<=.02?0:g<=.06?1:g<=.14?2:3;
+const GMDIST=[["Siamo a un passo.","Ci siamo quasi, davvero.","Manca pochissimo.","Siamo lì lì.","Un dettaglio e chiudiamo.","Quasi quasi ci sto… quasi."],["Siamo vicini, ma non ancora.","Non è lontana, però così no.","La base c'è, manca qualcosa.","Ci stiamo avvicinando.","È una buona base, ma non basta.","Ragionevole, però mi serve un po' di più."],["Siamo ancora distanti.","Così ci perdo parecchio.","C'è un bel pezzo di strada da fare.","Non ci siamo ancora, e non di poco.","Mi chiedi troppo per quello che offri.","La distanza è ancora tanta."],["Siamo lontanissimi.","Questa è una rapina, dai 😅","Così non ne parliamo nemmeno.","Siamo su due pianeti diversi.","Nemmeno vicini.","Mi offri le briciole per la torta intera."]];
+function gmDiff(B,o){const aM=o.dai.filter(n=>!B.dai.includes(n)),rM=B.dai.filter(n=>!o.dai.includes(n)),aH=o.ricevi.filter(n=>!B.ricevi.includes(n)),rH=B.ricevi.filter(n=>!o.ricevi.includes(n)),P=[];
+  const sw=(rem,add)=>{const used=[];rem.forEach(x=>{const y=add.find(z=>!used.includes(z)&&PL[z]&&PL[x]&&PL[z].r===PL[x].r);if(y){used.push(y);P.push([x,y])}});return used};
+  const uM=sw(rM,aM),sM=P.splice(0),uH=sw(rH,aH),sH=P.splice(0),T=[];
+  sM.forEach(([x,y])=>T.push(`al posto di ${x} mi dai <b>${H(y)}</b>`));sH.forEach(([x,y])=>T.push(`invece di ${x} prendi <b>${H(y)}</b>`));
+  const aM2=aM.filter(n=>!uM.includes(n)),aH2=aH.filter(n=>!uH.includes(n)),rM2=rM.filter(n=>!sM.some(p=>p[0]===n)),rH2=rH.filter(n=>!sH.some(p=>p[0]===n));
+  if(aM2.length&&aH2.length)T.push(`aggiungi <b>${H(lista(aM2))}</b> e io ci metto anche <b>${H(lista(aH2))}</b>`);else{if(aM2.length)T.push(`aggiungi <b>${H(lista(aM2))}</b>`);if(aH2.length)T.push(`ti do anche <b>${H(lista(aH2))}</b>`)}
+  if(rM2.length&&rH2.length)T.push(`lasciamo fuori ${lista(rM2)} e ${lista(rH2)}`);else{if(rM2.length)T.push(`ti tieni ${lista(rM2)}`);if(rH2.length)T.push(`lasci fuori ${lista(rH2)}`)}
+  if(o.cr!==B.cr)T.push(o.cr>0?`ci metti <b>${o.cr} crediti</b>`:o.cr<0?`ti do io <b>${-o.cr} crediti</b>`:`niente crediti`);
+  return T.join(", ")||"così com'è"}
+const gmCosto=(B,o)=>{const s=L=>L.reduce((a,n)=>a+mval(n),0);return(s(o.dai)-s(B.dai))+(s(B.ricevi)-s(o.ricevi))+(o.cr-B.cr)*CRP()};
+/* fino a 3 strade concrete (ognuna verificata col motore) */
+function gmStrade(b,B,first){const R=roseNow(),k=effK(),mine=R[ME]||[],his=R[b]||[],out=[],seen=new Set(),kv=B.kv||null,t0=Date.now();
+  const key=o=>o.dai.slice().sort().join()+"|"+o.ricevi.slice().sort().join()+"|"+o.cr;seen.add(key(B));
+  const prova=(o,tp)=>{if(Date.now()-t0>1800)return false;o.kv=kv;const kk=key(o);if(seen.has(kk))return false;seen.add(kk);if(!gmOk(b,o,kv))return false;out.push(Object.assign(o,{tp,costo:gmCosto(B,o)}));return true};
+  if(first)prova({dai:first.dai.slice(),ricevi:first.ricevi.slice(),cr:first.cr},"cnt");
+  {const e=gmMancaCr(b,B.dai,B.ricevi,B.cr,kv);if(e!=null&&e>0&&B.cr+e<=capCr(ME))prova({dai:B.dai.slice(),ricevi:B.ricevi.slice(),cr:B.cr+e},"cr")}
+  {const oMe=mine.filter(w=>!B.dai.includes(w)&&spFuoriB(w,ME,k)).sort((x,y)=>mvT(x)-mvT(y));for(const w of oMe.slice(0,3))if(prova({dai:B.dai.concat(w),ricevi:B.ricevi.slice(),cr:B.cr},"sp"))break}
+  B.ricevi.forEach((y,i)=>{if(!PL[y])return;his.filter(z=>!B.ricevi.includes(z)&&PL[z]&&PL[z].r===PL[y].r&&!spFuoriB(z,b,k)&&mval(z)<mval(y)).sort((p,q)=>mval(q)-mval(p)).slice(0,3).some(z=>{const r2=B.ricevi.slice();r2[i]=z;return prova({dai:B.dai.slice(),ricevi:r2,cr:B.cr},"swH")})});
+  B.dai.forEach((x,i)=>{if(!PL[x])return;mine.filter(w=>!B.dai.includes(w)&&PL[w]&&PL[w].r===PL[x].r&&!spFuoriB(w,ME,k)&&mval(w)>mval(x)).sort((p,q)=>mval(p)-mval(q)).slice(0,3).some(w=>{const d2=B.dai.slice();d2[i]=w;return prova({dai:d2,ricevi:B.ricevi.slice(),cr:B.cr},"swM")})});
+  if(attivi(B.dai).length<4){const cand=mine.filter(w=>!B.dai.includes(w)&&!spFuoriB(w,ME,k)&&PL[w]).sort((p,q)=>mval(p)-mval(q)).slice(0,7);let n=0;
+    for(const w of cand){if(n>=1)break;const zz=his.filter(z=>!B.ricevi.includes(z)&&PL[z]&&PL[z].r===PL[w].r&&!spFuoriB(z,b,k)).sort((p,q)=>mval(p)-mval(q)).slice(0,2);for(const z of zz)if(prova({dai:B.dai.concat(w),ricevi:B.ricevi.concat(z),cr:B.cr},"pair")){n++;break}}}
+  if(attivi(B.ricevi).length>1)B.ricevi.forEach(y=>{const x=B.dai.find(x=>PL[x]&&PL[y]&&PL[x].r===PL[y].r&&!spFuoriB(x,"",k));if(x)prova({dai:B.dai.filter(n=>n!==x),ricevi:B.ricevi.filter(n=>n!==y),cr:B.cr},"drop")});
+  /* cosa basterebbe per ognuno di quelli che chiedi, da solo */
+  if(out.length<2&&attivi(B.ricevi).length>1)B.ricevi.slice(0,2).forEach(y=>{if(!PL[y]||spFuoriB(y,b,k)||out.length>=3)return;mine.filter(w=>PL[w]&&PL[w].r===PL[y].r&&!spFuoriB(w,ME,k)&&mval(w)>=mval(y)*.6).sort((p,q)=>mval(p)-mval(q)).slice(0,6).some(w=>prova({dai:[w],ricevi:[y],cr:0},"uno"))});
+  /* versione ridotta: tutti quelli che chiedi sostituiti con alternative più economiche dello stesso ruolo (anche con qualche credito) */
+  if(out.length<3&&attivi(B.ricevi).length>1){const inc=incedibile(b);for(let j=0;j<3&&out.length<3;j++){const used=[];const r2=B.ricevi.map(y=>{if(!PL[y]||spFuoriB(y,b,k))return y;const z=his.filter(z=>!B.ricevi.includes(z)&&!used.includes(z)&&z!==inc&&PL[z]&&PL[z].r===PL[y].r&&!spFuoriB(z,b,k)&&mval(z)<mval(y)).sort((p,q)=>mval(q)-mval(p))[j];if(z){used.push(z);return z}return y});
+    if(r2.join()===B.ricevi.join())break;if(prova({dai:B.dai.slice(),ricevi:r2,cr:B.cr},"ridotta"))break;const e=gmMancaCr(b,B.dai,r2,B.cr,kv);if(e!=null&&e>0&&e<=40&&B.cr+e<=capCr(ME)&&prova({dai:B.dai.slice(),ricevi:r2,cr:B.cr+e},"ridcr"))break}}
+  /* niente di semplice? una sostituzione + qualche credito */
+  if(out.length<2){const sw=[];B.ricevi.forEach((y,i)=>{if(!PL[y])return;const z=his.filter(z=>!B.ricevi.includes(z)&&PL[z]&&PL[z].r===PL[y].r&&!spFuoriB(z,b,k)&&mval(z)<mval(y)).sort((p,q)=>mval(q)-mval(p))[0];if(z){const r2=B.ricevi.slice();r2[i]=z;sw.push(r2)}});
+    for(const r2 of sw.slice(0,2)){const e=gmMancaCr(b,B.dai,r2,B.cr,kv);if(e!=null&&e>0&&e<=40&&B.cr+e<=capCr(ME))prova({dai:B.dai.slice(),ricevi:r2,cr:B.cr+e},"swcr")}}
+  /* le 3 più "economiche" per te, possibilmente di tipo diverso */
+  const cnt=out.filter(o=>o.tp==="cnt"),rest=out.filter(o=>o.tp!=="cnt").sort((p,q)=>p.costo-q.costo),pick=cnt.slice(),tps=new Set(pick.map(o=>o.tp));
+  rest.forEach(o=>{if(pick.length<3&&!tps.has(o.tp)){pick.push(o);tps.add(o.tp)}});rest.forEach(o=>{if(pick.length<3&&!pick.includes(o))pick.push(o)});return pick.slice(0,3)}
+
+/* ---------- memoria delle proposte ---------- */
+const gmSig=P=>P.dai.slice().sort().join("+")+">"+P.ricevi.slice().sort().join("+");
+function gmMem(b,P){const C=CH();C.gmm=C.gmm||{};const L=C.gmm[b]=(C.gmm[b]||[]).filter(x=>Date.now()-x.ts<3*864e5),sig=gmSig(P),s=Date.now()%97;let pre="";
+  const same=L.filter(x=>x.sig===sig);const last=same[same.length-1];
+  if(last&&last.cr===(P.cr||0)&&last.no)pre=pk(["Questa me l'hai già proposta identica, e la risposta non cambia.","Déjà vu: stessa proposta di prima 😅","Me l'hai già mandata uguale. Ti rispondo uguale.","Copia e incolla? Stessa offerta, stessa risposta 🙃"],"gmm1",b,s);
+  else if(same.length>=2){const d1=(P.cr||0)-last.cr,d0=last.cr-same[same.length-2].cr;if(d1>0&&d1<=3&&d0>0&&d0<=3)pre=pk(["Rilanci di un credito alla volta? Così facciamo notte 😴","Un credito, poi un altro… guarda che ti ho detto quanto manca.","Non è un'asta al centesimo: fai un'offerta seria.","Con questi rilanci al contagocce mi fai solo spazientire 😤"],"gmm2",b,s)}
+  return{pre,save:(no,e)=>{L.push({sig,cr:P.cr||0,no,e,ts:Date.now()});if(L.length>30)L.splice(0,L.length-30)}}}
+
+/* ---------- la risposta completa a una proposta che non va ---------- */
+function gmOpzSalva(b,list,B){const C=CH();C.gmo=C.gmo||{};C.gmo[b]={ts:Date.now(),L:list.map(o=>({dai:o.dai,ricevi:o.ricevi,cr:o.cr,kv:o.kv||null,d:gmDiff(B,o)}))}}
+const gmOpz=b=>{const C=CH(),o=C.gmo&&C.gmo[b];return o&&Date.now()-o.ts<2*864e5&&o.L.length?o:null};
+const gmNum=["1️⃣","2️⃣","3️⃣"];
+/* P = {dai,ricevi,cr,kv} dal punto di vista di Francesco; r = esito di valuta. Ritorna true se ha risposto lui */
+function gmRifiuto(b,P,r,O){O=O||{};try{if(!r||r.ok||!r.ev&&!r.cnt)return false;const B={dai:P.dai.slice(),ricevi:P.ricevi.slice(),cr:P.cr||0,kv:P.kv||null},M=O.q?{pre:"",save:()=>{}}:gmMem(b,B),s=Date.now()%97;
+  const c=compB(b,B.ricevi,B.dai)+B.cr,ev=r.ev||withKV(B.kv,()=>tEv(b,B.dai,B.ricevi,c)),g=ev&&ev.th!=null&&ev.gain!=null?ev.th-ev.gain:.05,lv=gmLiv(g);
+  const mot=gmMotivi(b,B.dai,B.ricevi,c,false),e=gmMancaCr(b,B.dai,B.ricevi,B.cr,B.kv),cap=capCr(ME),opz=gmStrade(b,B,r.cnt?{dai:r.cnt.dai,ricevi:r.cnt.ricevi,cr:r.cnt.cr}:null);M.save(true,e);
+  if(lv===3&&!O.q)relBad(b);
+  const dist=pk(GMDIST[lv],"gmd"+lv,b,s);
+  const why=mot.length?pk(["Il punto è che ","Il problema è che ","Ti spiego: ","Vedi, ","Il motivo è semplice: "],"gmw",b,s)+mot[0]+(mot[1]?pk([", e poi ",". In più ",", e oltretutto "],"gmw2",b,s)+mot[1]:"")+".":"";
+  const crT=e===0?"":e==null?pk(["Con i soli crediti non ci arrivi, servono giocatori diversi.","Qui i crediti non bastano: cambia i nomi.","Nemmeno con un camion di crediti 😅"],"gmc0",b,s):e<=cap-Math.max(0,B.cr)?pk([`A conti fatti ti mancano circa <b>${e} crediti</b>.`,`In crediti, la distanza è di circa <b>${e}</b>.`,`Per chiudere così com'è servirebbero <b>${e} crediti</b> in più.`],"gmc1",b,s,e):`In crediti ne servirebbero circa ${e}, più di quanto puoi mettere (${cap}).`;
+  const rec=lv<=1&&rng("gmrc",b,s)<.3?gmRicordo(b):"";
+  if(r.cnt&&!O.q){/* la controproposta del bot è la prima strada: va sul tavolo come scheda, le altre sotto */
+    const alt=opz.filter(o=>o.tp!=="cnt");gmOpzSalva(b,[{dai:r.cnt.dai,ricevi:r.cnt.ricevi,cr:r.cnt.cr,kv:B.kv}].concat(alt),B);
+    const tx=gmDi(b,`${M.pre?M.pre+" ":""}${r.txt}${why&&lv>=1?" "+why:""}${e!=null&&e>0&&e<=cap-Math.max(0,B.cr)?pk([` Se vuoi proprio ${lista(B.ricevi)}, ti mancano circa <b>${e} crediti</b>.`,` Per avere ${lista(B.ricevi)} così com'è servono circa <b>${e} crediti</b> in più.`],"gmce",b,s,e):""}${alt.length?`<br>Se non ti va, altre strade: ${alt.map((o,i)=>`${gmNum[i+1]} ${gmDiff(B,o)}`).join("; ")}. Scrivimi «la ${alt.length>1?"2» o «la 3":"2"}».`:""}`,lv>=2?"no2":"no");
+    carta(b,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,tx,B.kv);return true}
+  gmOpzSalva(b,opz,B);
+  const st=opz.length?`<br>${pk(["Per chiudere vedo queste strade:","Ecco come si può chiudere:","Se vuoi davvero l'affare:","Strade possibili:","Ti propongo io come sistemarla:"],"gmst",b,s)}<br>${opz.map((o,i)=>`${gmNum[i]} ${gmDiff(B,o)}`).join("<br>")}<br>${pk(["Scrivimi «la 1», «la 2» o «la 3» e te la preparo.","Dimmi il numero e ti mando la scheda.","Scegli un numero e chiudiamo 🤝","Tocca a te: quale?"],"gmsc",b,s).replace("«la 2» o «la 3»",opz.length===1?"":opz.length===2?"«la 2»":"«la 2» o «la 3»").replace("«la 1», ","«la 1»"+(opz.length>1?", ":""))}`:`<br>${B.ricevi.includes(incedibile(b))?pk([`Prima cosa: togli ${incedibile(b)} dalla richiesta, è incedibile. Poi ne riparliamo.`,`${incedibile(b)} non è in vendita, punto. Senza di lui possiamo ragionare.`],"gmni",b,s)+" ":""}${pk(["Così com'è non vedo come farla tornare: cambia giocatori.","Non vedo strade semplici, sinceramente. Prova con altri nomi.","Su questi nomi non trovo un accordo che regga. Proviamo con altri?"],"gmns",b,s)}`;
+  const tx=gmDi(b,`${M.pre?M.pre+" ":""}${lv===3&&r.txt&&!r.cnt&&!/^No:/.test(r.txt)?r.txt+" ":""}${O.q?crT+" "+dist+" "+why:dist+" "+why+" "+crT}${rec?" "+rec:""}${st}`,lv>=2?"no2":"no")+(rel(b).irr>=2&&!O.q?" E basta offerte al ribasso, che mi fai solo alzare il prezzo 😤":"");
+  say(b,b,tx);return true}catch(e){console.error(e);return false}}
+
+/* ---------- "la 2", "opzione 1", "facciamo la terza" ---------- */
+const GMSCE=/^(?:ok |va bene |vada per |facciamo |prendo |scelgo |dai |allora |vai con |mandami )?(?:la |l |opzione |strada |numero |n )?(1|2|3|uno|due|tre|prima|seconda|terza)(?: (?:va bene|allora|dai|grazie))?$/;
+function gmScelta(b,t){const o=gmOpz(b);if(!o)return false;const m=t.match(GMSCE);if(!m)return false;const i={1:0,2:1,3:2,uno:0,due:1,tre:2,prima:0,seconda:1,terza:2}[m[1]];const x=o.L[i];
+  if(!x){say(b,b,`Ti ho dato ${o.L.length===1?"una sola strada: la 1":`${o.L.length} strade, dalla 1 alla ${o.L.length}`}.`);return true}
+  if(!gmOk(b,x,x.kv)){say(b,b,pk(["Nel frattempo le cose sono cambiate, quella non regge più. Rifammi una proposta.","Quella strada ormai è chiusa, è cambiato qualcosa. Riproviamo da capo?"],"gmsx",b,Date.now()%97));return true}
+  carta(b,x.dai,x.ricevi,x.cr,gmDi(b,pk([`Ecco la ${i+1}, come promesso:`,`Va bene, la ${i+1}:`,`Andiamo con la ${i+1}:`,`Ok, ti preparo la ${i+1}:`],"gmsp",b,Date.now()%97)+` mi dai <b>${H(lista(x.dai))}</b>${crTxt(x.cr)} per <b>${H(lista(x.ricevi))}</b>. Conferma qui sotto 🤝`,"ok"),x.kv);return true}
+
+/* ---------- modifiche a parole sull'ultima proposta ---------- */
+const GMTOGLI=/\b(togli|toglici|toglierei|leva|levaci|levo|senza|lascia fuori|lasciamo fuori|lascio fuori|tieni fuori|tolgo|tieniti|tienilo|tienitelo|non ti do|non metto|non voglio)\b/,GMAGG=/\b(aggiungi|aggiungo|aggiungici|metti anche|metto anche|ci metto anche|ci aggiungo|mettici|mettici anche|in piu|pure|includi|inserisci)\b/,GMINV=/\b(invece di|invece che|al posto di|sostituisci|cambia|scambia .* con)\b/;
+function gmBase(b){const ap=(G.offerte||[]).filter(x=>x.b===b&&x.stato==="aperta").slice(-1)[0];if(ap)return{dai:ap.ricevi.slice(),ricevi:ap.da.slice(),cr:-(ap.cr||0),kv:ap.kv||null};const L=BDV.lastP;if(L&&L.b===b&&Date.now()-(L.ts||0)<2*864e5)return{dai:L.dai.slice(),ricevi:L.ricevi.slice(),cr:L.cr||0,kv:null};return null}
+function gmModifica(b,t0){const t=nrm(t0),B=gmBase(b);if(!B)return false;const tg=GMTOGLI.test(t),ag=GMAGG.test(t),iv=GMINV.test(t);if(!tg&&!ag&&!iv)return false;
+  const R=roseNow(),mine=R[ME]||[],his=R[b]||[],k=effK(),N0=trovaNomi(t0,mine.concat(his),mine);if(!N0.length)return false;
+  const inB=n=>B.dai.includes(n)||B.ricevi.includes(n),nIn=N0.filter(inB),nOut=N0.filter(n=>!inB(n));let D=B.dai.slice(),Rv=B.ricevi.slice(),fatto=[];
+  const vicino=(L,x)=>L.slice().sort((p,q)=>Math.abs(mval(p)-mval(x))-Math.abs(mval(q)-mval(x)))[0];
+  if(iv&&nIn.length&&nOut.length){const x=nIn[0],y=nOut.find(y=>PL[y]&&PL[x]&&PL[y].r===PL[x].r&&(B.dai.includes(x)?mine.includes(y):his.includes(y)));
+    if(!y){say(b,b,`Per sostituire ${x} serve uno ${B.dai.includes(x)?"dei tuoi":"dei miei"} nello stesso ruolo (${RN[PL[x].r].toLowerCase()}).`);return true}
+    if(B.dai.includes(x))D=D.map(n=>n===x?y:n);else Rv=Rv.map(n=>n===x?y:n);fatto.push(`${y} al posto di ${x}`)}
+  else if(tg&&nIn.length){for(const x of nIn){const isM=D.includes(x);if(isM)D=D.filter(n=>n!==x);else Rv=Rv.filter(n=>n!==x);fatto.push(`via ${x}`);
+      if(!spFuoriB(x,isM?ME:b,k)&&PL[x]){const other=isM?Rv:D,cand=other.filter(n=>PL[n]&&PL[n].r===PL[x].r&&!spFuoriB(n,isM?b:ME,k));const y=cand.length?vicino(cand,x):null;if(y){if(isM)Rv=Rv.filter(n=>n!==y);else D=D.filter(n=>n!==y);fatto.push(`via anche ${y} per tenere pari i ruoli`)}}}}
+  else if(ag&&nOut.length){for(const x of nOut){const isM=mine.includes(x);if(isM)D.push(x);else Rv.push(x);fatto.push(`dentro ${x}`);
+      if(!spFuoriB(x,isM?ME:b,k)&&PL[x]){const prot=isM?[incedibile(b)].concat(his.slice().sort((p,q)=>bv(b,q)-bv(b,p)).slice(0,2)):[],pool=(isM?his:mine).filter(n=>PL[n]&&PL[n].r===PL[x].r&&!D.includes(n)&&!Rv.includes(n)&&!spFuoriB(n,isM?b:ME,k)&&!N0.includes(n)&&!prot.includes(n));
+        const named=nOut.find(n=>n!==x&&(isM?his:mine).includes(n)&&PL[n].r===PL[x].r);let y=named||null;
+        if(!y&&pool.length)y=isM?(pool.filter(p=>mval(p)<=mval(x)*1.02&&mval(p)>=mval(x)*.45).sort((p,q)=>bv(b,p)/Math.max(1,mval(p))-bv(b,q)/Math.max(1,mval(q)))[0]||pool.sort((p,q)=>Math.abs(mval(p)-mval(x)*.8)-Math.abs(mval(q)-mval(x)*.8))[0]):pool.sort((p,q)=>Math.abs(mval(p)-mval(x))-Math.abs(mval(q)-mval(x)))[0];
+        if(y){if(isM)Rv.push(y);else D.push(y);nOut.splice(nOut.indexOf(y),1);fatto.push(`${isM?"io ci metto":"tu ci metti"} ${y} per tenere pari i ruoli`)}}}}
+  else return false;
+  if(!attivi(D).length||!attivi(Rv).length){say(b,b,"Così non resta niente da scambiare 😅 Dimmi una proposta nuova.");return true}
+  const c=trovaCr(t0),cr=c?(c.abs?c.v:B.cr+c.v):B.cr;
+  say(b,b,pk(["Ok, rifacciamo i conti","Va bene, cambio la scheda","Ricevuto, aggiorno","Fammi ricalcolare"],"gmmd",b,Date.now()%97)+`: ${fatto.join(", ")}.`);
+  trattaProp(b,D,Rv,cr);return true}
+
+/* ---------- "mi serve un lungo", "hai un playmaker?" ---------- */
+const GMRUOLO=[[/\b(playmaker|play|regista|guardi[ae]|esterni?|piccol[oi]|tiratori?|guard)\b/,"G"],[/\b(ali|ala|forward|ala piccola|ala grande)\b/,"F"],[/\b(lungh?[oi]|cent(ro|ri)|pivot|big|centr[oi]|rimbalzist[ai])\b/,"C"]];
+function gmRuolo(b,t){if(!/\b(serve|servirebbe|cerco|cercavo|cerchi|hai|avresti|avanza|vendi|cedi|manca|voglio|vorrei|prenderei|bisogno|offri|scambieresti|daresti)\b/.test(t))return false;const m=GMRUOLO.find(([re])=>re.test(t));if(!m)return false;const r=m[1];
+  const R=roseNow(),his=(R[b]||[]).filter(n=>PL[n]&&PL[n].r===r&&!spFuoriB(n,b,effK())),inc=incedibile(b),top=(R[b]||[]).slice().sort((x,y)=>bv(b,y)-bv(b,x)).slice(0,2),s=Date.now()%97;
+  if(!his.length){say(b,b,`In ${RNP[r]} sono corto pure io, niente da darti.`);return true}
+  const L=his.sort((x,y)=>mval(y)-mval(x)).slice(0,4).map(n=>{const tag=n===inc?"incedibile, non chiedermelo":top.includes(n)?"è un mio pilastro: costa carissimo":injOut2(n)?"è fermo, ma te lo lascio a meno":hot(n)>val(n)*1.15?"è in forma, prezzo pieno":fit(b,n)<-.05?"non è centrale nel mio progetto: trattabile":"trattabile";return`• <b>${H(n)}</b> (${f1(val(n))}): ${tag}`});
+  say(b,b,gmDi(b,`${pk([`In ${RNP[r]} ho questi:`,`${RNP[r][0].toUpperCase()+RNP[r].slice(1)}? Ecco cosa c'è:`,`Ti faccio vedere le mie ${r==="C"?"torri":"carte"}:`],"gmru",b,s)}<br>${L.join("<br>")}<br>${pk(["Dimmi chi ti interessa e ti dico cosa voglio.","Scegli un nome e parliamo di prezzo.","Chi ti piace? Ti dico subito cosa mi serve in cambio."],"gmru2",b,s)}`,"ok"));return true}
+
+/* ---------- numeri a parole e abbreviazioni ---------- */
+const GMNUM={dieci:10,undici:11,dodici:12,tredici:13,quattordici:14,quindici:15,sedici:16,diciassette:17,diciotto:18,diciannove:19,venti:20,trenta:30,quaranta:40,cinquanta:50,sessanta:60,settanta:70,ottanta:80,novanta:90,cento:100,duecento:200};
+function gmNumeri(s){let t=String(s);t=t.replace(/\buna (decina|ventina|trentina|quarantina|cinquantina|sessantina|settantina|ottantina|novantina|centinaio)\b/gi,(_,w)=>({decina:10,ventina:20,trentina:30,quarantina:40,cinquantina:50,sessantina:60,settantina:70,ottantina:80,novantina:90,centinaio:100})[w.toLowerCase()]);
+  t=t.replace(/\b(venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta)(uno|due|tre|quattro|cinque|sei|sette|otto|nove)\b/gi,(_,a,b2)=>GMNUM[a.toLowerCase()]+({uno:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9})[b2.toLowerCase()]);
+  t=t.replace(/\b(vent|trent|quarant|cinquant|sessant|settant|ottant|novant)(uno|otto)\b/gi,(_,a,b2)=>({vent:20,trent:30,quarant:40,cinquant:50,sessant:60,settant:70,ottant:80,novant:90})[a.toLowerCase()]+(b2.toLowerCase()==="uno"?1:8));
+  t=t.replace(/\b(dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta|cento|duecento)\b/gi,w=>GMNUM[w.toLowerCase()]);
+  t=t.replace(/\bcinque (crediti|cr)\b/gi,"5 $1");return t}
+const GMABBR=[[/\bnn\b/gi,"non"],[/\bcmq\b/gi,"comunque"],[/\bx(?:che|ke|k)\b/gi,"perche"],[/\bqlc(?:s|osa)?\b/gi,"qualcosa"],[/\bqcs\b/gi,"qualcosa"],[/\bke\b/gi,"che"],[/\btt\b/gi,"tutto"],[/\bsn\b/gi,"sono"],[/\bxo\b/gi,"pero"],[/\bmx\b/gi,"massimo"],[/\bdv\b/gi,"dove"],[/\bnnt\b/gi,"niente"],[/\bpk\b/gi,"perche"],[/\bcrd\b/gi,"crediti"]];
+const gmAbbr=s=>GMABBR.reduce((a,[re,w])=>a.replace(re,w),s);
+
+/* ---------- iniziative dei bot ---------- */
+function gmTick(){if(!G||!G.base||!ME||effK()>NREG)return false;const C=CH();C.done=C.done||{};const D=C.done,o=oggiIT(),now=Date.now();let ch=false;C.gmi=C.gmi||{};
+  const gi=C.gmi[o]=C.gmi[o]||{n:0,b:{}};Object.keys(C.gmi).forEach(d=>{if(d<dAdd(o,-5))delete C.gmi[d]});
+  const puo=b=>gi.n<3&&!gi.b[b]&&cvMood(b).n<2,fatto=b=>{gi.n++;gi.b[b]=1;ch=true};
+  /* 1) solleciti: proposta del bot ferma da più di 20 ore senza risposta */
+  (G.offerte||[]).filter(x=>x.stato==="aperta"&&!x.gmNud&&x.ts&&now-x.ts>20*36e5).forEach(x=>{const b=x.b;if(!puo(b))return;const L=C.th[b]||[];if(L.some(m=>m.f===ME&&m.ts>x.ts))return;x.gmNud=1;
+    const ult=x.scade&&x.scade<=dAdd(o,1),s=now%97;say(b,b,gmDi(b,ult?pk(["Ultimo giorno per la mia proposta, poi la ritiro. Che fai?","Domani la proposta scade. Dentro o fuori?","Te lo dico una volta sola: la proposta sta per scadere ⏳"],"gmn1",b,s):pk(["Allora, ci hai pensato alla mia proposta? 👆","Ehi, la proposta è ancora lì. Sì, no, controproposta?","Silenzio stampa? 😅 Dimmi almeno se ti interessa.","Non ti ho più sentito. La mia offerta è sempre valida, per ora.","Ti sei dimenticato di me? La scheda è qui sopra 👆"],"gmn2",b,s),"ok"));fatto(b)});
+  /* 2) ti si rompe un titolare: chi ha un ricambio in quel ruolo si fa avanti */
+  try{const R=roseNow(),mine=R[ME]||[];mine.filter(n=>injOut2(n)&&val(n)>=CREF*.4).forEach(n=>{const key="gmi"+n+"|"+(G.cfg&&G.cfg.season);if(D[key])return;D[key]=1;const r=PL[n].r;
+      const cands=BOT.filter(puo).map(b=>{const inc=incedibile(b),top=(R[b]||[]).slice().sort((x,y)=>bv(b,y)-bv(b,x)).slice(0,3);const p=(R[b]||[]).filter(z=>PL[z]&&PL[z].r===r&&z!==inc&&!top.includes(z)&&!injOut2(z)&&!spFuoriB(z,b,effK())&&val(z)>=CREF*.3).sort((x,y)=>val(y)-val(x))[0];return p?{b,p}:null}).filter(Boolean);
+      const c=cands.sort((x,y)=>rng("gmij",n,x.b)-rng("gmij",n,y.b))[0];if(!c||rng("gmip",n)<.3)return;const s=now%97;
+      say(c.b,c.b,gmDi(c.b,pk([`Ho visto che ${n} è fermo. Io in ${RNP[r]} ho ${c.p}: se ti serve, parliamone.`,`Brutta storia ${n}… Se cerchi un ricambio, ${c.p} è disponibile.`,`Mi spiace per ${n}. Se vuoi tamponare, ${c.p} lo cedo volentieri.`,`Sciacallo io? No, solo pratico 😏 ${n} è fuori e io ho ${c.p}. Ti interessa?`],"gmij",c.b,s),"ok"));fatto(c.b)})}catch(e){}
+  /* 3) voci di mercato nel gruppo (una al giorno al massimo) */
+  try{if(!D["gmv"+o]&&(rng("gmvg",o)<.75||window.__gmF)){D["gmv"+o]=1;const R=roseNow(),s=rng("gmv",o);const vend=BOT.filter(b=>statoB(b).f==="vende"),comp=BOT.filter(b=>statoB(b).f==="compra");
+      if(vend.length&&s<.5){const b=vend[Math.floor(rng("gmv1",o)*vend.length)],p=(R[b]||[]).filter(n=>PL[n]&&!spFuoriB(n,b,effK())&&n!==incedibile(b)).sort((x,y)=>val(y)-val(x))[1],w=altri(o+"v",b)[0];
+        if(p&&w){const t1=now-60000;say("GRP",w,pk([`Voci di corridoio: i ${nk(b)} stanno smontando la squadra, pare che ${p} sia sul mercato 👀`,`Ho sentito che ${p} è in vendita. ${nk(b)}, confermi?`,`Indiscrezione: i ${nk(b)} pensano già all'anno prossimo. ${p} potrebbe partire 👀`,`Radio mercato dice che ${p} è sul piatto. Chi ci prova?`],"gmv2",o),{ts:t1});
+          say("GRP",b,pk([`Confermo e smentisco 😏 Diciamo che chi porta l'offerta giusta se lo prende.`,`Ma chi vi dice queste cose? 😅 Comunque… per il prezzo giusto si parla di tutto.`,`Niente è incedibile, tranne la mia dignità 😂 Fatevi sotto.`,`Fake news! …o forse no 👀`],"gmv3",o),{ts:t1+3*60000});ch=true}}
+      else if(comp.length){const b=comp[Math.floor(rng("gmv4",o)*comp.length)],pu=pupilli(b).find(n=>ORD.some(t=>t!==b&&(R[t]||[]).includes(n)));const ow=pu?ORD.find(t=>(R[t]||[]).includes(pu)):null;
+        if(pu&&ow&&ow!==ME){const t1=now-60000;say("GRP",b,pk([`${nk(ow)}, ${pu} quanto costa? Chiedo per un amico 😏`,`Ehi ${nk(ow)}, ${pu} è trattabile o è un pilastro?`,`Ufficiale: sono interessato a ${pu}. ${nk(ow)}, fatti sentire.`],"gmv5",o),{ts:t1});
+          const ev=(()=>{try{return statoB(ow).f}catch(e){return"compra"}})();say("GRP",ow,ev==="vende"?pk([`Per ${pu} servono offerte serie, non chiacchiere. Scrivimi in privato.`,`Si può parlare. Ma porta crediti e giovani 😏`,`Trattabile, sì. A buon prezzo, no.`],"gmv6",o):pk([`${pu}? Non si muove da qui. Fattene una ragione 😏`,`Ahah, scordatelo. ${pu} è mio.`,`Neanche per un camion di crediti.`],"gmv7",o),{ts:t1+4*60000});
+          if(rng("gmv8",o)<.6){const w=altri(o+"w",b,ow)[0];if(w)say("GRP",w,pk(["Popcorn pronti 🍿","Si scalda il mercato 🔥","Io osservo e prendo appunti 📝","Fate fate, intanto io vinco 😎"],"gmv9",o),{ts:t1+6*60000})}ch=true}
+        else if(pu&&ow===ME){const t1=now-60000;say("GRP",b,pk([`${nk(ME)}, ${pu} mi piace parecchio. Ne parliamo in privato?`,`Lo dico davanti a tutti: ${pu} mi interessa. ${nk(ME)}, batti un colpo.`],"gmva",o),{ts:t1});ch=true}}}}catch(e){}
+  /* 4) scambi tra bot: risponde anche l'altra squadra e qualcuno dà il verdetto */
+  try{(G.mosse||[]).filter(m=>m.tipo==="tr"&&m.a!==ME&&m.b!==ME&&m.ts&&now-m.ts<2*864e5&&!D["gmt"+m.id]).forEach(m=>{D["gmt"+m.id]=1;if(!BOT.includes(m.a)||!BOT.includes(m.b))return;const s=rng("gmt",m.id),vA=m.ricevi.reduce((a,n)=>a+mval(n),0)+(m.cr<0?-m.cr*CRP():0),vB=m.da.reduce((a,n)=>a+mval(n),0)+(m.cr>0?m.cr*CRP():0),win=Math.abs(vA-vB)<vA*.06?null:vA>vB?m.a:m.b,t1=(m.ts||now)+8*60000;
+      say("GRP",m.b,pk([`Contento dell'affare con i ${nk(m.a)}. ${m.da[0]} da noi farà benissimo.`,`Affare fatto coi ${nk(m.a)}: stretta di mano e via 🤝`,`${m.da[0]}, benvenuto! Grazie ${nk(m.a)}.`,`Chi ha vinto lo scambio? Lo dirà il campo 😏`],"gmt1",m.id),{ts:t1});
+      const w=altri(m.id,m.a,m.b)[0];if(w&&s<.8)say("GRP",w,win?pk([`Per me l'hanno vinto i ${nk(win)}. Netto.`,`Scambio sbilanciato: i ${nk(win)} ringraziano 😂`,`${nk(win===m.a?m.b:m.a)}, ma che hai combinato? 😅`,`Analisi a caldo: vincono i ${nk(win)}.`],"gmt2",m.id):pk(["Scambio equilibrato, bravi tutti e due.","Pari e patta, secondo me.","Niente da dire, affare giusto."],"gmt3",m.id),{ts:t1+5*60000});ch=true})}catch(e){}
+  return ch}
+
+/* ---------- "quanto manca?", "cosa ti serve per chiuderla?", "perché no?" sull'ultima proposta ---------- */
+const GMQUANTO=/quanto (ci )?manca|cosa (ci )?manca|che manca|cosa ti serve per chiud|cosa vuoi per chiud|cosa servirebbe|quanto serve|quanto ci vuole|quanto devo (aggiungere|mettere)|cosa devo (aggiungere|mettere)|cosa ci vuole|come (la|lo) chiudiamo|quanto (ti )?devo dare|cosa ti manca/,GMPERCHE=/^(e )?(perche|come mai|motivo|il motivo|spiegami|spiega|per quale motivo)( no| mai| non)?\b/;
+function gmDomanda(b,t){const q=GMQUANTO.test(t),w=GMPERCHE.test(t)&&t.split(" ").length<=6;if(!q&&!w)return false;const apO=(G.offerte||[]).filter(x=>x.b===b&&x.stato==="aperta").slice(-1)[0],L=BDV.lastP,lf=L&&L.b===b&&Date.now()-(L.ts||0)<2*864e5&&(!apO||apO.ts-L.ts<15000);const B=lf?{dai:L.dai.slice(),ricevi:L.ricevi.slice(),cr:L.cr||0,kv:null}:gmBase(b);if(!B)return false;const ap=!lf&&!!apO;const s=Date.now()%97;
+  if(ap&&q){say(b,b,pk(["Non manca niente: la proposta qui sopra per me va già bene. Conferma e chiudiamo 🤝","Quella sopra è già una proposta che accetto. Tocca a te 👆","Per me è già chiusa così com'è, ti basta confermare."],"gmq0",b,s));return true}
+  const c=compB(b,B.ricevi,B.dai)+B.cr;
+  if(w){const si=ap,mot=gmMotivi(b,B.dai,B.ricevi,c,si);say(b,b,gmDi(b,mot.length?(si?"Ti dico perché mi va bene: ":"Te lo spiego per bene: ")+mot.map((m,i)=>`${gmNum[i]} ${m}`).join("; ")+".":pk(["Questione di numeri: non mi conviene, tutto qui.","Sinceramente? Il valore non torna.","Perché ci perdo, semplice."],"gmw0",b,s),"no"));return true}
+  const r=valuta(b,B.dai,B.ricevi,B.cr,B.kv);if(r.ok){carta(b,B.dai,B.ricevi,B.cr,`Rifacendo i conti, così com'è ci sto: mi dai <b>${H(lista(B.dai))}</b>${crTxt(B.cr)} per <b>${H(lista(B.ricevi))}</b>. Conferma qui sotto 🤝`,B.kv);return true}
+  if(!gmRifiuto(b,B,r,{q:1}))say(b,b,r.txt||"Così non ci siamo.");return true}
 
 /* ============ CHIACCHIERE DEL GRUPPO: ogni 8 minuti una conversazione tra i GM bot su cose VERE ============ */
 /* partite della notte, tabellini, sfida del turno, classifica, valori della domenica, infortuni, free agent caldi, partite di stanotte, voci di mercato, giovani.
@@ -2218,8 +2418,8 @@ const JOBS={
  no(th,p){say(th,th,pk(["Peccato. Se cambi idea sai dove trovarmi","Ok, ma poi non venire a piangere 😏","Come vuoi. La porta resta aperta (ancora per poco)","Va bene. Me lo segno, eh","Niente da fare? Ok, ci riproviamo più avanti","No? Ne riparliamo alla prima serata storta 😌"],"no",p.id))},
  ok(th,p){say(th,th,pk(["Affare fatto! 🤝 Benvenuto a "+p.n,"Grande! Stretta di mano virtuale 🤝","Fatto. Piacere di fare affari con te "+VE(th),"Andata! "+p.n+" adesso è roba tua","Chiuso 🤝 "+p.n+" è tuo, trattalo bene","Bene così. Stretta di mano e palla al centro "+VE(th)],"ok",p.id))},
  prop(b2,P){const r=valuta(b2,P.dai,P.ricevi,P.cr,P.kv);if(r.ok&&STDL()){uffPend({tipo:"tr",a:ME,b:b2,da:P.dai,ricevi:P.ricevi,cr:P.cr||0,...(P.kv?{kv:P.kv}:{})});say(b2,b2,"Per me va bene 🤝 Mandalo a ufficializzare: finché non è pubblicato per tutti non vale.");BDV.msg=uffMsg()}else if(r.ok){const x=eseguiScambio(ME,b2,P.dai,P.ricevi,P.cr,P.kv);if(x.ok){say(b2,b2,pk(["Affare fatto! 🤝","Ci sto. Stretta di mano 🤝","Andata, è tuo. Trattami bene "+P.ricevi[0]+".","Ok, chiudiamo qui prima che cambi idea 😅","Mi piace. Affare 🤝","Va bene, "+P.ricevi[0]+" è tuo. Non farmi pentire."],"ac",b2,P.dai.join())+" "+valeTxt(x));BDV.msg={ok:1,t:`✅ I ${TM[b2].nick} accettano: scambio fatto.`}}else say(b2,b2,"Ci starei, ma "+x.motivo)}
-   else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:P.kv||null});else say(b2,b2,r.txt)},
- q(b2,p){const q=p.q;if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
+   else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:P.kv||null});else say(b2,b2,r.txt)},
+ q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
  txt(th,p){parla(th,p.t)},
  grp(th,p){let t=Date.now();parlaGruppo(p.t).forEach(([b,x],i)=>{if(i)t+=Math.max(2500,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t)})}
 };
@@ -4014,7 +4214,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="chcr"){BDV.comp.cr=Math.max(-capCr(BDV.th),Math.min(capCr(ME),BDV.comp.cr+ +d.d));BDV.scrollChat=false;top=false}
   else if(a==="chgo"){const b2=BDV.th,T=BDV.comp;if(!T||!stessiRuoli(T.dai,T.ricevi))return;say(b2,ME,"",{k:"prop",x:{dai:T.dai.slice(),ricevi:T.ricevi.slice(),cr:T.cr,kv:T.kv||null}});BDV.comp=null;const P={dai:T.dai.slice(),ricevi:T.ricevi.slice(),cr:T.cr,kv:T.kv||null};
     job(b2,"prop",P);gSave();top=false}
-  else if(a==="chq"){const b2=BDV.th,q=d.q;say(b2,ME,q==="cerca"?"Che cerchi?":q==="vendi"?"Chi vendi?":q==="doppio"?"Mi proponi un doppio? Due per due":"Fammi un'offerta");
+  else if(a==="chq"){const b2=BDV.th,q=d.q;say(b2,ME,/^opz\d$/.test(q)?"Vada per la "+q.slice(3):q==="cerca"?"Che cerchi?":q==="vendi"?"Chi vendi?":q==="doppio"?"Mi proponi un doppio? Due per due":"Fammi un'offerta");
     job(b2,"q",{q});gSave();top=false}
   else if(a==="chsend"){const inp=document.getElementById("bdchin"),t0=(inp&&inp.value||"").trim();if(!t0)return;const th=BDV.th;
     if(isMT(th)){const M=mtOf(th);say(th,ME,tagMio(H(t0)));if(M&&M.stato==="aperta")mtTalk(M,t0);if(inp)inp.value="";gSave();BDV.scrollChat=true;rr(false);return}
@@ -4129,7 +4329,7 @@ function vThread(th){const C=CH(),L0=C.th[th]||[],dl=C.del&&C.del[th],L=dl?L0.fi
   const vv=window.visualViewport,sz=vv?` style="height:${Math.round(vv.height)}px;top:${Math.round(vv.offsetTop)}px;bottom:auto"`:"";
   return`<div class="bdwa thr${BDV.thIn===th?"":" opn"}"${sz}><div class="bdwth"><button data-cd="chx" aria-label="Indietro">‹</button><span class="bdwav${grp?" grp":""}"${grp?"":` style="--tc:${TM[th].bg};--tr:${TM[th].trim}"`}>${grp?`<span class="bdgrpic">${thTeams(th).slice(0,4).map(t=>badgeT(t)).join("")}</span>`:badgeT(th)}</span><div><b>${H(thName(th))}</b><small>${grp?(TY&&TY!=="…"?`${TM[TY].nick} sta scrivendo…`:thTeams(th).map(t=>t===ME?"Tu":TM[t].nick).join(", ")):TY?"sta scrivendo…":`${H(TM[th].gm)} · ${ritTxt(th)} · cassa ${saldo(th)} cr`}</small></div>${grp?"":`<button class="bdwtb" data-cd="team" data-t="${th}" aria-label="Rosa">👥</button>`}</div>
   <div class="bdwbody" data-th="${th}">${h||`<div class="bdsys">Nessun messaggio. ${grp?"Scrivi qualcosa al gruppo!":"Fai una domanda o manda una proposta."}</div>`}</div>
-  ${comp}${isMT(th)?mtBar(mtOf(th)):""}${!grp&&!BDV.comp?`<div class="bdchips"><button data-cd="chq" data-q="cerca">Che cerchi?</button><button data-cd="chq" data-q="vendi">Chi vendi?</button><button data-cd="chq" data-q="offri">Fammi un'offerta</button><button data-cd="chq" data-q="doppio">Un doppio?</button><button data-cd="chcomp" class="hi">🔁 Proponi scambio</button></div>`:""}
+  ${comp}${isMT(th)?mtBar(mtOf(th)):""}${!grp&&!BDV.comp?`<div class="bdchips">${(()=>{try{const o=gmOpz(th);return o&&!(G.offerte||[]).some(x=>x.b===th&&x.stato==="aperta"&&x.ts>o.ts+5000)?o.L.map((x,i)=>`<button data-cd="chq" data-q="opz${i+1}" class="hi">${gmNum[i]} Strada ${i+1}</button>`).join(""):""}catch(e){return""}})()}<button data-cd="chq" data-q="cerca">Che cerchi?</button><button data-cd="chq" data-q="vendi">Chi vendi?</button><button data-cd="chq" data-q="offri">Fammi un'offerta</button><button data-cd="chq" data-q="doppio">Un doppio?</button><button data-cd="chcomp" class="hi">🔁 Proponi scambio</button></div>`:""}
   ${BDV.rep&&BDV.rep.th===th?`<div class="bdrep"><div><b>↩ Rispondi a ${BDV.rep.f===ME?"te stesso":H(TM[BDV.rep.f].nick)}</b><span>${H(BDV.rep.t)}</span></div><button data-cd="chrepx" aria-label="Annulla risposta">✕</button></div>`:""}
   <div class="bdwin"><input id="bdchin" type="text" placeholder="${BDV.rep&&BDV.rep.th===th?"Scrivi la risposta":"Scrivi un messaggio"}" autocomplete="off" maxlength="300"><button data-cd="chsend" aria-label="Invia">➤</button></div></div>`}
 
