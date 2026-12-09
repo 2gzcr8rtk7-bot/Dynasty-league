@@ -119,7 +119,31 @@ function gioV(p){const y=p.yr;if(y!==1&&y!==2)return 1;const a=p.age,g=p.g.lengt
   let b=y===1?.22+.40*(g>=5?cl((av-10)/15):.35):.08+.20*(g>=5?cl((av-14)/16):.3);
   b+=(a<=19?.06:a===20?.03:a===22?-.05:0)*(y===1?1:.5);if(a>=24)b*=.3;else if(a>=23)b*=.5;
   b*=Math.max(.35,Math.min(1,1.25-p.D0/2000));return 1+Math.max(0,b)}
-function dVal(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;try{v=faValStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
+/* ============ FUORI DALLA NBA (9/12/2026) ============
+   Chi non gioca più in NBA non va nei draft, nelle aste e tra i liberi. Lista a mano (NBA_FUORI) + controllo automatico:
+   nessuna partita in questa stagione E non è in nessuna rosa NBA di ESPN (GMNBA.ruoli, aggiornate ogni giorno da GitHub).
+   Il controllo automatico vale solo se le rose ESPN sono caricate e complete (almeno 400 giocatori), così un dato mancante non toglie nessuno.
+   Chi ha una quotazione Dunkest (rose del Dreamers) non viene toccato dal controllo automatico. Se uno "fuori NBA" è già in una rosa della Lega Bot
+   ci resta finché la squadra non lo svincola, ma vale 0 (i bot lo tagliano per primo). */
+const NBA_FUORI=new Set(["Russell Westbrook"]);
+let NBAR=null;function nbaRose(){if(NBAR)return NBAR;try{const R=GMNBA&&GMNBA.ruoli;if(R&&Object.keys(R).length>=400){NBAR=new Set(Object.keys(R).map(nz));return NBAR}}catch(e){}return null}
+function fuoriNBA(o){if(!o)return false;if(NBA_FUORI.has(o.n))return true;if(o.g.length||o.q0)return false;const R=nbaRose();if(!R)return false;return!R.has(nz(o.n))}
+/* ============ VALORE DEI FREE AGENT (9/12/2026) ============
+   Chi non è nei VALORI del Dreamers prende un valore stimato con la stessa formula della domenica (valF: PDK di riferimento, età, stelle 2,5,
+   scala tarata sui giocatori della lega), ma il PDK di quest'anno viene dalle PARTITE VERE (tabellini dell'app), non dalle medie del listone che
+   possono mancare o essere vecchie. Si aggiorna una volta a settimana come i VALORI: contano le partite fino al sabato (notte USA) prima dell'ultima domenica.
+   PDK di riferimento = stagione in corso pesata g/(g+15) con le due stagioni prima (2025/26 peso 1, 2024/25 peso 0,5, ridotte sotto le 20 partite).
+   Disponibilità: a stagione avviata (almeno 10 partite) chi gioca poco perde valore (fino a -25%), chi non ha ancora giocato (di solito un infortunio lungo) perde il 40%. */
+const domCut=()=>{const o=oggiUS(),d=new Date(o+"T12:00:00Z");return dAdd(o,-d.getUTCDay())};/* la domenica (data USA) dell'ultimo aggiornamento: contano le partite prima */
+let FAVK=null;
+function faStima(n){const o=PL[n];if(!o)return null;const cut=domCut(),key=cut+"|"+(TV.upd||"");if(!FAVK||FAVK.k!==key){let sg=[];LIST.forEach(p=>{const g=p.g.filter(x=>x.d<cut&&x.min>0).length;if(g)sg.push(g)});sg.sort((a,b)=>b-a);FAVK={k:key,sg:sg[Math.min(sg.length-1,40)]||0}}
+  const G0=o.g.filter(x=>x.d<cut&&x.min>0),g=G0.length,cp=g?G0.reduce((a,x)=>a+x.v,0)/g:null;
+  let b=null;try{const f=FA.find(x=>x[0]===n),Sx=f&&f[4]||{};let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=Sx[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}b=den?num/den:null}catch(e){}
+  if(b==null&&cp==null)return null;const p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;
+  let v;try{v=faValK()*valF(p,valEta(n,Date.now()),(typeof INF_STELLE!=="undefined"&&INF_STELLE[n])??2.5)}catch(e){return null}
+  const SG=FAVK.sg;if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;
+  try{return valRound(v)}catch(e){return Math.round(v/5)*5}}
+function dVal(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;try{v=faStima(n)}catch(e){}if(v==null)try{v=faValStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
 function addP(n,r,nba,nm,q){if(PL[n]){if(!PL[n].nba&&nba)PL[n].nba=nba;return PL[n]}const o={n,r:"GFC".includes(r)?r:"F",nba:nba||"",num:nm!=null&&nm!==""?String(nm):num(n),q0:q,g:[],byD:{}};PL[n]=o;LIST.push(o);BYNZ[nz(n)]=o;return o}
 function initData(){
   for(const t in ROSTER)for(const p of ROSTER[t])addP(p[0],p[2],p[3],p[1],p[4]>0?p[4]:null);
@@ -134,7 +158,7 @@ function rebuild(){const o=oggiUS();let live=null;const DZ=DZF();
   /* notti live/provvisorie (oggi e ieri) dai dati live dell'app */
   const LV={};if(!SIMD&&!DZ)for(const d of[dAdd(o,-1),o]){try{if(typeof fantaLiveNotte==="function"){const x=fantaLiveNotte(d);if(x&&Object.keys(x).length)LV[d]=x}}catch(e){}}
   const sig=s1+"|"+JSON.stringify(LV).length;if(sig===SIG)return;SIG=sig;VC=null;RC={};WC={};SC=null;POC=null;
-  LIST.forEach(p=>{p.g=[];p.byD={}});
+  LIST.forEach(p=>{p.g=[];p.byD={}});NBAR=null;
   DAYS=Object.keys(TV.days).sort();
   for(const d of DAYS)for(const g of TV.days[d]){if(SIMD&&(d>=o||g[5]!=="F"))continue;if(DZ&&(d>DZ||g[5]!=="F"))continue;/* giorno simulato: solo partite finite fino a due notti prima */const B=g[7]&&TV.box[g[7]];if(!B)continue;const hw=g[3]>g[2];
     for(const[side,tm,op,win]of[["a",g[0],"@"+g[1],!hw],["h",g[1],g[0],hw]])for(const r of B[side]||[]){let p=BYNZ[nz(r[0])];if(!p){let ro="F";try{ro=ruoloDi(r[0])}catch(e){}p=addP(r[0],ro,tm,null,null)}if(!p.nba)p.nba=tm;
@@ -142,7 +166,7 @@ function rebuild(){const o=oggiUS();let live=null;const DZ=DZF();
       if(!p.byD[d]){p.g.push(x);p.byD[d]=x}}}
   for(const d in LV)for(const k in LV[d]){const y=LV[d][k],p=BYNZ[k]||BYNZ[nz(y.nm||k)];if(!p||p.byD[d])continue;const x={d,id:"lv"+d+p.nba,opp:y.opp||"",tm:p.nba,wl:"",min:+y.min||0,pts:y.pts||0,reb:y.reb||0,ast:y.ast||0,stl:0,blk:0,to:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,tit:0,v:+y.p||0,lv:!y.prov};p.g.push(x);p.byD[d]=x}
   for(const p of LIST){p.g.sort((a,b)=>a.d.localeCompare(b.d));p.avg=p.g.length?p.g.reduce((a,x)=>a+x.v,0)/p.g.length:null;p.best=p.g.length?Math.max(...p.g.map(x=>x.v)):null;p.last=p.g.length?p.g[p.g.length-1]:null;
-    let a=25;try{a=eta(p.n)}catch(e){}p.age=a;p.D0=dVal(p.n);p.yr=annoN(p.n);p.gv=gioV(p);p.D=Math.round(p.D0*p.gv);
+    let a=25;try{a=eta(p.n)}catch(e){}p.age=a;p.fuori=fuoriNBA(p);p.D0=p.fuori?0:dVal(p.n);p.yr=annoN(p.n);p.gv=gioV(p);p.D=Math.round(p.D0*p.gv);
     /* quotazione di listone: quella Dunkest delle rose della lega; per gli altri stimata (circa metà del PDK medio, come le quotazioni vere) */
     if(p.q0)p.q=p.q0;else{let ref=p.avg;try{const f=FA.find(x=>x[0]===p.n),S=f&&f[4]||{},l=S["25/26"];if(l&&l[0]>=10){const g=p.g.length,w=g/(g+12);ref=ref==null?l[2]:w*ref+(1-w)*l[2]}}catch(e){}p.q=Math.max(4,Math.min(30,Math.round((ref||6)*.52*2)/2))}}
   normRef();prezzi.c=null}
@@ -1238,7 +1262,7 @@ const dSlots=t=>NROSA-DS.rose[t].length;
 const dCap=t=>DS.bud[t]-(dSlots(t)-1);
 function dNuovo(){return{seed:G.cfg.seed,bud:Object.fromEntries(ORD.map(t=>[t,BUDGET])),rose:Object.fromEntries(ORD.map(t=>[t,[]])),ni:0,pk:0,mode:G.cfg.dm==="sn"?"sn":"cr",cur:null,log:[],done:false}}
 /* pool del draft: chi ha un valore vero (giocatori con partite o con valore dinastia) */
-const dPool=()=>LIST.filter(o=>o.g.length>=2||o.D>=300);
+const dPool=()=>LIST.filter(o=>!o.fuori&&(o.g.length>=2||o.D>=300));/* niente giocatori fuori dalla NBA (es. Westbrook) */
 /* offerta massima (segreta) del bot: valore per il suo carattere, ritmo dei crediti, scarsità del ruolo e voglia di non lasciare crediti */
 function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
   const pv=bv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
@@ -1370,8 +1394,18 @@ const capCr=t=>Math.max(0,saldo(t))+(effK()<=NREG?pfMax(t)+postMax(t).max:0);
 function pagaCr(p,r,v,why){const c=Math.min(v,Math.max(0,saldo(p)));let rest=v-c;const out=[];if(c){mov(p,-c,`${why}: ${c} cr ai ${TM[r].nick}`);mov(r,c,`${why}: ${c} cr dai ${TM[p].nick}`);out.push(`${c} subito`)}
   G.debiti=G.debiti||[];const pf=Math.min(rest,pfMax(p));if(pf){G.debiti.push({da:p,a:r,v:pf,tipo:"pf",s:G.cfg.season,d:oggiIT(),c:why});rest-=pf;out.push(`${pf} di portafoglio`)}
   if(rest>0){G.debiti.push({da:p,a:r,v:rest,tipo:"post",s:G.cfg.season,d:oggiIT(),c:why});out.push(`${rest} post-Draft (debito)`)}return out.join(" + ")}
-/* i debiti di portafoglio si saldano appena c'è cassa; i post-Draft a fine anno (dopo i premi) */
-function saldaDebiti(fine){let ch=false;(G.debiti||[]).forEach(x=>{if(x.ok)return;if(x.tipo==="pf"||fine){const s=saldo(x.da);if(fine||s>=x.v){mov(x.da,-x.v,`Debito ${x.tipo==="pf"?"di portafoglio":"post-Draft"} saldato ai ${TM[x.a].nick}`);mov(x.a,x.v,`Debito ${x.tipo==="pf"?"di portafoglio":"post-Draft"} saldato dai ${TM[x.da].nick}`);x.ok=oggiIT();ch=true}}});return ch}
+/* ============ QUANDO SI PAGANO I DEBITI (regola di Francesco, 9/12/2026) ============
+   A fine regular season arrivano i premi, ma i debiti NON si pagano subito: prima c'è la Lottery.
+   - POST-DRAFT: sono crediti praticamente certi, quindi alla Lottery sono già "impegnati". Crediti utilizzabili alla Lottery = cassa − debiti post-Draft
+     aperti (es. cassa 600, debito post-Draft 30: all'asta puoi usarne solo 570). Finita la Lottery si pagano tutti, subito.
+   - PORTAFOGLIO: non blocca niente alla Lottery (la squadra può usare quei crediti). Dopo la Lottery si paga SOLO se la squadra ha ancora i crediti;
+     se non li ha, resta aperto e si paga da solo al primo momento utile (appena la cassa arriva alla cifra del debito).
+   - Se la Lottery non si fa (lega senza dati dei prospetti, o lega con più persone vere dove per ora è solo una prova), i post-Draft si pagano
+     all'inizio della stagione nuova, con la stessa regola per il portafoglio.
+   saldaDebiti(false) = ogni giorno: solo portafoglio, se c'è cassa. saldaDebiti(true) = dopo la Lottery: tutti i post-Draft, poi portafoglio se c'è cassa. */
+const postAperti=t=>debAperti(t,"post").reduce((a,x)=>a+x.v,0);
+const crLottery=t=>Math.max(0,saldo(t)-postAperti(t));/* crediti utilizzabili alla Lottery */
+function saldaDebiti(fine){let ch=false;if(!fine&&G.chiusi&&G.chiusi[G.cfg.season]&&!(G.lot&&G.lot[G.cfg.season]))return false;/* stagione finita, Lottery non ancora fatta: si aspetta */const L=(G.debiti||[]).filter(x=>!x.ok).sort((a,b)=>(a.tipo==="post"?0:1)-(b.tipo==="post"?0:1));L.forEach(x=>{if(x.tipo==="pf"||fine){const s=saldo(x.da);if((fine&&x.tipo==="post")||s>=x.v){mov(x.da,-x.v,`Debito ${x.tipo==="pf"?"di portafoglio":"post-Draft"} saldato ai ${TM[x.a].nick}`);mov(x.a,x.v,`Debito ${x.tipo==="pf"?"di portafoglio":"post-Draft"} saldato dai ${TM[x.da].nick}`);x.ok=oggiIT();ch=true}}});return ch}
 /* ============ CLAUSOLE: lo scambio si firma oggi (crediti compresi) ma i giocatori passano solo da un turno futuro o a fine stagione.
    Fino ad allora restano alle loro squadre e sono IMPEGNATI: non si possono scambiare, svincolare o tagliare per un'asta ============ */
 let KV=null;
@@ -1392,7 +1426,7 @@ function eseguiScambio(a,b,da,ricevi,cr,kv){cr=cr||0;if(!stessiRuoli(da,ricevi))
   RC={};POC=null;IMPC.key=null;gSave();return{ok:true,k:kk,c,cl}}
 
 /* ---------- aste FA ---------- */
-const liberi=()=>{const R=roseNow();const own=new Set(ORD.flatMap(t=>R[t]||[]));const aste=new Set((G.aste||[]).filter(x=>x.stato==="open").map(x=>x.n));const sp=new Set(G.mosse.filter(m=>m.tipo==="sp"&&!m.chiusa).map(m=>m.in));return LIST.filter(o=>!own.has(o.n)&&!aste.has(o.n)&&!sp.has(o.n))};
+const liberi=()=>{const R=roseNow();const own=new Set(ORD.flatMap(t=>R[t]||[]));const aste=new Set((G.aste||[]).filter(x=>x.stato==="open").map(x=>x.n));const sp=new Set(G.mosse.filter(m=>m.tipo==="sp"&&!m.chiusa).map(m=>m.in));return LIST.filter(o=>!o.fuori&&!own.has(o.n)&&!aste.has(o.n)&&!sp.has(o.n))};
 const minBid=n=>Math.max(1,Math.floor(PL[n]?PL[n].q:1));
 /* chi taglierebbe il bot per far posto (il meno utile per lui, tenendo almeno 4 G · 4 A · 2 C) */
 function tagliaBot(b,inN){const R=roseNow(),L=(R[b]||[]).filter(n=>!spFuoriB(n,b,effK())&&!impegnato(n));const r=PL[inN].r;let best=null,bvv=1e9;
@@ -1580,10 +1614,10 @@ function scambioBot(a,b){const R=roseNow(),k=effK();let best=null;const A=(R[a]|
 /* ============ FINE STAGIONE: premi in cassa e sala trofei (dinastia) ============ */
 function fineStagione(){const P=po();if(!P.done||!G||G.chiusi[G.cfg.season])return;const st=classifica(),ord=ORD.slice().sort((a,b)=>P.place[a]-P.place[b]);
   G.chiusi[G.cfg.season]=true;G.storia.push({anno:G.cfg.anno,season:G.cfg.season,ordine:ord,rs:st[0].t,rsOrd:st.map(x=>x.t)});
-  st.forEach((x,i)=>mov(x.t,premioRS(i+1,N),`Premio regular season ${G.cfg.season}: ${i+1}° posto`));saldaDebiti(true);ord.forEach((t,i)=>{const p=premioPO(i+1,N);if(p)mov(t,p,`Premio playoff ${G.cfg.season}: ${i+1}° posto`)});
+  st.forEach((x,i)=>mov(x.t,premioRS(i+1,N),`Premio regular season ${G.cfg.season}: ${i+1}° posto`));saldaDebiti(false);/* i post-Draft si pagano dopo la Lottery */ord.forEach((t,i)=>{const p=premioPO(i+1,N);if(p)mov(t,p,`Premio playoff ${G.cfg.season}: ${i+1}° posto`)});
   news(`🏆 ${TM[ord[0]].name} campioni ${G.cfg.season}! Premi di fine anno in cassa.`,ord[0],"fine")}
 /* stagione nuova (quando l'app passa alla stagione dopo): si riparte con le rose di fine anno e le casse con i premi */
-function nuovaStagione(){if(!G||!G.base||typeof STAGIONE_CORRENTE==="undefined"||STAGIONE_CORRENTE===G.cfg.season||!G.chiusi[G.cfg.season])return;const R=roseAt(NT+1),LM=G.mosse.filter(m=>m.tipo==="lot");G.base=JSON.parse(JSON.stringify(R));G.slotR={};G.rookP={};LM.forEach(m=>{if(m.slot)G.slotR[m.t]=(G.slotR[m.t]||0)+1;if(!PL[m.in])(G.rookP[m.t]=G.rookP[m.t]||[]).push(m.in)});G.mosse=[];G.aste=[];G.offerte=[];G.cfg.season=STAGIONE_CORRENTE;G.cfg.anno++;G.cfg.k0=1;RC={};SC=null;POC=null;news(`Inizia la stagione ${STAGIONE_CORRENTE}: anno ${G.cfg.anno} della dinastia.`,null,"fine");gSave()}
+function nuovaStagione(){if(!G||!G.base||typeof STAGIONE_CORRENTE==="undefined"||STAGIONE_CORRENTE===G.cfg.season||!G.chiusi[G.cfg.season])return;saldaDebiti(true);/* Lottery non fatta: i post-Draft si pagano adesso */const R=roseAt(NT+1),LM=G.mosse.filter(m=>m.tipo==="lot");G.base=JSON.parse(JSON.stringify(R));G.slotR={};G.rookP={};LM.forEach(m=>{if(m.slot)G.slotR[m.t]=(G.slotR[m.t]||0)+1;if(!PL[m.in])(G.rookP[m.t]=G.rookP[m.t]||[]).push(m.in)});G.mosse=[];G.aste=[];G.offerte=[];G.cfg.season=STAGIONE_CORRENTE;G.cfg.anno++;G.cfg.k0=1;RC={};SC=null;POC=null;news(`Inizia la stagione ${STAGIONE_CORRENTE}: anno ${G.cfg.anno} della dinastia.`,null,"fine");gSave()}
 
 
 /* ============ CHAT: messaggi privati con ogni GM bot e chat di gruppo della lega (come WhatsApp) ============ */
@@ -3461,7 +3495,7 @@ function ltBV(b,x){const P=TM[b].P;let v=x.V*(P.p<0?1+.25*-P.p:1-.08*P.p);try{co
 function ltMax(b,x,cash,presi){const P=TM[b].P,tk=(()=>{try{return statoB(b).f==="vende"}catch(e){return false}})(),agg=.5+.35*Math.max(0,-P.p)+(tk?.12:0)-.1*Math.max(0,P.p-.5),res=P.p>.5?Math.min(40,cash*.3):Math.min(20,cash*.12);
   const quota=Math.min(.6,Math.pow(Math.max(0,ltBV(b,x))/100,2.1)*agg*(presi?.75:1));return Math.max(0,Math.min(Math.floor(cash-res),Math.round((cash-res)*quota)))}
 /* cassa attesa a fine anno: quella di oggi + il premio di regular season per la posizione di adesso */
-function ltCassa(b){let c=saldo(b);try{if(effK()<=NT){const st=classifica(),p=st.findIndex(x=>x.t===b)+1;if(p)c+=premioRS(p,N)}}catch(e){}return Math.max(0,c)}
+function ltCassa(b){let c=saldo(b)-postAperti(b);/* i debiti post-Draft sono già impegnati */try{if(effK()<=NT){const st=classifica(),p=st.findIndex(x=>x.t===b)+1;if(p)c+=premioRS(p,N)}}catch(e){}return Math.max(0,c)}
 /* chi lo vuole e a quanto: il prezzo atteso è la seconda offerta più alta (come in un'asta vera) */
 function ltMercato(){const L=ltPros();if(!L.length)return{};if(LTC.mk&&LTC.mkK===effK()+"|"+oggiIT())return LTC.mk;const C={};BOT.forEach(b=>C[b]=ltCassa(b));const M={};
   L.forEach(x=>{const o=BOT.map(b=>[b,ltMax(b,x,C[b])]).filter(z=>z[1]>0).sort((p,q)=>q[1]-p[1]);M[x.n]={chi:o.slice(0,3),prezzo:o.length>1?o[1][1]+1:o.length?1:0}});LTC.mk=M;LTC.mkK=effK()+"|"+oggiIT();return M}
@@ -3480,7 +3514,7 @@ function ltTagliabili(S,t,n){const R=ltRosa(S,t),r=ltRuoloP(n);return R.filter(x
 function ltTaglioBot(S,t,n){if(S.slot[t]&&!S.usato[t])return"slot";const L=ltTagliabili(S,t,n),r=ltRuoloP(n);return L.slice().sort((p,q)=>bv(t,p)-bv(t,q))[0]||null}
 /* un bot senza slot entra in gioco solo se chi dovrebbe svincolare è tra i 3 meno utili della sua rosa (niente titolari buttati via per un rookie) */
 function ltOkTaglio(S,t,n){if(S.slot[t]&&!S.usato[t])return true;const c=ltTaglioBot(S,t,n);if(!c)return false;const R=ltRosa(S,t).slice().sort((p,q)=>bv(t,p)-bv(t,q));return R.indexOf(c)<3}
-function ltNuova(prova){const st=classifica(),ord=st.map(x=>x.t).reverse(),slot={},usato={},cash={};ord.forEach((t,i)=>{slot[t]=i<Math.min(LT_SLOT,Math.floor(N/2));usato[t]=false;cash[t]=Math.max(0,prova?ltCassa(t):saldo(t))});/* in prova: la cassa che avrà dopo i premi della regular season */
+function ltNuova(prova){const st=classifica(),ord=st.map(x=>x.t).reverse(),slot={},usato={},cash={};ord.forEach((t,i)=>{slot[t]=i<Math.min(LT_SLOT,Math.floor(N/2));usato[t]=false;cash[t]=Math.max(0,prova?ltCassa(t):crLottery(t))});/* in prova: la cassa che avrà dopo i premi della regular season */
   G.lotS={season:G.cfg.season,draft:(ltData()||{}).draft,prova:!!prova,ord,turn:0,passi:0,slot,usato,cash,picks:[],cur:null,done:false,io:null,ioPassa:false,log:[]};return G.lotS}
 const ltPieno=(S,t)=>S.picks.filter(p=>p.t===t).length>=LT_MAX||S.cash[t]<1;
 const ltLiberi=S=>ltPros().filter(x=>!S.picks.some(p=>p.n===x.n));
@@ -3507,7 +3541,7 @@ function ltAvanti(S){let g=0;while(!S.done&&g++<500){
 /* fine: in prova si guarda e basta; a stagione finita diventa vera (crediti dalla cassa, svincoli e rookie nelle rose della stagione dopo) */
 function ltChiudi(S){S.fatto=true;if(S.prova){gSave();return}
   S.picks.forEach(p=>{mov(p.t,-p.cr,`Lottery ${S.draft||""}: ${p.n}${p.slot?" (slot rookie)":""}`);G.mosse.push({id:"lt"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"lot",t:p.t,in:p.n,out:p.out,slot:p.slot,k:NT+1,ts:Date.now()})});
-  G.lot=G.lot||{};G.lot[S.season]={draft:S.draft,picks:S.picks,ts:Date.now()};news(`🎰 Lottery ${S.draft||""}: ${S.picks.length} prospetti assegnati. La prima scelta: ${S.picks[0]?S.picks[0].n+" ai "+TM[S.picks[0].t].nick:"—"}.`,null,"fine");RC={};gSave()}
+  saldaDebiti(true);/* finita la Lottery: si pagano i post-Draft, poi il portafoglio se ci sono i crediti */G.lot=G.lot||{};G.lot[S.season]={draft:S.draft,picks:S.picks,ts:Date.now()};news(`🎰 Lottery ${S.draft||""}: ${S.picks.length} prospetti assegnati. La prima scelta: ${S.picks[0]?S.picks[0].n+" ai "+TM[S.picks[0].t].nick:"—"}.`,null,"fine");RC={};gSave()}
 /* a stagione nuova: i rookie non ancora nei dati NBA aspettano fuori rosa e entrano appena compaiono */
 function ltRookie(){try{if(!G||!G.base)return false;const P=G.rookP||{};let ch=false;Object.keys(P).forEach(t=>{P[t]=P[t].filter(n=>{if(PL[n]&&G.base[t]&&!G.base[t].includes(n)){G.base[t].push(n);ch=true;return false}return!PL[n]})});if(ch){RC={};gSave()}return ch}catch(e){return false}}
 const nRosa=t=>NROSA+((G&&G.slotR&&G.slotR[t])||0);
@@ -3535,10 +3569,10 @@ function vLot(){if(!ltLoad())return`<div class="cempty">Carico il big board di T
   return h}
 function ltPannello(S){const fin=S.done,c=S.cur;let h=`<div class="ltbox${S.prova?" prova":""}"><div class="lttop"><b>${S.prova?"🧪 Prova (non cambia niente)":"🎰 Lottery ufficiale"}</b><small>${S.picks.length} scelte fatte</small></div>`;
   if(!fin&&S.io==="chiama"&&!c){const R=ltLiberi(S).slice(0,40),sel=BDV.ltSel&&R.some(x=>x.n===BDV.ltSel)?BDV.ltSel:R[0]&&R[0].n;
-    h+=`<p class="ltnote">Tocca a te chiamare (cassa <b>${S.cash[ME]} cr</b>${S.slot[ME]&&!S.usato[ME]?" · hai lo slot rookie 🎟️":""}).</p><select id="ltsel" class="ltsel">${R.map(x=>`<option value="${H(x.n)}"${x.n===sel?" selected":""}>${Math.round(x.V)} · ${H(x.n)} (${RS[x.r]}, #${x.rk})</option>`).join("")}</select>
+    h+=`<p class="ltnote">Tocca a te chiamare (crediti utilizzabili <b>${S.cash[ME]} cr</b>${S.slot[ME]&&!S.usato[ME]?" · hai lo slot rookie 🎟️":""}).</p><select id="ltsel" class="ltsel">${R.map(x=>`<option value="${H(x.n)}"${x.n===sel?" selected":""}>${Math.round(x.V)} · ${H(x.n)} (${RS[x.r]}, #${x.rk})</option>`).join("")}</select>
       ${ltCutSel(S,sel)}<div class="ltbtns"><button class="cdbtn" data-lt="chiama">Chiama a 1 credito</button><button class="cdbtn alt" data-lt="passa">Passo</button><button class="cdbtn alt" data-lt="fuori">Ho finito: vado avanti senza di me</button></div>`}
   else if(!fin&&c){const tm=c.lead;h+=`<div class="ltasta"><small>All'asta (chiamato dai ${H(TM[c.da].nick)})</small><b>${H(c.n)}</b><div class="ltpr"><span>${c.p} cr</span><em>${tm===ME?"sei tu in testa":`in testa: ${H(TM[tm].nick)}`}</em></div>${(c.steps||[]).length>1?`<small>${c.steps.map(z=>`${H(TM[z[0]].nick)} ${z[1]}`).join(" → ")}</small>`:""}</div>
-      <p class="ltnote">La tua cassa: <b>${S.cash[ME]} cr</b>.</p>${ltCutSel(S,c.n)}<div class="ltbtns">${[1,5,10].map(v=>`<button class="cdbtn" data-lt="bid" data-v="${v}">+${v}</button>`).join("")}<button class="cdbtn alt" data-lt="nobid">Passo</button><button class="cdbtn alt" data-lt="fuori">Ho finito</button></div>`}
+      <p class="ltnote">I tuoi crediti utilizzabili: <b>${S.cash[ME]} cr</b>.</p>${ltCutSel(S,c.n)}<div class="ltbtns">${[1,5,10].map(v=>`<button class="cdbtn" data-lt="bid" data-v="${v}">+${v}</button>`).join("")}<button class="cdbtn alt" data-lt="nobid">Passo</button><button class="cdbtn alt" data-lt="fuori">Ho finito</button></div>`}
   else if(fin){h+=`<p class="ltnote">Lottery finita: ${S.picks.length} prospetti assegnati.${S.prova?" Era una prova: non è cambiato niente.":" Crediti tolti dalle casse, svincoli e rookie validi per la stagione che viene."}</p>${S.prova?`<button class="cdbtn alt" data-lt="chiudi">Chiudi la prova</button>`:""}`}
   h+=`<div class="cdnews ltlog">${S.picks.slice().reverse().map((p,i)=>`<div class="cdnw"><span class="bdstw sm" style="--tc:${TM[p.t].bg}">${badgeT(p.t)}</span><span><b>${S.picks.length-i}.</b> <b>${H(p.n)}</b> (${RS[p.r]}) ai <b>${H(TM[p.t].nick)}</b> per ${p.cr} cr${p.slot?" · 🎟️ slot rookie":p.out?` · svincola ${H(p.out)}`:""}</span></div>`).join("")}</div></div>`;return h}
 function ltCutSel(S,n){if(!ME||!S.ord.includes(ME))return"";const opt=ltTagliabili(S,ME,n),sl=S.slot[ME]&&!S.usato[ME],v=BDV.ltCut&&(BDV.ltCut==="slot"?sl:opt.includes(BDV.ltCut))?BDV.ltCut:sl?"slot":opt.slice().sort((p,q)=>val(p)-val(q))[0];
@@ -4210,7 +4244,7 @@ function vCassa(){if(!roseBase())return needRose();const ct=BDV.ct||ME,c=TM[ct],
   ${cassaBox(ct,0)}
   <div class="ctabs">${[["bil","Bilancio"],["mov","Entrate<br>e uscite"],["deb","Debiti<br>e crediti"]].map(([k,l])=>`<button data-cd="ctab" data-k="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>
   ${body}
-  <p class="note">Dopo il draft ogni franchigia parte con ${CASSA0} cr. Si spendono per aste FA (${COMM} di commissione + offerta), trade speciali (30/40/50) e scambi; negli scambi si può promettere oltre la cassa: portafoglio (fino a ${PFLIM} cr) e post-Draft (fino al premio sicuro). A fine anno arrivano i premi: regular season (da ${premioRS(1,N)} a ${premioRS(N,N)})${NPO(N)?" e playoff":""}, da cui si pagano i debiti post-Draft.</p>`}
+  <p class="note">Dopo il draft ogni franchigia parte con ${CASSA0} cr. Si spendono per aste FA (${COMM} di commissione + offerta), trade speciali (30/40/50) e scambi; negli scambi si può promettere oltre la cassa: portafoglio (fino a ${PFLIM} cr) e post-Draft (fino al premio sicuro). A fine anno arrivano i premi: regular season (da ${premioRS(1,N)} a ${premioRS(N,N)})${NPO(N)?" e playoff":""}. I debiti si pagano <b>dopo la Lottery</b>: i post-Draft sono già impegnati (alla Lottery puoi usare la cassa meno i post-Draft) e si pagano subito dopo; il portafoglio si paga solo se dopo la Lottery hai ancora i crediti, altrimenti appena li avrai.</p>`}
 
 /* ============ SALA TROFEI ============ */
 function vTrofei(){const S=(G.storia||[]).slice().reverse(),cnt={};(G.storia||[]).forEach(s=>{cnt[s.ordine[0]]=(cnt[s.ordine[0]]||0)+1});const P=roseBase()?po():null;
@@ -4348,7 +4382,7 @@ function vReg(){return`<div class="drrs cdreg"><h4>Lega Bot · regolamento</h4>$
 <p><b>Classifica e playoff</b>: sfide dirette a girone all'italiana fino al turno ${kL(NREG)}; vittoria a chi fa di più (a parità chi gioca in casa). Le squadre sono sempre pari, da 8 a 16. Poi playoff a bracket con la coppa, ogni serie al meglio delle 3 (vince chi arriva a 2, in 3 turni): da 8 a 14 squadre le prime 8 fanno quarti, semifinali e finale (East: 1ª-8ª e 4ª-5ª, West: 3ª-6ª e 2ª-7ª), le altre fanno il loro percorso per i crediti (9ª-12ª semifinali e finali per il 9° e l'11° posto, la coppia che resta una serie secca); a 16 vanno tutte ai playoff in un tabellone unico (ottavi, quarti, semifinali, finale). Chi esce prende i posti secondo la classifica. Il campione è chi vince la finale.</p>
 <p><b>Free agent</b>: per chiamare un free agent si pagano ${COMM} crediti di commissione più l'offerta; offerta minima = quotazione di listone arrotondata per difetto; prima di offrire si dichiara chi si svincola. Chiamata entro le 17:00: l'asta chiude alle 20:30 dello stesso giorno; dopo le 17: alle 20:30 del giorno dopo. Tutti i GM rilanciano o mettono X.${STDL()?" <b>Lega con più persone vere: il giocatore passa sempre alle 20:30 della scadenza</b>, anche se tutti hanno già messo X.":""} Un giocatore non può essere insieme all'asta e in una trade speciale.</p>
 <p><b>Trade speciali</b>: 30 (${SP[30].dur} turni, ${SP[30].cr} cr), 40 (${SP[40].dur} turni, ${SP[40].cr} cr), 50 (tutta la stagione, ${SP[50].cr} cr). Entra un free agent, chi esce resta in rosa ma non gioca fino alla scadenza; finita la speciale la rosa torna a ${NROSA} con uno svincolo.</p>
-<p><b>Lottery</b> (sezione Lottery, a stagione finita, codice per avviarla): in palio i primi 60 del big board di Tankathon per il Draft NBA. Asta a crediti come quella normale, base 1 credito, crediti dalla cassa, <b>senza commissione</b>. Si chiama a turno dall'ultima alla prima della regular season, poi si ricomincia; <b>massimo 3 prospetti</b> a testa. Chi chiama dice chi svincolerebbe (o se usa lo slot rookie) e quale prospetto mette all'asta. Le <b>ultime 8 della regular season</b> hanno uno <b>slot rookie</b> in più, solo per i rookie di quell'anno: con lo slot non svincolano nessuno e la rosa sale a ${NROSA+1}. Chi vince l'asta (anche se non l'ha chiamata) sceglie chi svincolare o se usare lo slot; lo svincolato torna tra i liberi. Il rookie entra in rosa appena compare nei dati NBA.</p>
+<p><b>Lottery</b> (sezione Lottery, a stagione finita, codice per avviarla): in palio i primi 60 del big board di Tankathon per il Draft NBA. Asta a crediti come quella normale, base 1 credito, crediti dalla cassa, <b>senza commissione</b>. Si chiama a turno dall'ultima alla prima della regular season, poi si ricomincia; <b>massimo 3 prospetti</b> a testa. Chi chiama dice chi svincolerebbe (o se usa lo slot rookie) e quale prospetto mette all'asta. Le <b>ultime 8 della regular season</b> hanno uno <b>slot rookie</b> in più, solo per i rookie di quell'anno: con lo slot non svincolano nessuno e la rosa sale a ${NROSA+1}. Chi vince l'asta (anche se non l'ha chiamata) sceglie chi svincolare o se usare lo slot; lo svincolato torna tra i liberi. Il rookie entra in rosa appena compare nei dati NBA. <b>Crediti</b>: alla Lottery si usano i crediti della cassa meno i debiti post-Draft (es. 600 in cassa e 30 di post-Draft: all\'asta ne puoi usare 570). Finita la Lottery si pagano tutti i post-Draft; i debiti di portafoglio non bloccano niente e si pagano solo se dopo la Lottery ci sono ancora i crediti, altrimenti al primo momento utile.</p>
 <p><b>Scambi</b>: stessi valori del calcolatore Dreamers (aggiornati la domenica); ogni giocatore che esce deve tornare con uno dello stesso ruolo, i crediti servono a pareggiare. I GM bot pensano alla loro franchigia: chiedono un vantaggio dal −5% al +10% secondo progetto, classifica, momento della stagione, cassa e gusti (chi ha bisogno di crediti svende un po', chi è in corsa da metà anno paga di più un giocatore pronto e lascia un giovane sotto prezzo). Coefficiente giovani 🌱: chi è al 1° o 2° anno NBA e già produce vale più del valore Dreamers, nel draft e negli scambi. Prezzi del draft: più squadre ci sono, più costano le stelle.</p>
 <p><b>Premi di fine anno</b>: regular season (più crediti a chi arriva dietro) e playoff per piazzamento finale; la tabella con i premi di questa lega è in cima. Con la stagione NBA nuova la dinastia riparte con le rose di fine anno e le casse.</p></div>`}
 
