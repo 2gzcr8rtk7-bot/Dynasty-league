@@ -5288,7 +5288,8 @@ const VAL_FORZA={"Dyson Daniels":{4:980}/* (1672) 25/11 Francesco */,"Evan Moble
      dal terzo anno conta solo il PDK. Il resto è il PDK vero. */
 const RK_EF={ref:30,base:.65,step:.10,lo:20,hi:30,pm:60,w:{1:[.6,.3],2:[.6,.3]},soglie:{G:[.60,.65],F:[.65,.68],C:[.75,.85]}};
 function rkPeso(min,anno){const E=RK_EF,[a,b]=E.w[anno]||[0,0];if(!(min>0)||min<=E.lo)return a;if(min>=E.hi)return b;return a+(b-a)*(min-E.lo)/(E.hi-E.lo)}
-function rkRuolo(n){try{const x=FA.find(r=>r[0]===n);if(x&&RK_EF.soglie[x[2]])return x[2]}catch(e){}try{const r=ruoloDi(n);if(RK_EF.soglie[r])return r}catch(e){}return"F"}
+/* ruolo: prima quello delle nostre rose (lo cambia Francesco a inizio anno), poi la lista FA, poi VALMAP */
+function rkRuolo(n){try{if(ROSTER_HAS(n)){const r=ruoloDi(n);if(RK_EF.soglie[r])return r}}catch(e){}try{const x=FA.find(r=>r[0]===n);if(x&&RK_EF.soglie[x[2]])return x[2]}catch(e){}try{const r=ruoloDi(n);if(RK_EF.soglie[r])return r}catch(e){}return"F"}
 /* anno NBA nella stagione 2026/27: 1 = rookie, 2 = ha giocato il 2025/26 ma non il 2024/25, 3 = veterano o senza dati */
 function rkAnno(n){try{if(isRookie(n))return 1}catch(e){}let S={};try{const x=FA.find(r=>r[0]===n);S=x&&x[4]||{}}catch(e){}/* FA è definito più sotto: valApply gira prima */
   const ha=(sz,z)=>((STAGIONI[sz]||{})[n]||[]).length>0||(S[z]&&S[z][0]>0);if(ha("2024/25","24/25"))return 3;if(ha("2025/26","25/26"))return 2;return 3/* nessun dato: veterano (i rookie sono in isRookie; chi non ha storia tra i FA passa anno 1 da faFormula) */}
