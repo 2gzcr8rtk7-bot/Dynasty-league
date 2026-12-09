@@ -18,8 +18,10 @@ const GG=["DOM","LUN","MAR","MER","GIO","VEN","SAB"],GGL=["domenica","lunedì","
 const wd=d=>new Date(d+"T00:00:00Z").getUTCDay();
 /* SIMD: nelle leghe con più persone vere i bot ragionano sul GIORNO DI CALENDARIO simulato (uguale su tutti i telefoni), non sull'ora del telefono */
 let SIMD=null,KFIX=null;
-const oggiUS=ts=>SIMD&&!ts?dAdd(SIMD,-1):new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York"}).format(ts?new Date(ts):new Date());
-const oggiIT=ts=>SIMD&&!ts?SIMD:new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(ts?new Date(ts):new Date());
+/* (9/12/2026) i formati data si creano una volta sola (crearli a ogni chiamata rallentava le analisi dei bot) */
+const FMT_US=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York"}),FMT_IT=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"});
+const oggiUS=ts=>SIMD&&!ts?dAdd(SIMD,-1):FMT_US.format(ts?new Date(ts):new Date());
+const oggiIT=ts=>SIMD&&!ts?SIMD:FMT_IT.format(ts?new Date(ts):new Date());
 const oraITmin=ts=>{if(SIMD&&!ts)return 0;const p=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(ts?new Date(ts):new Date()).split(":");return +p[0]*60+ +p[1]};
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0)/4294967296};
 const num=n=>String([...n].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7)%99+1);
@@ -1164,7 +1166,8 @@ const ownerAt=(n,k)=>{const R=roseAt(k);if(!R)return null;for(const t of ORD)if(
 function curK(){const o=oggiUS();if(o<TURNI[0][0])return 1;for(let k=1;k<=NT;k++){const W=week(k);if(!W.closed)return k}return NT}
 const k0=()=>G&&G.cfg.k0||1;
 /* una mossa vale dal turno dopo; se nel turno in corso non è ancora iniziata nessuna partita, vale già da questo (come Dreamers) */
-function effK(){if(KFIX!=null)return KFIX;const k=Math.max(curK(),k0()),W=week(k);return W.started?k+1:k}
+/* (9/12/2026) effK viene chiesto centinaia di migliaia di volte durante le analisi dei bot: per un secondo il risultato resta in memoria (stesso giorno, stessa lega) */
+let EKC={};function effK(){if(KFIX!=null)return KFIX;const now=Date.now();if(EKC.g===G&&EKC.d===SIMD&&EKC.w===WC&&now-EKC.t<1000)return EKC.v;const k=Math.max(curK(),k0()),W=week(k),v=W.started?k+1:k;EKC={g:G,d:SIMD,w:WC,t:now,v};return v}
 function week(k){if(WC[k])return WC[k];const[s0,e]=TURNI[k-1],kd=G&&G.cfg&&G.cfg.kd,s=kd&&k===k0()&&kd<=e?kd:s0,len=Math.round((Date.parse(e)-Date.parse(s))/864e5)+1,acc={},o=oggiUS();let nights=0,allF=true,anyF=false;
   for(let i=0;i<len;i++){const d=dAdd(s,i),L=TV.days[d]||[];if(L.length&&d<=o)nights++;for(const g of L){if(g[5]==="F"||g[5]==="L")anyF=true;if(g[5]!=="F"&&g[5]!=="P")allF=false}}
   LIST.forEach(p=>{for(const x of p.g){if(x.d<s||x.d>e)continue;const a=acc[p.n]||(acc[p.n]={s:0,g:0,b:null});a.s+=x.v;a.g++;a.b=a.b==null?x.v:Math.max(a.b,x.v)}});
@@ -1616,7 +1619,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;const k=curK();
   /* 2) aste dei bot: chi ha un buco di valore e i crediti chiama il FA che gli serve di più */
   const aperte=(G.aste||[]).filter(x=>x.stato==="open");let nuove=0;
   for(const b of REG?BOT:[]){const P=TM[b].P,BU=vuoleVincere(b)?bisogno(b):null;if(nuove>=2||aperte.some(x=>x.da===b))continue;if(rng("fa",b,d)>.2+.35*P.act+(BU?.2:0))continue;if(saldo(b)<COMM+5)continue;
-    const cand=[...new Set(FAL.slice().sort((x,y)=>ora(y.n)-ora(x.n)).slice(0,25).concat(FAL.slice().sort((x,y)=>radar(y.n).i-radar(x.n).i).slice(0,10)))];
+    const cand=FAL;/* (9/12/2026) tutti i liberi, non solo i primi 25 */
     let best=null;for(const o of cand){const m=astaMax(b,o.n);if(m.out&&m.max>0){const sc=m.sc*(BU&&o.r===BU.r?1.3:1);if(!best||sc>best[2])best=[o.n,m,sc]}}
     if(best){const[n,m]=best;astaApri(n,b,m.out,Math.min(m.max,minBid(n)+Math.floor(rng("ap",b,n)*3)),false,m.why);FAL=FAL.filter(o=>o.n!==n);nuove++;ch=true}}
   /* 3) speciali dei bot: titolare infortunato a lungo + progetto vincente + cassa */
@@ -1637,14 +1640,16 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;const k=curK();
     for(const b of BOT){if(rng("of",b,d)>.26+.36*TM[b].P.act+(bisogno(b)&&vuoleVincere(b)||tankB(b)?.2:0)+(surplus(b).length?.35:0))continue;const o=offertaBot(b);if(o){mandaOfferta(b,o,d);ch=true}}}
   /* (9/12/2026) ANALISI DEI BOT OGNI 2 GIORNI (prima solo il lunedì): ognuno guarda se gli conviene muoversi per quello che vuole ottenere.
      Non per forza ci sono scambi: se un bot sta bene così, resta fermo. Chi vuole vincere e ha un ruolo sotto la media della lega ci prova spesso, in ogni momento dell'anno */
-  if(Math.round(Date.parse(d)/864e5)%2===0){
+  {/* (9/12/2026) ogni giorno, come chiesto da Francesco */
     /* prima chi ha un buco e vuole vincere: va a bussare a chi in quel ruolo è ricco */
     const usati=new Set();let prove=0;BOT.map(b=>[b,bisogno(b)]).filter(([b,x])=>x&&vuoleVincere(b)).sort((p,q)=>rng("bo",p[0],d)-rng("bo",q[0],d)).forEach(([a2,x])=>{if(usati.has(a2)||prove>=3)return;if(rng("bbb",a2,d)>.45+.35*TM[a2].P.act)return;prove++;
       const pt=BOT.filter(t=>t!==a2&&!usati.has(t)).sort((p,q)=>ricchezza(q,x.r)*(faseB(q)==="vende"?1.35:1)-ricchezza(p,x.r)*(faseB(p)==="vende"?1.35:1)).slice(0,2);for(const t of pt){const s2=scambioBot(a2,t,x.r);if(s2&&(s2.ricevi.some(n=>PL[n].r===x.r))){eseguiScambio(a2,t,s2.da,s2.ricevi,s2.cr||0);usati.add(a2);usati.add(t);ch=true;break}}});
     /* il giocatore in più (speciale in scadenza): il bot fa il giro delle squadre; se nessuno lo prende, al giro dopo abbassa il prezzo finché trova chi lo compra */
-    BOT.filter(b=>!usati.has(b)&&(surplus(b).length||sellF(b).length)).forEach(a2=>{const SU=surplus(a2).concat(sellF(a2));let ok=false;for(const t of BOT.filter(t=>t!==a2&&!usati.has(t)).sort((p,q)=>rng("sv",p,d)-rng("sv",q,d)).slice(0,5)){let s2=null;for(const n of SU){s2=scambioBot(a2,t,null,n);if(s2)break}if(s2){eseguiScambio(a2,t,s2.da,s2.ricevi,s2.cr||0);usati.add(a2);usati.add(t);ch=true;ok=true;break}}
+    BOT.filter(b=>!usati.has(b)&&(surplus(b).length||sellF(b).length)).forEach(a2=>{const SU=surplus(a2).concat(sellF(a2));let ok=false;for(const t of BOT.filter(t=>t!==a2&&!usati.has(t)).sort((p,q)=>rng("sv",p,d)-rng("sv",q,d))){/* tutte le squadre */let s2=null;for(const n of SU){s2=scambioBot(a2,t,null,n);if(s2)break}if(s2){eseguiScambio(a2,t,s2.da,s2.ricevi,s2.cr||0);usati.add(a2);usati.add(t);ch=true;ok=true;break}}
       if(!ok){G.svend=G.svend||{};SU.forEach(n=>{const x=G.svend[n]||{r:0};if(x.d!==d){x.r++;x.d=d}G.svend[n]=x})}});
-    const bb=BOT.filter(t=>!usati.has(t)).sort((x,y)=>rng("bb",x,d)-rng("bb",y,d));for(let i=0;i+1<bb.length&&i<4;i+=2){if(rng("bt",bb[i],d)>.28*(TM[bb[i]].P.act+TM[bb[i+1]].P.act)/2)continue;/* ogni 2 giorni invece che ogni settimana: la probabilità per volta è più bassa */const s=scambioBot(bb[i],bb[i+1]);if(s){eseguiScambio(bb[i],bb[i+1],s.da,s.ricevi,s.cr||0);ch=true}}}
+    /* tutto il mercato: tutte le coppie di squadre, dalla trattativa più interessante. Ogni bot fa al massimo uno scambio al giorno;
+       quanto spesso si mette davvero a trattare dipende dal carattere (attività) */
+    let fatti=0;try{for(const c of mercatoTutto(usati)){if(fatti>=2)break;if(usati.has(c.a)||usati.has(c.b))continue;if(rng("bt",c.a,c.b,d)>.35*(TM[c.a].P.act+TM[c.b].P.act)/2+.1)continue;eseguiScambio(c.a,c.b,c.s.da,c.s.ricevi,c.s.cr||0);usati.add(c.a);usati.add(c.b);fatti++;ch=true}}catch(e){console.error(e)}}
   return ch}
 /* (9/12) LIVELLO DEI LIBERI: chi gioca per vincere confronta i free agent con i suoi titolari sul livello di tutta la stagione (i dati dicono che la forma di 5 partite non dura).
    Se un libero rende molto di più del suo titolare peggiore dello stesso ruolo, lo prende con una trade speciale (fuori il titolare in calo):
@@ -1695,6 +1700,9 @@ function scambioBot(a,b,foc,inc){/* inc = giocatore che a vuole per forza cedere
         for(const x1 of xs)for(const x2 of Ara.slice(-1))for(const y2 of top(B,rb).slice(-1))prova([x1,x2],[y,y2])}}}
   return best}
 
+/* (9/12/2026) TUTTO IL MERCATO (Francesco): ogni giorno ogni bot fa la trattativa vera con TUTTE le altre squadre (78 coppie, circa mezzo secondo).
+   Ne escono gli scambi in cui tutti e due ci trovano un motivo pratico (piano, ruolo, gusti) restando entro ±5% di valore; si ordinano dal più interessante */
+function mercatoTutto(skip){const out=[];for(let i=0;i<BOT.length;i++)for(let j=i+1;j<BOT.length;j++){const a=BOT[i],b=BOT[j];if(skip&&(skip.has(a)||skip.has(b)))continue;const s=scambioBot(a,b);if(s)out.push({a,b,s})}return out.sort((p,q)=>q.s.s-p.s.s)}
 /* ============ FINE STAGIONE: premi in cassa e sala trofei (dinastia) ============ */
 function fineStagione(){const P=po();if(!P.done||!G||G.chiusi[G.cfg.season])return;const st=classifica(),ord=ORD.slice().sort((a,b)=>P.place[a]-P.place[b]);
   G.chiusi[G.cfg.season]=true;G.storia.push({anno:G.cfg.anno,season:G.cfg.season,ordine:ord,rs:st[0].t,rsOrd:st.map(x=>x.t)});
