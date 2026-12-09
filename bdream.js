@@ -143,7 +143,23 @@ function faStima(n){const o=PL[n];if(!o)return null;try{if(ROSTER_HAS(n))return 
   let v;try{v=faValK()*valF(p,valEta(n,Date.now()),(typeof INF_STELLE!=="undefined"&&INF_STELLE[n])??2.5)}catch(e){return null}
   const SG=FAVK.sg;if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;
   try{return valRound(v)}catch(e){return Math.round(v/5)*5}}
-function dVal(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;/* (9/12/2026) stesso valore del Dreamers: catena della domenica per tutti (faValStima → faAuto), poi stima locale */try{v=faValStima(n)}catch(e){}if(v==null)try{v=faStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
+/* (9/12/2026) VALORI DELLA LEGA BOT RIFATTI SUL PDK DI QUEST'ANNO (decisione di Francesco: solo Lega Bot, il Dreamers vero non cambia;
+   via la regola dei "rimpiazzabili", es. George 240 e Ingram 290 con 24 e 21 PDK di media).
+   Formula ricavata dai valori del Dreamers (91 giocatori non rookie con almeno 5 partite quest'anno, errore medio 27%), con l = ln(PDK/20):
+     valore ≈ e^(6,4227 + 1,6645·l + 0,3492·l² − 0,0412·(età − 25))   → 20 PDK a 25 anni ≈ 615, 30 ≈ 1280, 40 ≈ 2310, 50 a 23 anni ≈ 4120
+   (il termine al quadrato dà il premio delle superstar: Wembanyama, Jokić e Dončić restano dove sono)
+   - PDK = media delle partite giocate quest'anno; rookie e secondo anno: PDK mescolato con l'efficienza per ruolo (rkMix, regole già studiate);
+   - rookie: valore = √(valore di partenza × formula) (metà potenziale, metà campo), come la domenica del Dreamers;
+   - con meno di 10 partite si va verso la formula in proporzione (5 partite = metà strada);
+   - se il valore di partenza è già entro il 25% dalla formula, resta quello (i fatti non lo smentiscono). */
+function lbVal(n,D){const o=PL[n];if(!o||D==null)return D;const G=(o.g||[]).filter(x=>x.min>0),g=G.length;if(g<3)return D;
+  let p=G.reduce((a,x)=>a+x.v,0)/g,an=3;try{an=o.yr&&o.yr<=3?o.yr:rkAnno(n);if(an===3&&(o.age||30)<=22&&valBaseStorica(n)==null&&faBase(n)==null)an=1/* niente NBA prima di quest'anno e giovane: rookie */}catch(e){}
+  if(an<=2){try{const X=G.map(x=>[Date.parse(x.d+"T00:00:00Z"),x.v,x.min]);p=rkMix(n,X,Date.now(),rkForma(X,p,1),an)??p}catch(e){}}
+  const age=Math.max(19,Math.min(38,o.age||25)),F=q=>{const l=Math.log(q/20);return Math.exp(6.4227+1.6645*l+.3492*l*l-.0412*(age-25))},M=Math.max(5,p>=10?F(p):F(10)*Math.pow(Math.max(.1,p)/10,1.8))/* sotto i 10 PDK la curva scende dritta (niente risalita) */,T=an===1?Math.sqrt(Math.max(1,D)*M):M;
+  if(Math.abs(Math.log(T/Math.max(1,D)))<Math.log(1.25))return D;const w=Math.min(1,g/10),v=D*(1-w)+T*w;
+  try{return valRound(v)}catch(e){return Math.round(v/5)*5}}
+function dVal(n){return lbVal(n,dVal0(n))}
+function dVal0(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;/* (9/12/2026) stesso valore del Dreamers: catena della domenica per tutti (faValStima → faAuto), poi stima locale */try{v=faValStima(n)}catch(e){}if(v==null)try{v=faStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
 function addP(n,r,nba,nm,q){if(PL[n]){if(!PL[n].nba&&nba)PL[n].nba=nba;return PL[n]}const o={n,r:"GFC".includes(r)?r:"F",nba:nba||"",num:nm!=null&&nm!==""?String(nm):num(n),q0:q,g:[],byD:{}};PL[n]=o;LIST.push(o);BYNZ[nz(n)]=o;return o}
 function initData(){
   for(const t in ROSTER)for(const p of ROSTER[t])addP(p[0],p[2],p[3],p[1],p[4]>0?p[4]:null);
@@ -4972,7 +4988,7 @@ function tkBot(){const key=new Date().toISOString().slice(0,13);if(TKC.k===key)r
     h=`<div class="bdtk" role="marquee" aria-label="Valori aggiornati"><span class="bdtkl">VALORI<small>dom ${w.date.slice(0,5)}</small></span><div class="bdtkv"><div class="bdtkt" style="animation-duration:${Math.max(25,L.length*3)}s">${row}${row}</div></div></div>`}}catch(e){}
   TKC={k:key,h};return h}
 const gTag=n=>{const o=PL[n];return o&&o.gv>1.005?`<i class="bdgv" title="Coefficiente giovani: valore Dreamers ${Math.round(o.D0)}">🌱 +${Math.round((o.gv-1)*100)}%</i>`:""};
-const vDelta=n=>gTag(n)+vDelta0(n);const vDelta0=n=>{try{const a=VAL_MAN[n],b=VALORI[n]&&VALORI[n][1];if(a==null||b==null||a===b)return"";const p=Math.round((b/a-1)*100);return p?`<i class="bdvd ${p>0?"su":"giu"}">${p>0?"▲ +":"▼ "}${p}%</i>`:""}catch(e){return""}};
+const vDelta=n=>gTag(n)+vDelta0(n);const vDelta0=n=>{try{const a=VAL_MAN[n],b=PL[n]?PL[n].D0:null;/* rispetto al valore di partenza del Dreamers */if(a==null||b==null||a===b)return"";const p=Math.round((b/a-1)*100);return p?`<i class="bdvd ${p>0?"su":"giu"}">${p>0?"▲ +":"▼ "}${p}%</i>`:""}catch(e){return""}};
 function clState(){const C=BDV.cl||(BDV.cl={tab:"calc",a:ME,b:BOT[0],pa:[],pb:[],ca:0,cb:0});if(!ORD.includes(C.a))C.a=ME;if(!ORD.includes(C.b)||C.b===C.a)C.b=ORD.find(t=>t!==C.a);const R=roseNow();C.pa=C.pa.filter(n=>(R[C.a]||[]).includes(n));C.pb=C.pb.filter(n=>(R[C.b]||[]).includes(n));return C}
 function clRes(C){const A=C.pa.reduce((s,n)=>s+mval(n),0)+C.ca*CRP(),B=C.pb.reduce((s,n)=>s+mval(n),0)+C.cb*CRP();if(!A&&!B)return"";
   const mx=Math.max(A,B)||1,d=Math.abs(A-B)/mx,fav=A>B?C.b:C.a,give=A>B?C.a:C.b,cr=Math.round(Math.abs(A-B)/CRP()/5)*5,pa=A/(A+B||1)*100;
