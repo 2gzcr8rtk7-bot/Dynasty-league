@@ -1394,7 +1394,7 @@ function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot r
   if(TM[b].dr&&drGG(b))return drEval(b,dai,ricevi,compToB||0,mul==null&&thX!=null);/* squadra del Dreamers vero: decide il modello del suo GM vero */
   const SU=surplus(b),SF=sellF(b),inn=dai.reduce((a,n)=>a+mvT(n),0),out=ricevi.reduce((a,n)=>a+(SF.includes(n)?valF(b,n):mvT(n)*(SU.includes(n)?.12:1)),0)||1,gain=(inn+(compToB||0)*CRP()-out)/out,th0=thX!=null?thX:soglia(b,dai,ricevi,compToB||0,false,true);
   /* convenienza vera: il mercato deve tornare E lo scambio deve servire al piano. Chi gioca per il titolo paga un po' di più (fino al 5%) un rinforzo vero */
-  let pv=null;try{pv=pianoEval(b,dai,ricevi,compToB||0)}catch(e){pv=null}const th=pv&&pv.f==="compra"?th0-Math.min(.05,Math.max(0,pv.dn)*2):th0;return{ok:gain>=th&&(!pv||pv.ok),gain,th,piano:pv&&!pv.ok?pv.why:null,pv}}
+  let pv=null;try{pv=pianoEval(b,dai,ricevi,compToB||0)}catch(e){pv=null}const th=pv&&pv.f==="compra"&&!BBF?th0-Math.min(.05,Math.max(0,pv.dn)*2):th0;/* tra bot la tolleranza è quella fissa (BBTOL) */return{ok:gain>=th&&(!pv||pv.ok),gain,th,piano:pv&&!pv.ok?pv.why:null,pv}}
 /* regola del listone (art. 3): differenza fino a 3 cr ok; oltre, chi risparmia paga 10 volte l'eccedenza a chi ci perde */
 /* nella Lega Bot gli scambi si pesano con i valori Dreamers del calcolatore: nessuna compensazione automatica di listone */
 function compens(a,b,da,ricevi){return null}
@@ -1486,6 +1486,9 @@ const ricchezza=(t,r)=>{try{bisogno(t);return BISC.S[t][r]/BISC.avg[r]}catch(e){
    cede volentieri il rendimento di oggi (purché il futuro non ci perda): così perde più partite e incassa di più */
 function tankB(b){try{const S=statoB(b);return S.f==="vende"&&S.mom!=="inizio"&&S.p>S.top+1&&effK()<=NREG}catch(e){return false}}
 let BBF=false;
+/* (Francesco, 9/12/2026) tra bot conta la decisione PRATICA (carattere, ruolo da coprire, progetto): sui numeri ognuno può anche perderci
+   fino al 5% del valore, se lo scambio per lui ha senso. Con gli umani resta il margine di guadagno che i bot chiedono già */
+let BBTOL=.05;
 function motivoBB(b,gets,gives,cr,e){const pv=e&&e.pv;if(!pv)return false;
   const paga=Math.max(0,-(cr||0)),need=paga*.00015;/* chi paga crediti deve migliorare di più: niente 47 cr per lo stesso giocatore */
   if(pv.f==="compra"&&pv.dn>=.004+need)return true;if(pv.f==="meta"&&(pv.dn>=.003+need||pv.df>=.04))return true;if(pv.f==="vende"&&pv.df>=.03)return true;
@@ -1651,14 +1654,15 @@ function propostaBot(b){const R=roseNow(),mine=(R[ME]||[]).filter(n=>!spFuoriB(n
   return best?{da:best.da,ricevi:best.ricevi}:null/* da = quelli che il bot dà a Francesco, ricevi = quelli che chiede */}
 function scambioBot(a,b,foc){const R=roseNow(),k=effK();let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
   /* tra bot: i crediti (anche promessi sui premi futuri) pareggiano i valori, i giocatori fuori per speciale entrano come aggiunte; si chiude solo se a tutti e due arriva qualcosa più in linea col proprio progetto */
-  const prova=(da,ri)=>{if([...da,...ri].some(n=>mossoDaPoco(n)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n),0))/CRP();if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;
+  const prova=(da,ri)=>{prova1(da,ri,null);if(attivi(da).length&&attivi(ri).length)prova1(da,ri,0)};/* con i crediti che pareggiano, oppure secco (senza crediti): lì vale la tolleranza */
+  const prova1=(da,ri,cr0)=>{if([...da,...ri].some(n=>mossoDaPoco(n)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n),0))/CRP();if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=cr0!=null?cr0:Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;if(cr0!=null&&Math.abs(raw)<2)return;
     /* vendita secca di chi è fuori per speciale: prezzo = valore del giocatore (Burries sotto speciale è andato a 110 cr nel Dreamers).
        Se è il giocatore IN PIÙ (alla fine della speciale andrebbe svincolato) e nessuno lo compra, a ogni giro il prezzo scende (Ingram a 5 cr) */
     if(!attivi(da).length&&!attivi(ri).length){const o=(da[0]||ri[0]),sel=da.length?a:b,fair=Math.max(1,Math.round(mvT(o)/CRP())),r=(G.svend&&G.svend[o])?G.svend[o].r:0,fl=Math.max(1,Math.round(valF(sel,o)/CRP()));const v=Math.max(fl,Math.round(fair*Math.max(.04,1-.22*r)));cr=ri.length?v:-v}if(cr>0&&cA<cr||cr<0&&cB<-cr)return;
-    BBF=true;let ea,eb;try{ea=tradeEval(a,ri,da,-cr,null,-.02);if(!ea.ok)return;eb=tradeEval(b,da,ri,cr,null,-.02)}finally{BBF=false}
+    BBF=true;let ea,eb;try{ea=tradeEval(a,ri,da,-cr,null,-BBTOL);if(!ea.ok)return;eb=tradeEval(b,da,ri,cr,null,-BBTOL)}finally{BBF=false}
     /* tra bot si chiude solo se CONVIENE A TUTTI E DUE: nessuno ci perde in modo evidente (valore) e ognuno ha un suo motivo:
        il piano (chi vince migliora il quintetto, chi rifonda guadagna futuro), il ruolo (rinforza quello più debole) o i gusti (giocatori che gli piacciono di più) */
-    if(eb.ok&&attivi(da).length){if(ea.gain<-.04||eb.gain<-.04)return;if(!motivoBB(a,ri,da,-cr,ea)||!motivoBB(b,da,ri,cr,eb))return}if(eb.ok){const bA=bisogno(a),bB=bisogno(b),s=(ea.gain-ea.th)+(eb.gain-eb.th)+(da.length+ri.length>2?.01:0)+(bA&&ri.some(n=>PL[n].r===bA.r)&&ea.pv&&ea.pv.dn>0?.04+Math.min(.06,ea.pv.dn*2):0)+(bB&&da.some(n=>PL[n].r===bB.r)&&eb.pv&&eb.pv.dn>0?.04+Math.min(.06,eb.pv.dn*2):0)+(ea.pv&&ea.pv.tk&&ea.pv.dn<0?Math.min(.05,-ea.pv.dn):0)+(eb.pv&&eb.pv.tk&&eb.pv.dn<0?Math.min(.05,-eb.pv.dn):0);if(!best||s>best.s)best={s,da,ricevi:ri,cr}}};
+    if(eb.ok&&attivi(da).length){if(!motivoBB(a,ri,da,-cr,ea)||!motivoBB(b,da,ri,cr,eb))return}if(eb.ok){const bA=bisogno(a),bB=bisogno(b),s=(ea.gain-ea.th)+(eb.gain-eb.th)+(da.length+ri.length>2?.01:0)+(bA&&ri.some(n=>PL[n].r===bA.r)&&ea.pv&&ea.pv.dn>0?.04+Math.min(.06,ea.pv.dn*2):0)+(bB&&da.some(n=>PL[n].r===bB.r)&&eb.pv&&eb.pv.dn>0?.04+Math.min(.06,eb.pv.dn*2):0)+(ea.pv&&ea.pv.tk&&ea.pv.dn<0?Math.min(.05,-ea.pv.dn):0)+(eb.pv&&eb.pv.tk&&eb.pv.dn<0?Math.min(.05,-eb.pv.dn):0);if(!best||s>best.s)best={s,da,ricevi:ri,cr}}};
   /* foc = ruolo del buco di a: si cerca solo lì (analisi più veloce, ogni 2 giorni) */
   for(const x of A)for(const y of B){if(PL[x].r!==PL[y].r||(foc&&PL[x].r!==foc))continue;prova([x],[y]);for(const o of oA)prova([x,o],[y]);for(const o of oB)prova([x],[y,o])}
   for(const o of oA)prova([o],[]);for(const o of oB)prova([],[o]);
