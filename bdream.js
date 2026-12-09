@@ -144,7 +144,7 @@ function faStima(n){const o=PL[n];if(!o)return null;try{if(ROSTER_HAS(n))return 
   if(b==null&&cp==null)return null;const p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;
   let v;try{v=faValK()*valF(p,valEta(n,Date.now()),(typeof INF_STELLE!=="undefined"&&INF_STELLE[n])??2.5)}catch(e){return null}
   const SG=FAVK.sg;if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;
-  try{return valRound(v)}catch(e){return Math.round(v/5)*5}}
+  try{return Math.max(5,valRound(v))}catch(e){return Math.max(5,Math.round(v/5)*5)}}
 /* (9/12/2026) VALORI DELLA LEGA BOT RIFATTI SUL PDK DI QUEST'ANNO (decisione di Francesco: solo Lega Bot, il Dreamers vero non cambia;
    via la regola dei "rimpiazzabili", es. George 240 e Ingram 290 con 24 e 21 PDK di media).
    Formula ricavata dai valori del Dreamers (91 giocatori non rookie con almeno 5 partite quest'anno, errore medio 27%), con l = ln(PDK/20):
@@ -160,7 +160,14 @@ function lbVal(n,D){const o=PL[n];if(!o||D==null)return D;const G=(o.g||[]).filt
   const age=Math.max(19,Math.min(38,o.age||25)),F=q=>{const l=Math.log(q/20);return Math.exp(6.4227+1.6645*l+.3492*l*l-.0412*(age-25))},M=Math.max(5,p>=10?F(p):F(10)*Math.pow(Math.max(.1,p)/10,1.8))/* sotto i 10 PDK la curva scende dritta (niente risalita) */,T=an===1?Math.sqrt(Math.max(1,D)*M):M;
   if(Math.abs(Math.log(T/Math.max(1,D)))<Math.log(1.25))return D;const w=Math.min(1,g/10),v=D*(1-w)+T*w;
   try{return valRound(v)}catch(e){return Math.round(v/5)*5}}
-function dVal(n){return lbVal(n,dVal0(n))}
+/* (9/12/2026, Francesco) I VALORI DATI DA FRANCESCO NON SI TOCCANO: tutti i giocatori della sua lista iniziale (quelli delle squadre Dreamers)
+   tengono il suo valore e i suoi aggiornamenti automatici. Si ricalcolano sul PDK solo quelli fuori lista e quelli presi dagli svincolati
+   durante l'anno (aste, trade speciali, G League). Correzioni a mano di Francesco: George 590, Ingram 450, Mitchell 990, Hartenstein 750, Wolf 490, Kuminga 400 */
+const LB_MAN={"Paul George":590,"Brandon Ingram":450,"Davion Mitchell":990,"Isaiah Hartenstein":750,"Danny Wolf":490,"Jonathan Kuminga":400};
+let LB_FA=null;function lbFaPresi(){if(LB_FA)return LB_FA;LB_FA=new Set();try{TRADES.filter(x=>/asta|speciale|g league/i.test(x.titolo||"")).forEach(x=>(x.lati||[]).forEach(l=>{if(/asta/i.test(x.titolo)||/entra|acquist|prende|vince/i.test(l[2]||""))(l[1]||[]).forEach(n=>{if(PL_ok(n))LB_FA.add(n)})}))}catch(e){}return LB_FA}
+const PL_ok=n=>typeof n==="string"&&!/\bcr\b|crediti/.test(n);
+function lbMio(n){try{return VALORI[n]!=null&&!lbFaPresi().has(n)}catch(e){return false}}
+function dVal(n){if(LB_MAN[n]!=null)return LB_MAN[n];const D=dVal0(n);return lbMio(n)?D:lbVal(n,D)}
 function dVal0(n){try{if(VALORI[n])return VALORI[n][1]}catch(e){}let v=null;/* (9/12/2026) stesso valore del Dreamers: catena della domenica per tutti (faValStima → faAuto), poi stima locale */try{v=faValStima(n)}catch(e){}if(v==null)try{v=faStima(n)}catch(e){}if(v==null)try{v=valOf(n)}catch(e){}return v==null?100:v}
 function addP(n,r,nba,nm,q){if(PL[n]){if(!PL[n].nba&&nba)PL[n].nba=nba;return PL[n]}const o={n,r:"GFC".includes(r)?r:"F",nba:nba||"",num:nm!=null&&nm!==""?String(nm):num(n),q0:q,g:[],byD:{}};PL[n]=o;LIST.push(o);BYNZ[nz(n)]=o;return o}
 function initData(){
