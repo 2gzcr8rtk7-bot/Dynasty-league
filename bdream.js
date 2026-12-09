@@ -123,11 +123,11 @@ function gioV(p){const y=p.yr;if(y!==1&&y!==2)return 1;const a=p.age,g=p.g.lengt
    Chi non gioca più in NBA non va nei draft, nelle aste e tra i liberi. Lista a mano (NBA_FUORI) + controllo automatico:
    nessuna partita in questa stagione E non è in nessuna rosa NBA di ESPN (GMNBA.ruoli, aggiornate ogni giorno da GitHub).
    Il controllo automatico vale solo se le rose ESPN sono caricate e complete (almeno 400 giocatori), così un dato mancante non toglie nessuno.
-   Chi ha una quotazione Dunkest (rose del Dreamers) non viene toccato dal controllo automatico. Se uno "fuori NBA" è già in una rosa della Lega Bot
+   Chi è in una rosa del Dreamers vero (ROSTER) non viene toccato dal controllo automatico. Se uno "fuori NBA" è già in una rosa della Lega Bot
    ci resta finché la squadra non lo svincola, ma vale 0 (i bot lo tagliano per primo). */
 const NBA_FUORI=new Set(["Russell Westbrook"]);
 let NBAR=null;function nbaRose(){if(NBAR)return NBAR;try{const R=GMNBA&&GMNBA.ruoli;if(R&&Object.keys(R).length>=400){NBAR=new Set(Object.keys(R).map(nz));return NBAR}}catch(e){}return null}
-function fuoriNBA(o){if(!o)return false;if(NBA_FUORI.has(o.n))return true;if(o.g.length||o.q0)return false;const R=nbaRose();if(!R)return false;return!R.has(nz(o.n))}
+function fuoriNBA(o){if(!o)return false;if(NBA_FUORI.has(o.n))return true;if(o.g.length)return false;try{if(ROSTER_HAS(o.n))return false}catch(e){}const R=nbaRose();if(!R)return false;return!R.has(nz(o.n))}
 /* ============ VALORE DEI FREE AGENT (9/12/2026) ============
    Chi non è nei VALORI del Dreamers prende un valore stimato con la stessa formula della domenica (valF: PDK di riferimento, età, stelle 2,5,
    scala tarata sui giocatori della lega), ma il PDK di quest'anno viene dalle PARTITE VERE (tabellini dell'app), non dalle medie del listone che
@@ -136,7 +136,7 @@ function fuoriNBA(o){if(!o)return false;if(NBA_FUORI.has(o.n))return true;if(o.g
    Disponibilità: a stagione avviata (almeno 10 partite) chi gioca poco perde valore (fino a -25%), chi non ha ancora giocato (di solito un infortunio lungo) perde il 40%. */
 const domCut=()=>{const o=oggiUS(),d=new Date(o+"T12:00:00Z");return dAdd(o,-d.getUTCDay())};/* la domenica (data USA) dell'ultimo aggiornamento: contano le partite prima */
 let FAVK=null;
-function faStima(n){const o=PL[n];if(!o)return null;const cut=domCut(),key=cut+"|"+(TV.upd||"");if(!FAVK||FAVK.k!==key){let sg=[];LIST.forEach(p=>{const g=p.g.filter(x=>x.d<cut&&x.min>0).length;if(g)sg.push(g)});sg.sort((a,b)=>b-a);FAVK={k:key,sg:sg[Math.min(sg.length-1,40)]||0}}
+function faStima(n){const o=PL[n];if(!o)return null;try{if(ROSTER_HAS(n))return null}catch(e){}/* chi è in una rosa del Dreamers senza VALORI prende il valore del Dreamers (valOf/valNuovoRos), uguale nelle due app */const cut=domCut(),key=cut+"|"+(TV.upd||"");if(!FAVK||FAVK.k!==key){let sg=[];LIST.forEach(p=>{const g=p.g.filter(x=>x.d<cut&&x.min>0).length;if(g)sg.push(g)});sg.sort((a,b)=>b-a);FAVK={k:key,sg:sg[Math.min(sg.length-1,40)]||0}}
   const G0=o.g.filter(x=>x.d<cut&&x.min>0),g=G0.length,cp=g?G0.reduce((a,x)=>a+x.v,0)/g:null;
   let b=null;try{const f=FA.find(x=>x[0]===n),Sx=f&&f[4]||{};let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=Sx[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}b=den?num/den:null}catch(e){}
   if(b==null&&cp==null)return null;const p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;

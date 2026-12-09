@@ -4574,7 +4574,11 @@ let iaPC={};
 /* forza del trend: curva convessa, trend lievi pesano poco, trend molto forti molto di più (0 a 0%, ~0,35 a +30%, 1 da ±60%) */
 const iaTs=(p,n)=>Math.sign(p)*Math.pow(Math.min(1,Math.abs(p)/EQP.tsx),EQP.tse)*Math.min(1,Math.max(0,((n==null?12:n)-4)/EQP.tsrel));/* affidabilità: pieno solo con 12+ gare nell'ultimo mese (6 gare = 25%) */
 const iaAge=n=>{try{return etaEsatta(n)}catch(e){return null}};
-const iaCrOf=n=>{for(const t in ROSTER){const p=ROSTER[t].find(x=>x[0]===n);if(p)return +p[4]||0}return 0};
+/* (9/12/2026) crediti di un giocatore = LISTONE DELL'APP (valore ÷ 100, per difetto; minimo 1), non più la quotazione Dunkest scritta nel ROSTER.
+   Nel simulatore dei valori si può ancora provare un numero diverso (EQO.rc). */
+const iaCrBase=n=>{let v=null;try{v=valOf(n)}catch(e){}if(v==null)try{v=faValStima(n)}catch(e){}return v==null?0:Math.max(1,Math.floor(v/100))};
+let IA_RCO=null;/* numeri di prova del simulatore, attivi solo durante una simulazione (eqWith) */
+const iaCrOf=n=>IA_RCO&&IA_RCO[n]!=null?+IA_RCO[n]:iaCrBase(n);
 const iaAvg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
 /* (455) SEGNALE DAGLI ULTIMI SCAMBI (TRADES, dal più recente): per ogni squadra si guarda cosa ha preso e cosa ha dato.
    Prendere veterani/stelle (età sopra 25) o pagare crediti = mentalità «vincere subito»; prendere giovani o crediti dando veterani = «ricostruzione».
@@ -8658,18 +8662,18 @@ const REGOLAMENTO=`<details class="rart" id="reg-1"><summary><span class="rn">01
 <details class="rart" id="reg-3"><summary><span class="rn">03</span><span class="rt">Scambi tra franchigie<small>Articolo 3</small></span></summary><div class="rbody">
 <p>Gli scambi tra squadre sono consentiti durante tutto l'anno, fino alla giornata 64, che coincide con la fine della regular season.</p>
 <p>Ogni scambio può essere valutato dalla giuria se non risulta regolare. La giuria dispone del massimo potere decisionale e delibera a maggioranza.</p>
-<p>Il vincolo principale riguarda il valore del pacchetto scambiato: confrontando i valori di listone Dunkest dei giocatori coinvolti, la differenza tra le due squadre deve essere minore o uguale a 3 cr.</p>
+<p>Il vincolo principale riguarda il valore del pacchetto scambiato: confrontando il listone dell'app dei giocatori coinvolti (valore nell'app ÷ 100, arrotondato per difetto), la differenza tra le due squadre deve essere minore o uguale a 3 cr.</p>
 <div class="rbox"><b>Compensazione oltre la soglia</b><p>Per ogni credito di differenza oltre i 3 cr, arrotondato secondo il regolamento, la squadra che ottiene il risparmio paga una compensazione pari a 10 volte i crediti eccedenti alla squadra penalizzata dal valore dello scambio.</p></div>
 <ol class="rsteps">
 <li>Gli scambi con differenza entro 3 cr sono approvati automaticamente.</li>
 <li>Gli scambi oltre 3 cr, compensati con il pagamento previsto (x10 sulla parte eccedente), sono approvati automaticamente.</li>
 <li>Gli scambi oltre 3 cr senza compensazione possono essere comunicati nel gruppo trade e sottoposti al voto di tutti i GM della Lega.</li>
 <li>Lo scambio sottoposto alla commissione è approvato solo se ottiene la maggioranza dei voti favorevoli. In caso di parità o mancata maggioranza, lo scambio viene annullato e deve essere ripresentato in un'altra forma. Le franchigie coinvolte nello scambio non partecipano al voto.</li></ol>
-<div class="rnov"><b>Novità · Credito postdatato e cambi di ruolo</b><p>4) È possibile prevedere crediti postdatati alla prima occasione utile dopo la Lottery, fino a un massimo di 10 cr. In presenza di più creditori, vengono soddisfatti per primi quelli relativi alle trade concluse prima in ordine temporale.</p><p>5) Tra l'uscita del listone e l'inizio dell'asta, le franchigie che subiscono un cambio di ruolo possono effettuare scambi secchi tra ruoli differenti con una o più franchigie. È consentito uno scambio per ogni cambio di ruolo o ritiro di un giocatore.</p></div>
+<div class="rnov"><b>Novità · Credito postdatato e cambi di ruolo</b><p>4) È possibile prevedere crediti postdatati alla prima occasione utile dopo la Lottery, fino a un massimo di 10 cr. In presenza di più creditori, vengono soddisfatti per primi quelli relativi alle trade concluse prima in ordine temporale.</p><p>5) Tra l'uscita del nuovo listone dell'app e l'inizio dell'asta, le franchigie che subiscono un cambio di ruolo possono effettuare scambi secchi tra ruoli differenti con una o più franchigie. È consentito uno scambio per ogni cambio di ruolo o ritiro di un giocatore.</p></div>
 </div></details>
 
 <details class="rart" id="reg-4"><summary><span class="rn">04</span><span class="rt">Lottery Draft<small>Articolo 4</small></span></summary><div class="rbody">
-<p>Ogni anno, con l'uscita del nuovo listone, si apre un periodo di mercato tra squadre a partire da una settimana prima della Lottery.</p>
+<p>Ogni anno, con l'uscita del nuovo listone dell'app (i valori di fine stagione ÷ 100, calcolati dall'app con prestazioni ed età: non si usa più il listone Dunkest), si apre un periodo di mercato tra squadre a partire da una settimana prima della Lottery.</p>
 <p>In questa fase è possibile scambiare giocatori e crediti. Possono essere utilizzati soltanto i crediti già posseduti in quel momento, non i premi di fine anno, che vengono caricati all'inizio della Lottery.</p>
 <p>La Lottery funziona come un'asta Free Agent: i giocatori vengono chiamati e la franchigia che offre di più può metterli sotto contratto.</p>
 <h5>Ordine e regole di chiamata</h5>
@@ -8757,7 +8761,7 @@ const REGOLAMENTO=`<details class="rart" id="reg-1"><summary><span class="rn">01
 <p>Trascorse 10 giornate senza vendita, deve scegliere quale giocatore lasciare ai FA, recuperando crediti dallo svincolo.</p>
 <p>Se lo slot viene ceduto, la scadenza resta fissata a 10 giornate anche per la squadra ricevente. Lo slot può passare successivamente a una terza squadra, ma al termine originario la squadra che lo detiene deve liberare uno dei propri giocatori ai FA.</p>
 <p>Per slot si intende la possibilità di utilizzare integralmente le prestazioni del giocatore fuori roster ma sotto contratto con la franchigia.</p>
-<div class="rnov"><b>Novità · Scambi secchi tra ruoli</b><p>In caso di cambio ruolo o ritiro, la franchigia può effettuare scambi secchi tra ruoli differenti con le altre franchigie: uno scambio per ogni cambio ruolo o ritiro.</p><p>Questa possibilità vale soltanto tra l'uscita del listone e l'inizio del Draft Lottery.</p></div>
+<div class="rnov"><b>Novità · Scambi secchi tra ruoli</b><p>In caso di cambio ruolo o ritiro, la franchigia può effettuare scambi secchi tra ruoli differenti con le altre franchigie: uno scambio per ogni cambio ruolo o ritiro.</p><p>Questa possibilità vale soltanto tra l'uscita del nuovo listone dell'app e l'inizio del Draft Lottery.</p></div>
 </div></details>
 
 <details class="rart" id="reg-9"><summary><span class="rn">09</span><span class="rt">Mercato Free Agent e scambi<small>Articolo 9</small></span></summary><div class="rbody">
@@ -8765,13 +8769,13 @@ const REGOLAMENTO=`<details class="rart" id="reg-1"><summary><span class="rn">01
 </div></details>
 
 <details class="rart" id="reg-10"><summary><span class="rn">10</span><span class="rt">Ritiro di un giocatore<small>Articolo 10</small></span></summary><div class="rbody">
-<p>Un giocatore è considerato ritirato quando non compare più nel listone Dunkest oppure nell'app Dunkest a campionato in corso.</p>
+<p>Un giocatore è considerato ritirato quando esce dalla NBA: non gioca nessuna partita nella stagione e non è in nessuna rosa NBA (controllo automatico dell'app, ogni giorno, sulle rose ufficiali ESPN). Non si guarda più il listone Dunkest.</p>
 <p>La franchigia dispone delle seguenti opzioni:</p>
 <ol class="rsteps">
 <li><b>Mantenimento.</b> Tenere il giocatore e sostituirlo con un giocatore fantoccio da 4 cr, utilizzato come prestanome.</li>
-<li><b>Rimborso da scambio.</b> Ricevere 50 cr se il giocatore era stato acquisito tramite scambio tra squadre. Questa scelta svincola il giocatore: se torna nel listone, sarà un FA.</li>
+<li><b>Rimborso da scambio.</b> Ricevere 50 cr se il giocatore era stato acquisito tramite scambio tra squadre. Questa scelta svincola il giocatore: se torna in NBA, sarà un FA.</li>
 <li><b>Rimborso da FA.</b> Se il giocatore era stato acquisito come FA, è garantito un rimborso minimo di 20 cr al possessore al momento del ritiro.</li></ol>
-<div class="rbox"><b>Maggiorazione del rimborso FA</b><p>Se il giocatore è stato mantenuto per più di 20 giornate, il rimborso aumenta di 1 cr per ogni giornata oltre la ventesima, fino a un massimo complessivo di 50 cr.</p><p>Ai fini di questa regola, per ritiro si intende il ritiro da Dunkest.</p></div>
+<div class="rbox"><b>Maggiorazione del rimborso FA</b><p>Se il giocatore è stato mantenuto per più di 20 giornate, il rimborso aumenta di 1 cr per ogni giornata oltre la ventesima, fino a un massimo complessivo di 50 cr.</p><p>Ai fini di questa regola, per ritiro si intende l'uscita dalla NBA come definita sopra.</p></div>
 </div></details>
 
 <details class="rart" id="reg-11"><summary><span class="rn">11</span><span class="rt">Regolamento sul budget<small>Articolo 11</small></span><span class="rnew">Novità</span></summary><div class="rbody">
@@ -8792,7 +8796,7 @@ const REGOLAMENTO=`<details class="rart" id="reg-1"><summary><span class="rn">01
 <p>Le operazioni seguono questo ordine cronologico:</p>
 <ol class="rflow">
 <li><b>G64</b>Le trade e le trade speciali con scadenza G64 diventano effettive automaticamente dopo l'inizio delle partite. I giocatori scambiati non scendono quindi in campo per le franchigie proprietarie in quella stagione.</li>
-<li><b>Chiusura</b>Alla fine della G64, gli scambi ufficiali tra franchigie vengono chiusi fino all'uscita del nuovo listone.</li>
+<li><b>Chiusura</b>Alla fine della G64, gli scambi ufficiali tra franchigie vengono chiusi fino all'uscita del nuovo listone dell'app.</li>
 <li><b>Pre-Lottery</b>Gli scambi riaprono durante la settimana pre-Lottery stabilita dai tre organizzatori.</li>
 <li><b>Svincoli</b>Gli slot Rookie cessano poco prima della Lottery e le franchigie comunicano i rispettivi svincoli.</li>
 <li><b>Lottery</b>Dopo gli svincoli si svolge la Lottery.</li>
@@ -12120,12 +12124,12 @@ function eqWith(fn){const sv={P:{},V:[],PR:[],RC:[],PK:{},VC:VAL_CR,VE:VAL_EXP,L
   try{Object.keys(EQO.p).forEach(k=>{if(k in EQP){sv.P[k]=EQP[k];EQP[k]=EQO.p[k]}});
    Object.keys(EQO.v).forEach(n=>{const k=vnz(n),a=VALMAP[k];if(a){sv.V.push([a,a[1]]);a[1]=EQO.v[n]}else{VALMAP[k]=[ruoloDi(n),EQO.v[n]];sv.V.push([k,null])}});
    Object.keys(EQO.pr).forEach(n=>{sv.PR.push([n,PREZZO_FISSO[n]]);PREZZO_FISSO[n]=EQO.pr[n]});
-   Object.keys(EQO.rc).forEach(n=>{for(const t in ROSTER){const p=ROSTER[t].find(x=>x[0]===n);if(p){sv.RC.push([p,p[4]]);p[4]=EQO.rc[n]}}});
+   sv.RCO=IA_RCO;IA_RCO=Object.keys(EQO.rc).length?EQO.rc:null;
    Object.keys(EQO.pk).forEach(k=>{sv.PK[k]=PICK_CR[k];PICK_CR[k]=EQO.pk[k]});
    if(EQO.g.vcr!=null)VAL_CR=EQO.g.vcr;if(EQO.g.exp!=null)VAL_EXP=EQO.g.exp;
    wipe();return fn()}
   finally{Object.keys(sv.P).forEach(k=>EQP[k]=sv.P[k]);sv.V.forEach(([a,o])=>{if(typeof a==="string")delete VALMAP[a];else a[1]=o});
-   sv.PR.forEach(([n,o])=>{if(o==null)delete PREZZO_FISSO[n];else PREZZO_FISSO[n]=o});sv.RC.forEach(([p,o])=>p[4]=o);Object.keys(sv.PK).forEach(k=>PICK_CR[k]=sv.PK[k]);
+   sv.PR.forEach(([n,o])=>{if(o==null)delete PREZZO_FISSO[n];else PREZZO_FISSO[n]=o});IA_RCO=sv.RCO;Object.keys(sv.PK).forEach(k=>PICK_CR[k]=sv.PK[k]);
    VAL_CR=sv.VC;VAL_EXP=sv.VE;if(sv.LV)IA_LV.cus=sv.LV;else delete IA_LV.cus;Object.assign(IA,sv.IA);wipe()}}
 const eqTeams=x=>x.ty===6?x.T.length:x.ty===2?2:3;
 function eqLv(){if(EQ.mode==="eq")return"eq";const p=Math.max(1,Math.min(80,+EQ.pct||15))/100;IA_LV.cus=[Math.max(0,p-.03),p+.03,p];return"cus"}
@@ -12181,7 +12185,7 @@ function eqValues(){if(EQ.vl)return eqVL();const q=vnz(EQ.vq||""),T=Object.keys(
   <section class="hofcard"><h4>Giocatori${tf?" · "+TEAMS[tf].nick:""}</h4>${rows.length?`<div class="eqhd"><span></span><span>Valore</span><span>Prezzo</span><span>Cr. contr.</span></div>`:`<p class="setnote">Scegli una squadra o cerca un nome.</p>`}
   ${rows.map(([t,p])=>{const nm=p[0],v=valOf(nm),pr=v==null?null:prezzo(v,nm),ch=EQO.v[nm]!=null||EQO.pr[nm]!=null||EQO.rc[nm]!=null;
    return`<div class="eqpl${ch?" chg":""}"><div class="eqn"><i class="rc ${p[2]}"></i><span>${nmAb(nm)}</span></div>
-   <div class="eqin3">${eqVal(v,cur(EQO.v,nm,v),nm,"v",5)}${eqVal(pr,cur(EQO.pr,nm,pr),nm,"pr",5)}${eqVal(+p[4]||0,cur(EQO.rc,nm,+p[4]||0),nm,"rc",1)}</div></div>`}).join("")}</section>`}
+   <div class="eqin3">${eqVal(v,cur(EQO.v,nm,v),nm,"v",5)}${eqVal(pr,cur(EQO.pr,nm,pr),nm,"pr",5)}${eqVal(iaCrBase(nm),cur(EQO.rc,nm,iaCrBase(nm)),nm,"rc",1)}</div></div>`}).join("")}</section>`}
 /* (442) Classifica valori lega modificabile (area DAX › Gestione equilibrio › Valori): stessa grafica di «Valori lega»; i numeri toccati finiscono in EQO.v / EQO.pr (solo simulatore) e il prompt per Claude è quello di «Condividi valori». Ordine e valori "era" fissati all'apertura (EQ.vlBase) così le righe non saltano mentre si scrive. */
 function eqVLBase(){const m={},L=[];Object.keys(ROSTER).forEach(t=>ROSTER[t].forEach(p=>{const v=valOf(p[0]);L.push({n:p[0],t,v,pr:v==null?null:prezzo(v,p[0])})}));L.sort((a,b)=>(b.v??-1)-(a.v??-1));EQ.vlOrd=L.map(x=>x.n);L.forEach(x=>m[x.n]=x);EQ.vlBase=m}
 function eqVL(){if(!EQ.vlBase)eqVLBase();const q=vnz(EQ.vlq||""),n=Object.keys(EQO.v).length+Object.keys(EQO.pr).length+Object.keys(EQO.rc).length+Object.keys(EQO.pk).length+Object.keys(EQO.g).length;
@@ -12210,7 +12214,7 @@ function eqPrompt(kind){const L=[];
   const B0=EQ.b0||{v:{},pr:{},rc:{}};Object.keys(EQO.v).forEach(n=>L.push(`- ${n}: valore ${B0.v[n]??"?"} → ${EQO.v[n]}`));Object.keys(EQO.pr).forEach(n=>L.push(`- ${n}: prezzo ${B0.pr[n]??"?"} → ${EQO.pr[n]} cr`));Object.keys(EQO.rc).forEach(n=>L.push(`- ${n}: crediti di contratto ${B0.rc[n]??"?"} → ${EQO.rc[n]}`));
   Object.keys(EQO.pk).forEach(k=>L.push(`- Pick ${k}: ${PICK_CR[k]} → ${EQO.pk[k]} cr (PICK_CR)`));if(EQO.g.vcr!=null)L.push(`- 1 credito = punti trade (VAL_CR): ${eqNum(VAL_CR)} → ${eqNum(EQO.g.vcr)}`);if(EQO.g.exp!=null)L.push(`- Esponente dei punti (VAL_EXP): ${VAL_EXP} → ${EQO.g.exp}`);
   return`Ciao Claude, nell'app Dreamers (area riservata Ducks › Gestione equilibrio trade) ho simulato diversi scambi e ho trovato questi VALORI e CREDITI che bilanciano meglio gli scambi.\n\nModifiche:\n${L.join("\n")}\n\nPer favore: 1) scrivi i nuovi numeri in VALORI / PREZZO_FISSO e in VAL_BASE[nome] (data del lunedì di questa settimana, stelle infortuni di adesso) come spiegato nel commento "VALORI AUTOMATICI SETTIMANALI", e per pick/conversione in PICK_CR / VAL_CR / VAL_EXP; 2) annota la correzione in VAL_CORREZ così compare nel registro del lunedì; 3) aggiungi la nota in NOTE_SVILUPPO.md; 4) pubblica solo quando ti scrivo "pubblica".`}
-async function eqShare(kind){/* valori di serie letti FUORI dal simulatore (dentro valOf/prezzo darebbero già quelli modificati) */EQ.b0={v:{},pr:{},rc:{}};Object.keys(EQO.v).forEach(n=>EQ.b0.v[n]=valOf(n));Object.keys(EQO.pr).forEach(n=>{const v=valOf(n);EQ.b0.pr[n]=v==null?null:prezzo(v,n)});Object.keys(EQO.rc).forEach(n=>{try{EQ.b0.rc[n]=iaCrOf(n)}catch(e){}});EQ.prompt=eqWith(()=>eqPrompt(kind));EQ.pr=kind;let ok=false;try{await navigator.clipboard.writeText(EQ.prompt);ok=true}catch(e){}
+async function eqShare(kind){/* valori di serie letti FUORI dal simulatore (dentro valOf/prezzo darebbero già quelli modificati) */EQ.b0={v:{},pr:{},rc:{}};Object.keys(EQO.v).forEach(n=>EQ.b0.v[n]=valOf(n));Object.keys(EQO.pr).forEach(n=>{const v=valOf(n);EQ.b0.pr[n]=v==null?null:prezzo(v,n)});Object.keys(EQO.rc).forEach(n=>{try{EQ.b0.rc[n]=iaCrBase(n)}catch(e){}});EQ.prompt=eqWith(()=>eqPrompt(kind));EQ.pr=kind;let ok=false;try{await navigator.clipboard.writeText(EQ.prompt);ok=true}catch(e){}
   EQ.msg=ok?"✅ Prompt copiato: incollalo a Claude.":"Seleziona il testo qui sopra e copialo, poi incollalo a Claude.";render()}
 (function(){
  const keep=()=>{const y=scrollY;render();scrollTo(0,y)};
@@ -12265,7 +12269,7 @@ let pulito=false;function pulisci(){base();if(pulito)return;pulito=true;let n=0;
   try{Object.keys(EQO.p||{}).forEach(k=>{if(eq(EQO.p[k],EQ_DEF[k])){delete EQO.p[k];n++}});
    Object.keys(EQO.v||{}).forEach(k=>{if(eq(EQO.v[k],valOf(k))){delete EQO.v[k];n++}});
    Object.keys(EQO.pr||{}).forEach(k=>{const v=valOf(k);if(v!=null&&eq(EQO.pr[k],prezzo(v,k))){delete EQO.pr[k];n++}});
-   Object.keys(EQO.rc||{}).forEach(k=>{try{if(eq(EQO.rc[k],iaCrOf(k))){delete EQO.rc[k];n++}}catch(e){}});
+   Object.keys(EQO.rc||{}).forEach(k=>{try{if(eq(EQO.rc[k],iaCrBase(k))){delete EQO.rc[k];n++}}catch(e){}});
    Object.keys(EQO.pk||{}).forEach(k=>{if(eq(EQO.pk[k],PICK_CR[k])){delete EQO.pk[k];n++}});
    if(EQO.g&&eq(EQO.g.vcr,VAL_CR)){delete EQO.g.vcr;n++}if(EQO.g&&eq(EQO.g.exp,VAL_EXP)){delete EQO.g.exp;n++}
    const g=gg();Object.keys(g.t).forEach(t=>{Object.keys(g.t[t]).forEach(f=>{const B=GGB[t];const d=B?(f in RFk?(B.role||{})[f]:B[f]):undefined;if(d!==undefined&&eq(g.t[t][f],d)){delete g.t[t][f];n++}});if(!Object.keys(g.t[t]).length)delete g.t[t]});
