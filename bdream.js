@@ -31,11 +31,15 @@ const QUOTE={G:4,F:4,C:2}/* i 10 titolari */,DQ={G:5,F:5,C:3}/* rosa del draft *
 const SP={30:{dur:20,cr:30},40:{dur:30,cr:40},50:{dur:999,cr:50}};
 const TURNI=DR_TURNI,NT=DR_TOT,OFF=DR_OFF;let NREG=DR_REG;/* con 4 o 6 squadre niente playoff: la regular season dura fino all'ultimo turno */const NPO=n=>n>=8;const kL=k=>k+OFF;/* il numero di turno come in Dreamers (Turno k+2) */
 /* premi di fine anno: regular season (al contrario: più crediti a chi arriva dietro) e playoff, riscalati sul numero di squadre */
-const premioRS=(pos,N)=>N>=16?Math.max(0,premioRS0(pos,N)-PR16_TAGLIO):premioRS0(pos,N);/* (9/12) Fantasy 16: a tutti -60 sulla regular season (mai sotto zero), girati sui premi playoff */
-const PR16_TAGLIO=60,PO16=[136,120,110,100,92,86,80,76,74,72,70,68,66,64,62,59];
+const premioRS=(pos,N)=>NPO(N)?Math.max(0,premioRS0(pos,N)-PR_TAGLIO):premioRS0(pos,N);/* (9/12) regular season = premio a chi arriva dietro; playoff = premio a chi arriva davanti. A tutti -PR_TAGLIO (mai sotto zero), girati sui playoff */
+const PR_TAGLIO=120,PO_W=[390,280,215,175,145,130,115,105,100,90,80,70,65,55,45,35],PO_C={};
+function poTab(N){if(PO_C[N])return PO_C[N];let R=0,T=0;for(let p=1;p<=N;p++){R+=Math.min(PR_TAGLIO,premioRS0(p,N));T+=premioPO0(p,N)}T+=R;
+  const w=Array.from({length:N},(_,i)=>{const x=N<=1?0:i/(N-1)*(PO_W.length-1),j=Math.floor(x),f=x-j;return PO_W[j]+(PO_W[Math.min(PO_W.length-1,j+1)]-PO_W[j])*f}),sw=w.reduce((a,v)=>a+v,0);
+  const A=w.map(v=>Math.round(T*v/sw/5)*5);A[0]+=T-A.reduce((a,v)=>a+v,0);return PO_C[N]=A}
 const premioRS0=(pos,N)=>{const A=[30,40,50,100,150,250,350,450];if(N<=1)return A[0];if(N>=8)return pos<=8?A[pos-1]:450+100*(pos-8);/* oltre le 8: come Dreamers fino all'8°, poi +100 a posizione */const x=(pos-1)/(N-1)*(A.length-1),i=Math.floor(x),f=x-i;return Math.round(A[i]+(A[Math.min(A.length-1,i+1)]-A[i])*f)};
 /* playoff come Dreamers per le prime 8 (4° 50, 5° 80 = chi vince il tabellone 5°-8°, poi 50/35/20); chi resta fuori dai playoff si gioca i premi del proprio tabellone */
-const premioPO=(pos,N)=>!NPO(N)?0:N>=16?(PO16[pos-1]||0):pos<=3?0:pos===4?50:pos<=8?[70,55,45,35][pos-5]:N>=16?[40,35,30,25,20,15,10,5][pos-9]:pos<=12?[60,40,30,20][pos-9]:[50,35][pos-13];/* (8/12) playoff a bracket: niente ai primi tre, poi per piazzamento */
+const premioPO=(pos,N)=>!NPO(N)?0:poTab(N)[pos-1]||0;
+const premioPO0=(pos,N)=>!NPO(N)?0:pos<=3?0:pos===4?50:pos<=8?[70,55,45,35][pos-5]:N>=16?[40,35,30,25,20,15,10,5][pos-9]:pos<=12?[60,40,30,20][pos-9]:[50,35][pos-13];/* (8/12) playoff a bracket: niente ai primi tre, poi per piazzamento */
 
 /* ============ LE 24 FRANCHIGIE (in lega ne entrano al massimo 16) E I LORO GM BOT ============ */
 /* P: p = progetto (-1 ricostruzione … +1 vincere subito), role = gusti di ruolo, star = amore per le stelle (>1), form = peso della forma recente,
@@ -4257,7 +4261,7 @@ function regLega(){if(!N)return"";const po=NPO(N),out=N-8;
     :`<b>${N} squadre: 8 ai playoff, ${out} fuori.</b> Regular season fino al turno ${kL(NREG)}. Le prime 8 fanno il bracket (quarti, semifinali, finale, serie al meglio delle 3). Le altre ${out} fanno il loro percorso per i crediti: ${out===2?"una serie 9ª contro 10ª":out===4?"semifinali 9ª-12ª e 10ª-11ª, poi finali per il 9° e l'11° posto":"semifinali 9ª-12ª e 10ª-11ª, poi finali per il 9° e l'11° posto, e una serie 13ª contro 14ª"}.`;
   const rows=Array.from({length:N},(_,i)=>{const p=i+1,a=premioRS(p,N),b=premioPO(p,N);return`<tr${po&&p===9?' class="cut"':""}><td>${p}°</td><td>${a}</td>${po?`<td>${b||"—"}</td>`:""}</tr>`}).join("");
   return`<div class="bdregl"><h5>Questa lega · ${N} squadre</h5><p>${fmt}${false?` Serie al meglio delle 5: fase 1 semifinali (turni ${kL(NREG+1)}-${kL(NREG+5)}), fase 2 finali (turni ${kL(NREG+6)}-${kL(NT)}).`:""}</p>
-  <p><b>Premi di fine anno</b> (crediti in cassa per la stagione dopo). La filosofia è quella del Dreamers: il premio di regular season cresce per chi arriva dietro, così chi è in fondo può ricostruire${N>8?`; dal 9° posto in giù sale di 100 crediti a posizione`:""}.${po&&N>=16?` Nel Fantasy 16 a tutti si tolgono ${PR16_TAGLIO} crediti dalla regular season (mai sotto zero) e finiscono nei premi playoff, circa il triplo di prima: si pagano per piazzamento finale, dal 1° che prende di più al 16° che prende di meno, così anche il torneo dei crediti vale tanto.`:po?` Il premio playoff va per piazzamento finale: niente ai primi tre (hanno già vinto sul campo), poi chi vince il suo tabellone prende di più.`:" Senza playoff c'è solo questo premio."}</p>
+  <p><b>Premi di fine anno</b> (crediti in cassa per la stagione dopo). La filosofia è quella del Dreamers: il premio di regular season cresce per chi arriva dietro, così chi è in fondo può ricostruire${N>8?`; dal 9° posto in giù sale di 100 crediti a posizione`:""}.${po?` Il premio playoff invece premia chi arriva davanti: si paga per piazzamento finale, dal 1° che prende di più all'ultimo che prende di meno, così la seconda parte dell'anno è tutta da giocare (anche il torneo dei crediti). Per finanziarlo a tutti si tolgono ${PR_TAGLIO} crediti dalla regular season (mai sotto zero).`:" Senza playoff c'è solo questo premio."}</p>
   <table class="bdregt"><thead><tr><th>Posto</th><th>Regular season</th>${po?"<th>Playoff</th>":""}</tr></thead><tbody>${rows}</tbody></table>
   ${po&&N>8&&N<16?`<p class="note">La riga tratteggiata separa le 8 dei playoff da chi resta fuori.</p>`:""}</div>`}
 
