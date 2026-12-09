@@ -31,7 +31,7 @@
 .pl[data-pl]:active{transform:scale(.97)}
 .pl[data-pl]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .pgbox{background:var(--card,#141c33);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 14px;margin:0 0 14px}
-.pgvp{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.pgvp{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}.fapgv .pgvp{grid-template-columns:1fr 1fr 1fr}.fapgv .pgag{grid-column:1/-1}
 .pgvp small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .pgvp b{font-family:var(--display);font-style:italic;font-weight:800;font-size:24px;color:#93c5fd;font-variant-numeric:tabular-nums}.pgvp b.pr{color:#facc15}.pgvp b i{font-size:12px;font-style:normal;color:var(--muted)}
 .pgag{text-align:right}.pgag span{font-size:12px;color:var(--muted)}
@@ -5326,7 +5326,7 @@ const FA_MIN=100;
 (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>{try{for(const x of FA){const v=valNuovo(x[0]);FA_VAL[x[0]]=v!=null?v:FA_MIN}}catch(e){}},{timeout:6000});
 /* (1598) riquadro Valore / Prezzo nel profilo dei free agent e della G League (valore stimato con la formula della domenica) */
 function faValBox(n){let v=null;try{v=VALORI[n]?VALORI[n][1]:faValStima(n)??valOf(n)}catch(e){}if(v==null)return"";let pr=null;try{pr=prezzo(v,n)}catch(e){}
- return`<div class="pgbox fapgv"><div class="pgvp"><div><small>Valore${VALORI[n]?"":" <em>stimato</em>"}</small><b>${v}</b></div><div><small>Prezzo</small><b class="pr">${pr??"—"}<i> cr</i></b></div><div class="pgag"><small>Come</small><span>${VALORI[n]?VALORI_AGG:"PDK di quest anno e delle 2 stagioni prima, età"}</span></div></div></div>`}
+ return`<div class="pgbox fapgv"><div class="pgvp"><div><small>Valore${VALORI[n]?"":" <em>stimato</em>"}</small><b>${v}</b></div><div><small>Prezzo</small><b class="pr">${pr??"—"}<i> cr</i></b></div><div><small>Base asta FA</small><b class="pr">${Math.max(1,Math.floor(v/100))}<i> cr</i></b></div><div class="pgag"><small>Come</small><span>${VALORI[n]?VALORI_AGG:"PDK di quest anno e delle 2 stagioni prima, età"}</span></div></div></div>`}
 function faValStima(n){if(VALORI[n])return null;let v=FA_VAL[n];if(v==null){try{v=valNuovo(n)}catch(e){v=null}if(v==null&&FA.some(x=>x[0]===n))v=FA_MIN;if(v!=null)FA_VAL[n]=v}return v}
 const valDelta=n=>{const a=VAL_MAN[n],b=VALORI[n]&&VALORI[n][1];if(a==null||b==null||a===b)return"";const p=Math.round((b/a-1)*100);return p?`<i class="vdl ${p>0?"su":"giu"}">${p>0?"▲ +":"▼ "}${p}%</i>`:""};
 valApply();
@@ -8623,10 +8623,10 @@ const REGOLAMENTO=`<details class="rart" id="reg-1"><summary><span class="rn">01
 <tr><td>Trade speciale 40</td><td>40 cr</td><td>40 giornate</td><td>1 cr ciascuna</td></tr>
 <tr><td>Trade speciale 50</td><td>50 cr</td><td>Intera stagione</td><td>–</td></tr></tbody></table></div>
 <h5>Trade Free Agent</h5>
-<div class="rbox"><b>Costo dell'operazione</b><p>10 cr di commissione + valore di listone del giocatore.</p></div>
+<div class="rbox"><b>Costo dell'operazione</b><p>10 cr di commissione + listone dell'app del giocatore (il suo valore nell'app diviso 100, arrotondato per difetto).</p></div>
 <ol class="rsteps">
 <li>La chiamata deve essere dichiarata nell'apposito gruppo o nell'applicazione utilizzata, indicando l'offerta salariale per il giocatore.</li>
-<li>L'offerta minima corrisponde alla quotazione Dunkest, arrotondata per difetto. Esempio: quotazione 10,3 = offerta minima 10 cr.</li>
+<li>L'offerta minima corrisponde al listone dell'app: il valore del giocatore nell'app (prestazioni ed età) diviso 100 e arrotondato per difetto. Esempio: valore 350 = offerta minima 3 cr (minimo 1 cr). Non si usa più la quotazione Dunkest.</li>
 <li>Prima dell'offerta deve essere dichiarato il giocatore da svincolare. Dopo l'acquisto del FA, il nome indicato non può essere cambiato.</li>
 <li>Se l'asta viene persa, il giocatore indicato per lo svincolo torna in possesso della franchigia. Anche chi rilancia deve comunicare lo svincolo prima del primo rilancio.</li></ol>
 <h5>Orari dell'asta</h5>
@@ -8656,7 +8656,7 @@ const REGOLAMENTO=`<details class="rart" id="reg-1"><summary><span class="rn">01
 <h5>Ordine e regole di chiamata</h5>
 <div class="rtab"><table><thead><tr><th>Fase</th><th>Regola</th></tr></thead><tbody>
 <tr><td>Ordine</td><td>Dall'8ª posizione verso la 1ª, poi si ricomincia dall'ultima, procedendo a cerchio.</td></tr>
-<tr><td>Prezzo</td><td>Prezzo di listone; nessuna commissione.</td></tr>
+<tr><td>Prezzo</td><td>Base = listone dell'app (valore ÷ 100, arrotondato per difetto; per i ragazzi del college il loro valore stimato, es. 1100 = 11 cr); nessuna commissione.</td></tr>
 <tr><td>Chiamate</td><td>Tre chiamate per franchigia.</td></tr>
 <tr><td>Passaggio turno</td><td>Una franchigia può saltare il turno e chiamare in quello successivo.</td></tr>
 <tr><td>Svincolo</td><td>Quando vengono offerti crediti, anche in caso di rilancio, deve essere dichiarato il giocatore da svincolare.</td></tr></tbody></table></div>
