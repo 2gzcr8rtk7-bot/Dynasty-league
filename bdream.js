@@ -2421,11 +2421,12 @@ const JOBS={
    else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:P.kv||null});else say(b2,b2,r.txt)},
  q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
  txt(th,p){aiTxt(th,p)},
- grp(th,p){let t=Date.now();parlaGruppo(p.t).forEach(([b,x],i)=>{if(i)t+=Math.max(2500,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t)})}
+ grp(th,p){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]))}
 };
-function job(th,kind,p){const C=CH();C.jobs=C.jobs||[];const at=Date.now()+(th==="GRP"?1500+Math.floor(Math.random()*2500):Math.max(1500,ritD(th,Date.now())));C.jobs.push({th,kind,p:p||{},at,t0:Date.now()});BDV.scrollChat=true}
+/* (9/12) risposte veloci: dopo 1-2 secondi compare "sta scrivendo", dopo altri 1-2 secondi arriva la risposta */
+function job(th,kind,p){const C=CH();C.jobs=C.jobs||[];const t0=Date.now(),ty=t0+1000+Math.floor(Math.random()*1000),at=ty+1000+Math.floor(Math.random()*1000);C.jobs.push({th,kind,p:p||{},at,ty,t0});BDV.scrollChat=true}
 /* chi sta scrivendo adesso in quella chat (negli ultimi secondi prima che arrivi il messaggio) */
-function typing(th){if(!G||!G.chat)return null;const C=G.chat,now=Date.now();if(th!=="GRP"&&aiAspetta(th))return th;const j=(C.jobs||[]).find(x=>x.th===th&&(x.at-now<=6500||now-x.t0<1200&&x.at-x.t0<=9000));if(j)return th==="GRP"?"…":th;const m=(C.q||[]).filter(x=>x.th===th&&x.at-now<=7000).sort((a,b)=>a.at-b.at)[0];return m?m.f:null}
+function typing(th){if(!G||!G.chat)return null;const C=G.chat,now=Date.now();if(th!=="GRP"&&!isMT(th)&&aiAspetta(th))return th;{const w=aiAspettaG(th);if(w)return w}const j=(C.jobs||[]).find(x=>x.th===th&&now>=(x.ty||x.at-2000));if(j)return th==="GRP"?"…":th;const m=(C.q||[]).filter(x=>x.th===th&&x.at-now<=2200).sort((a,b)=>a.at-b.at)[0];return m?m.f:null}
 /* fa uscire i messaggi e le risposte arrivati a scadenza */
 function qFlush(){if(!G||!G.chat||!G.base||!ME)return false;const C=G.chat,now=Date.now();let ch=AIDONE;AIDONE=false;
   if(C.jobs&&C.jobs.length){const due=C.jobs.filter(j=>j.at<=now);if(due.length){C.jobs=C.jobs.filter(j=>j.at>now);due.forEach(j=>{const nT=th=>((C.th||{})[th]||[]).length,n0=nT(j.th);try{if(JOBS[j.kind]&&(j.th==="GRP"||BOT.includes(j.th)))JOBS[j.kind](j.th,j.p||{})}catch(e){console.error(e)}
@@ -2581,7 +2582,7 @@ function sfotto(b,dai,ricevi,ev){if(!dai.length)return"";const P=TM[b].P,w=dai.s
    Il motore decide sempre (valori, soglie, schede, strade per chiudere). L'IA:
    - riscrive la risposta del motore con la voce del GM, senza cambiare nomi, numeri ed esito;
    - quando il motore non ha capito, risponde lei in modo naturale e, se l'utente sta proponendo uno scambio, lo passa al motore.
-   Catena: server legabot (Gemini → Groq) → se non risponde, resta la risposta del bot a regole. Il gruppo resta tutto offline. */
+   Catena: server legabot (Gemini → Groq) → se non risponde, resta la risposta del bot a regole. Gruppo e chat delle trattative a più squadre: l'IA scrive le risposte dei GM solo quando scrivi tu; quando non scrivi nessuno i bot vanno avanti col modello offline. */
 const AI_URL="https://legabot.ciccioneroverde94.workers.dev/",AI_LIM=150,AI_WAIT=14000;let AIDONE=false;
 const aiSt=()=>{let o={};try{o=JSON.parse(localStorage.getItem("bd_ai")||"{}")||{}}catch(e){}const d=oggiIT();if(o.d!==d){o.d=d;o.n=0}return o};
 const aiPut=o=>{try{localStorage.setItem("bd_ai",JSON.stringify(o))}catch(e){}};
@@ -2590,13 +2591,26 @@ const aiTesto=s=>String(s==null?"":s).replace(/<br\s*\/?>/gi,"\n").replace(/<[^>
 const aiHtml=s=>H(String(s).trim()).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n+/g,"<br>");
 const AI_NC=/Non ho capito bene|Parliamo di affari: dimmi chi vuoi|Se vuoi trattare scrivi per esempio|Eh\? Traduci|Mi sono perso\. Chi vuoi|Ok, ma in concreto\?/;
 const AI_STILE={analitico:"freddo e razionale, ragiona coi numeri",tirchio:"tirchio, attaccato ai crediti, contratta su tutto",sbruffone:"sbruffone e sicuro di sé, punzecchia",sanguigno:"passionale e diretto, si scalda facilmente",paziente:"calmo, ragiona sul lungo periodo",schietto:"schietto, va dritto al punto",simpatico:"simpatico e scherzoso",laconico:"di poche parole, risposte secche"};
+/* la personalità di ogni squadra: carattere, filosofia, fissazioni, modi di dire */
+function aiPers(b){const t=TM[b],P=t.P||{},bits=[];let pos="?";try{pos=classifica().findIndex(x=>x.t===b)+1}catch(e){}
+  bits.push(`carattere ${AI_STILE[gmStile(b)]||"schietto"}`);if(t.stile)bits.push(`come squadra ${t.stile}`);
+  bits.push((P.p||0)<=-.4?"ama i giovani e il futuro, i vecchi non li vuole":(P.p||0)>=.6?"vuole vincere subito, i giovani non gli interessano":"equilibrato tra presente e futuro");
+  if((P.cash||1)>=1.3)bits.push("attaccatissimo ai crediti");if((P.star||1)>=1.15)bits.push("innamorato delle stelle e dei grandi nomi");if((P.form||0)>=.3)bits.push("guarda la forma del momento");
+  try{const rf=ruoloFisso(b);if(rf)bits.push(`fissato con ${rf==="C"?"i centri":rf==="G"?"le guardie":"le ali"}`)}catch(e){}
+  try{const pu=pupilli(b);if(pu.length)bits.push(`sogna da sempre ${pu.slice(0,3).join(", ")}`)}catch(e){}try{const ic=incedibile(b);if(ic)bits.push(`incedibile: ${ic}`)}catch(e){}
+  const tic=(CVTIC[b]||[]).slice(0,4),ciao=(VOICE[b]||{}).ciao;
+  return`${t.city?t.city+" ":""}${t.nick} (sigla ${b}, GM detto "${t.gm||"il GM"}", emoji ${VE(b)}, ${pos}° in classifica, ${saldo(b)} crediti): ${bits.join("; ")}.${tic.length?` Modi di dire tipici (ispirati alla mascotte): ${tic.map(x=>"«"+x+"»").join(" ")}`:""}${ciao?` Saluta con «${ciao}».`:""}`}
+const AI_VOCE=`- Ogni squadra ha la sua personalità: falla percepire quando c'entra (una battuta legata alla mascotte, al carattere, alle sue fissazioni, un modo di dire), senza esagerare e senza ripeterla in ogni messaggio. Due squadre diverse non devono sembrare la stessa persona.
+- Gergo della lega usato ogni tanto: "frate", "cucì", "Mossi", "Crollai", "Siccu". Mai volgare.`;
 function aiSistema(b){const t=TM[b],R=roseNow(),me=TM[ME],S=(()=>{try{return statoB(b)}catch(e){return{f:"compra",p:0}}})(),mood=(()=>{try{return cvMood(b).n}catch(e){return 0}})(),r=(()=>{try{return rel(b)}catch(e){return{irr:0}}})();
   const ros=L=>(L||[]).slice().sort((x,y)=>mval(y)-mval(x)).map(n=>`${n} (${RS[PL[n]?PL[n].r:"F"]}, ${f1(val(n))})`).join(", ");let pos="?";try{pos=classifica().findIndex(x=>x.t===b)+1}catch(e){}
-  return`Sei il GM dei ${t.city?t.city+" ":""}${t.nick} (${t.name}) in "Lega Bot", una lega fantasy dinastia di basket NBA tra amici. Ti chiamano "${t.gm||"il GM"}". Il tuo carattere: ${AI_STILE[gmStile(b)]||"schietto"}${t.stile?`; come squadra ${t.stile}`:""}. La tua emoji: ${VE(b)}.
+  return`Sei il GM dei ${t.city?t.city+" ":""}${t.nick} (${t.name}) in "Lega Bot", una lega fantasy dinastia di basket NBA tra amici. Ti chiamano "${t.gm||"il GM"}".
 Situazione: sei ${pos}° in classifica, ${S.f==="vende"?"stai pensando al futuro (giovani, crediti, draft)":"ti giochi il titolo adesso"}, hai ${saldo(b)} crediti in cassa.${mood>=2?" Con l'utente oggi sei arrabbiato: ti ha insultato.":r.irr>=2?" L'utente ti ha fatto offerte ridicole e sei irritato.":""}
 La tua rosa (ruolo G/A/C, valore): ${ros(R[b])}.
 Rosa dell'utente, i ${me.nick}: ${ros(R[ME])}.
+CHI SEI: ${aiPers(b)}
 COME RISPONDI:
+${AI_VOCE}
 - Italiano colloquiale da chat WhatsApp tra amici, come un vero GM: 1-3 frasi brevi (al massimo 60 parole), qualche emoji ogni tanto, niente elenchi se non servono.
 - Le decisioni sugli scambi le prende il motore della lega. Nel messaggio trovi i FATTI: quello che hai deciso tu. Ripeti la stessa decisione con parole tue, tenendo identici nomi dei giocatori, crediti, numeri, esito (sì, no, controproposta) e le eventuali strade numerate 1️⃣ 2️⃣ 3️⃣ (quelle riportale tutte, una per riga, uguali nel contenuto). Non inventare mai offerte, accettazioni, giocatori o cifre che non sono nei FATTI, e non promettere niente.
 - Se i FATTI sono una chiacchiera o dicono che non hai capito, rispondi tu in modo naturale a quello che ha scritto l'utente, restando nel personaggio e sul tema della lega. In quel caso non dire mai di aver accettato o chiuso uno scambio: al massimo invitalo a scriverti la proposta con i nomi (es. «ti do X per Y»).
@@ -2604,19 +2618,20 @@ COME RISPONDI:
 Rispondi SOLO con un JSON: {"testo":"la tua risposta","azione":null}. Solo se i FATTI dicono che non hai capito e l'utente sta chiaramente proponendo uno scambio, metti in "azione" {"tipo":"scambio","dai":[giocatori che l'utente ti dà],"ricevi":[tuoi giocatori che l'utente vuole],"crediti":numero (positivo se i crediti li mette l'utente, negativo se li chiede a te, 0 se niente)}; se ti chiede cosa cerchi, chi vendi o di fargli un'offerta, metti {"tipo":"domanda","q":"cerca"|"vendi"|"offri"}.`}
 function aiStoria(b,esclusi){const L=(CH().th[b]||[]).filter(m=>!esclusi.includes(m)&&(m.f===b||m.f===ME)&&!m.aiw).slice(-10);
   return L.map(m=>({role:m.f===ME?"user":"assistant",content:aiTesto(m.txt).slice(0,400)})).filter(m=>m.content)}
-async function aiChiedi(b,msg,esclusi){const o=aiSt();o.n=(o.n||0)+1;aiPut(o);let ctl=null,tm=null;try{ctl=new AbortController();tm=setTimeout(()=>ctl.abort(),AI_WAIT)}catch(e){}
-  try{const st=aiStoria(b,esclusi);while(st.length&&st[0].role!=="user")st.shift();
-    const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:aiSistema(b),messages:st.concat([{role:"user",content:msg}]),json:true,max_tokens:400,temperature:.85}),signal:ctl?ctl.signal:undefined});
+async function aiPost(system,messages,mt){const o=aiSt();o.n=(o.n||0)+1;aiPut(o);let ctl=null,tm=null;try{ctl=new AbortController();tm=setTimeout(()=>ctl.abort(),AI_WAIT)}catch(e){}
+  try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system,messages,json:true,max_tokens:mt||400,temperature:.85}),signal:ctl?ctl.signal:undefined});
     const j=await r.json();if(!j||!j.text){const o2=aiSt();o2.off=Date.now()+15*60000;aiPut(o2);return null}
     let x=null;const s=String(j.text).trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");try{x=JSON.parse(s)}catch(e){const m=s.match(/\{[\s\S]*\}/);if(m)try{x=JSON.parse(m[0])}catch(e2){}}
-    if(!x||typeof x!=="object")x={testo:s,azione:null};if(typeof x.testo!=="string"||!x.testo.trim())return null;x.via=j.via;return x}
+    if(!x||typeof x!=="object")x={testo:s,azione:null};x.via=j.via;return x}
   catch(e){return null}finally{if(tm)clearTimeout(tm)}}
+async function aiChiedi(b,msg,esclusi){const st=aiStoria(b,esclusi);while(st.length&&st[0].role!=="user")st.shift();
+  const x=await aiPost(aiSistema(b),st.concat([{role:"user",content:msg}]));if(!x||typeof x.testo!=="string"||!x.testo.trim())return null;return x}
 /* controlli: niente frasi da assistente, i nomi dei giocatori e le cifre dei fatti devono restare */
 function aiControlla(x,fatti){const t=x.testo;if(/intelligenza artificiale|sono un (assistente|bot|modello)|come (modello|assistente)|ChatGPT|Gemini|OpenAI|Google/i.test(t))return false;
   const nomi=[];(fatti.match(/[A-Z][a-zà-ü'.]+(?: [A-Z][a-zà-ü'.]+(?: (?:Jr\.|II|III|IV))?)+/g)||[]).forEach(n=>{if(PL[n]&&!nomi.includes(n))nomi.push(n)});
   if(nomi.some(n=>!t.includes(n.split(" ").slice(-1)[0].replace(/\.$/,""))))return false;
   const nums=(fatti.match(/\b\d{2,3}\b(?= ?(crediti|cr\b))/g)||[]);if(nums.some(n=>!t.includes(n)))return false;
-  if(/[1-3]️⃣/.test(fatti)&&!["1️⃣","2️⃣","3️⃣"].filter(k=>fatti.includes(k)).every(k=>t.includes(k)))return false;return true}
+  if(/ufficializz/i.test(fatti)&&!/ufficializz/i.test(t))return false;if(/[1-3]️⃣/.test(fatti)&&!["1️⃣","2️⃣","3️⃣"].filter(k=>fatti.includes(k)).every(k=>t.includes(k)))return false;return true}
 /* la risposta privata a un messaggio scritto */
 function aiTxt(b,p){const C=CH(),L=C.th[b]||(C.th[b]=[]),n0=L.length;parla(b,p.t);if(!BOT.includes(b)||!aiOn())return;
   const nuovi=L.slice(n0).filter(m=>m.f===b);if(!nuovi.length)return;aiRiscrivi(b,p.t,nuovi,true)}
@@ -2633,6 +2648,40 @@ function aiRiscrivi(b,utente,nuovi,puoAgire){const tx=nuovi.filter(m=>(m.k==="t"
     if(!nc&&!aiControlla(x,fatti)){fine();return}
     const m0=tx.find(m=>m.k==="t")||tx[0];m0.txt=aiHtml(x.testo);m0.ai=x.via||"ai";const Lt=CH().th[b];tx.filter(m=>m!==m0).forEach(m=>{if(m.k==="t"){const i=Lt.indexOf(m);if(i>=0)Lt.splice(i,1)}else m.txt=""});fine()}).catch(()=>fine())}
 const aiAspetta=th=>{try{const L=(G.chat.th||{})[th]||[],now=Date.now();return L.some(m=>m.aiw&&now-(m.aiT||0)<AI_WAIT+4000)}catch(e){return false}};
+/* ---- GRUPPO E TRATTATIVE A PIÙ SQUADRE: quando scrivi tu, l'IA scrive le risposte dei GM partendo dalle bozze del motore ---- */
+const AIW={};/* chat in attesa della risposta dell'IA: {f: chi "sta scrivendo", ts} */
+const aiGap=()=>1800+Math.floor(Math.random()*1600);
+function aiNumOk(t,base){const ok=new Set(String(base).match(/\d+(?:[.,]\d+)?/g)||[]);return(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).every(n=>n.length<2||ok.has(n)||ok.has(n.replace(",",".")))}
+function aiStoriaG(th){const L=(CH().th[th]||[]).filter(m=>m.f===ME||BOT.includes(m.f)).slice(-12);return L.map(m=>`${m.f===ME?"UTENTE ("+TM[ME].nick+")":TM[m.f].nick+" ["+m.f+"]"}: ${aiTesto(m.txt).slice(0,220)}`).filter(x=>!/: $/.test(x)).join("\n")}
+function aiSistemaG(th,chi,dec){const me=TM[ME],grp=th==="GRP";
+  return`Scrivi i messaggi di alcuni GM nella ${grp?"chat di gruppo":"chat di una trattativa a più squadre"} di "Lega Bot", una lega fantasy dinastia di basket NBA tra amici. L'utente gestisce i ${me.nick}.
+I GM che devi far parlare:
+${chi.map(b=>"- "+aiPers(b)).join("\n")}
+COME SCRIVI:
+- Italiano colloquiale da gruppo WhatsApp tra amici: ogni messaggio 1-2 frasi brevi (massimo 40 parole), qualche emoji ogni tanto.
+${AI_VOCE}
+- Per ogni GM hai una BOZZA del motore della lega. ${dec?"Le bozze contengono DECISIONI sullo scambio (sì, no, richieste di crediti o di giocatori): riscrivile con la voce di quel GM tenendo identici esito, nomi e cifre.":"Usala come traccia: puoi riscriverla o rispondere in modo più naturale a quello che ha scritto l'utente (anche a una domanda diretta), ma resta nel personaggio e sul tema della lega."}
+- Non inventare mai numeri, statistiche, punteggi o scambi fatti: le sole cifre ammesse sono quelle delle bozze e del messaggio dell'utente. Non scrivere a nome dell'utente.
+- I GM possono rispondersi tra loro e punzecchiarsi, ma ognuno resta sé stesso. Non dire mai di essere un'intelligenza artificiale o un bot.
+Rispondi SOLO con un JSON: {"risposte":[{"chi":"SIGLA","testo":"..."}]} con una risposta per ogni bozza, nello stesso ordine.`}
+/* L = [[squadra, testo, opzioni, decisione?]]: escono uno dopo l'altro, a 2-3 secondi di distanza */
+function aiPiano(th,utente,L,O){O=O||{};L=(L||[]).filter(x=>x&&x[0]&&BOT.includes(x[0]));if(!L.length)return;
+  const T0=Date.now(),esci=(txts,via)=>{let t=Math.max(Date.now()+300,T0+(O.d0||0));L.forEach(([b,x,o,dec],i)=>{if(i)t+=aiGap();const tx=txts&&txts[i]!=null?txts[i]:x;sayAt(th,b,tx,t,Object.assign({},o||{},txts&&txts[i]!=null?{ai:via||"ai"}:{}));if(O.onAt)O.onAt(b,t,dec)});if(O.fine)O.fine(t);AIDONE=true;try{gSave()}catch(e){}};
+  if(!aiOn()){esci(null);return}
+  AIW[th]={f:L[0][0],ts:Date.now(),d:O.d0?1000:0};const chi=[...new Set(L.map(x=>x[0]))],dec=L.some(x=>x[3]);
+  const msg=`ULTIMI MESSAGGI DELLA CHAT:\n${aiStoriaG(th)||"(nessuno)"}\n\nL'UTENTE HA APPENA SCRITTO: ${String(utente).slice(0,600)}\n\nBOZZE (nell'ordine):\n${L.map(([b,x],i)=>`${i+1}. ${b}: ${aiTesto(x)}`).join("\n")}`;
+  aiPost(aiSistemaG(th,chi,dec),[{role:"user",content:msg}],600).then(x=>{delete AIW[th];const R=x&&Array.isArray(x.risposte)?x.risposte:null;if(!R){esci(null);return}
+    const base=String(utente)+"\n"+L.map(y=>aiTesto(y[1])).join("\n");
+    const txts=L.map(([b,y,o,d],i)=>{const r=R[i]&&R[i].chi===b?R[i]:R.find(z=>z&&z.chi===b&&!z.u);if(!r||typeof r.testo!=="string"||!r.testo.trim())return null;r.u=1;const f=aiTesto(y);
+      if(!aiControlla({testo:r.testo},f)||!aiNumOk(r.testo,base))return null;let h=aiHtml(r.testo.replace(new RegExp("^\\s*(?:"+TM[b].nick+"|"+b+")\\s*:\\s*","i"),""));
+      const tg=cvTag(ME),at="@"+H(TM[ME].nick);h=h.split(at).join(tg);if(/bdtag me/.test(String(y))&&!h.includes("bdtag"))h=tg+" "+h;return h});
+    esci(txts,x.via)}).catch(()=>{delete AIW[th];esci(null)})}
+const aiAspettaG=th=>{const w=AIW[th],d=w?Date.now()-w.ts:0;return w&&d>=(w.d||0)&&d<AI_WAIT+2000?w.f:null};
+/* in privato anche le proposte fatte con la scheda e i pulsanti rapidi passano dall'IA */
+function aiDopo(b,kind,p,run){const C=CH(),L=C.th[b]||(C.th[b]=[]),n0=L.length;run();if(!BOT.includes(b)||!aiOn())return;const nuovi=L.slice(n0).filter(m=>m.f===b);if(!nuovi.length)return;
+  const ut=kind==="prop"?`(l'utente ti ha mandato con la scheda questa proposta: ti dà ${(p.dai||[]).join(", ")||"niente"}${+p.cr>0?` e ${p.cr} crediti`:""}, vuole ${(p.ricevi||[]).join(", ")||"niente"}${+p.cr<0?` e ${-p.cr} crediti tuoi`:""})`:`(l'utente ha toccato il pulsante: ${p.q})`;
+  aiRiscrivi(b,ut,nuovi,false)}
+{const _p=JOBS.prop,_q=JOBS.q;JOBS.prop=(b,P)=>aiDopo(b,"prop",P,()=>_p(b,P));JOBS.q=(b,p)=>aiDopo(b,"q",p,()=>_q(b,p))}
 
 /* ============ PARLANO DA GM: ogni carattere ha i SUOI argomenti (in più, non al posto delle altre conversazioni) ============ */
 const tmS=n=>{const o=PL[n],g=o.g,k=g.length,avg=o.avg||0,l5=k>=5?g.slice(-5).reduce((a,x)=>a+x.v,0)/5:null,mn=k?g.reduce((a,x)=>a+x.min,0)/k:0,bst=k?Math.max(...g.map(x=>x.v)):0,wst=k?Math.min(...g.map(x=>x.v)):0,sd=k>1?Math.sqrt(g.reduce((a,x)=>a+(x.v-avg)*(x.v-avg),0)/k):0;return{n,o,k,avg,l5,mn,bst,wst,sd}};
@@ -2771,8 +2820,8 @@ function rispCtx(b,q,t0,cx){const t=nrm(t0),P=TM[b].P,me=TM[ME].nick,s=Date.now(
 const C0q=m=>{const C=CH();C.conv={b:m.f,ts:Date.now(),q:String(m.txt||"").replace(/<[^>]+>/g,""),ask:false,n:1}};
 JOBS.grp=function(th,p){let t=Date.now(),L=null;try{if(spiegaReq(p.t,p.re)){const m=spiegaMsg(p.re);if(m){L=spiega(m.f,m,p.t);C0q(m)}}}catch(e){console.error(e)}
   try{if(!L){const cx=ctxBot(p.t,p.re);if(cx)L=rispCtx(cx.b,cx.q,p.t,cx)}}catch(e){console.error(e)}
-  if(!L){parlaGruppo(p.t).forEach(([b,x],i)=>{if(i)t+=Math.max(2500,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t)});return}
-  L.forEach(([b,x,o],i)=>{if(i)t+=Math.max(3000,Math.round(ritG(b,t,i)/5));sayAt("GRP",b,x,t,Object.assign(i?{}:{q:{f:ME,t:String(p.t).slice(0,90)}},o||{}))})};
+  if(!L){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]));return}
+  aiPiano("GRP",p.t,L.map(([b,x,o],i)=>[b,x,Object.assign(i?{}:{q:{f:ME,t:String(p.t).slice(0,90)}},o||{})]))};
 /* @squadra scritto da te: evidenziato come un tag */
 const tagMio=h=>h.replace(/@([A-Za-zÀ-ÿ]+)/g,(m,w)=>{const b=ORD.find(z=>nrm(TM[z].nick)===nrm(w)||nrm(TM[z].nick).replace(/s$/,"")===nrm(w));return b?`<i class="bdtag">@${TM[b].nick}</i>`:m});
 
@@ -2917,16 +2966,18 @@ const MTX={
  chat:["Parla meno e metti crediti 😏","Frate, qui si firma o si esce","Cucì, il gruppo è per gli affari, non per le chiacchiere","Ascolto, ma i conti restano quelli","Crollai, sta trattando pure con le faccine","Mossi. Mi sa che qui non firma nessuno 😂","Dai che si chiude, manca poco","Io aspetto. Ma non per sempre"]};
 const mtF=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
 /* tutti rispondono (ognuno coi suoi tempi). Le risposte sono decise subito ma escono a orari diversi */
-function mtRisp(M,cambiato){const now=Date.now();let t=now+1500;M.r=M.r||{};M.ask=M.ask||{};M.at=M.at||{};M.giro=(M.giro||0)+1;const g=M.giro,bots=M.teams.filter(x=>x!==ME),res=[];
+function mtRisp(M,cambiato){const now=Date.now(),PI=[];let t=now+1500;M.r=M.r||{};M.ask=M.ask||{};M.at=M.at||{};M.giro=(M.giro||0)+1;const g=M.giro,bots=M.teams.filter(x=>x!==ME),res=[];
   bots.slice().sort((x,y)=>lat(x)-lat(y)).forEach((b,i)=>{const prev=M.r[b];if(prev==="ok"&&cambiato&&cambiato!==b&&mtEv(M,b).ok)return;
     const ev=mtEv(M,b);let st,txt;if(ev.ok){st="ok";txt=mtF(pk(cambiato===b?MTX.okC:MTX.ok,"mto",M.id,b,g),{e:VE(b)})}
     else{const A=ev.motivo?null:mtAsk(M,b);if(A&&A.cr){st="cnt";txt=mtF(pk(MTX.cr,"mtc",M.id,b,g),{v:A.cr,e:VE(b)})}else if(A&&A.add){st="cnt";txt=mtF(pk(MTX.add,"mta",M.id,b,g),{n:H(A.add)})}else{st="no";txt=ev.motivo?`No: ${ev.motivo}.`:(ev.gain<ev.th-.14?risata(b,M.id,g)+" ":"")+pk(MTX.no,"mtn",M.id,b,g)}M.ask[b]=A}
-    M.r[b]=st;t+=Math.max(2500,Math.round(ritD(b,M.id,g)/2));M.at[b]=t;sayAt(M.id,b,txt,t);res.push([b,st])});
+    M.r[b]=st;M.at[b]=now+AI_WAIT+3000;PI.push([b,txt,null,1]);res.push([b,st])});
   /* gli altri punzecchiano: chi accetta subito, chi chiede crediti, chi blocca */
   const sx=res.find(x=>x[1]==="no"),sc=res.find(x=>x[1]==="cnt"),so=res.find(x=>x[1]==="ok");
-  const jab=(who,arr,k)=>{const o=bots.filter(x=>x!==who[0]);if(!o.length)return;const f=o[Math.floor(rng("mtj",M.id,g,k)*o.length)];t+=Math.max(3000,Math.round(ritG(f,M.id,g,k)/6));sayAt(M.id,f,mtF(pk(arr,"mtj"+k,M.id,g),{a:nk(who[0]),n:M.teams.length}),t)};
+  const jab=(who,arr,k)=>{const o=bots.filter(x=>x!==who[0]);if(!o.length)return;const f=o[Math.floor(rng("mtj",M.id,g,k)*o.length)];PI.push([f,mtF(pk(arr,"mtj"+k,M.id,g),{a:nk(who[0]),n:M.teams.length})])};
   if(sx)jab(sx,MTX.punzNo,"x");else if(sc&&rng("mjc",M.id,g)<.7)jab(sc,MTX.punzCr,"c");else if(so&&rng("mjo",M.id,g)<.55)jab(so,MTX.punzOk,"o");
-  M.fine=t;gSave()}
+  M.fine=now+AI_WAIT+3000+PI.length*3500;gSave();
+  const ut="(l'utente ha proposto lo scambio a "+M.teams.length+" squadre: "+M.mv.map(([n,f,to])=>`${n} dai ${f===ME?TM[ME].nick:TM[f].nick} ai ${to===ME?TM[ME].nick:TM[to].nick}`).join("; ")+(Object.keys(M.cr||{}).length?"; crediti: "+Object.entries(M.cr).filter(([k,v])=>v).map(([k,v])=>`${k===ME?TM[ME].nick:TM[k].nick} ${v>0?"+":""}${v}`).join(", "):"")+")";
+  aiPiano(M.id,ut,PI,{d0:1500,onAt:(b,t2,dec)=>{if(dec)M.at[b]=t2},fine:t2=>{M.fine=t2}})}
 /* apre la chat di gruppo con la proposta */
 function mtApri(T){const M={id:"TM"+Date.now().toString(36)+Math.floor(Math.random()*99),teams:T.teams.slice(),mv:Object.entries(T.mv).map(([n,to])=>{const from=T.teams.find(t=>(roseNow()[t]||[]).includes(n));return[n,from,to]}),cr:Object.assign({},T.cr),stato:"aperta",ts:Date.now(),kv:T.kv&&T.kv>effK()?T.kv:null};
   const e=mtCheck(M);if(e)return{ok:false,motivo:e};G.multi=(G.multi||[]).concat([M]);
@@ -2948,7 +2999,7 @@ function mtChiudi(M){if(M.stato!=="aperta"||!mtTutti(M))return;
   M.stato="fatta";say(M.id,"sys",`✅ Scambio a ${M.teams.length} fatto · ${valeTxt(r)}`);const b=M.teams.filter(x=>x!==ME);const f=b[Math.floor(rng("mtf",M.id)*b.length)];sayAt(M.id,f,mtF(pk(MTX.fatta,"mtf",M.id),{n:M.teams.length}),Date.now()+2500);
   BDV.msg={ok:1,t:`✅ Scambio a ${M.teams.length} fatto.`};gSave()}
 /* scrivi nel gruppo: risponde uno o due GM */
-function mtTalk(M,txt){const b=M.teams.filter(x=>x!==ME);let t=Date.now()+1800;const n=1+(rng("mtt",M.id,txt)<.4?1:0);for(let i=0;i<n;i++){const f=b[Math.floor(rng("mtw",M.id,txt,i)*b.length)];t+=Math.max(2500,Math.round(ritG(f,txt,i)/6));sayAt(M.id,f,pk(MTX.chat,"mtch",M.id,txt,i),t)}gSave()}
+function mtTalk(M,txt){const b=M.teams.filter(x=>x!==ME),L=[];const n=1+(rng("mtt",M.id,txt)<.4?1:0);for(let i=0;i<n;i++){const f=b[Math.floor(rng("mtw",M.id,txt,i)*b.length)];L.push([f,pk(MTX.chat,"mtch",M.id,txt,i)])}aiPiano(M.id,txt,L,{d0:1500});gSave()}
 /* scheda della proposta nel gruppo */
 function mtCard(M){const now=Date.now(),st=b=>!M.at||!M.at[b]||M.at[b]>now?"⏳ ci pensa":M.r[b]==="ok"?"✔ sì":M.r[b]==="cnt"?"↻ rilancia":"✖ no";
   const rows=M.teams.map(t=>{const gt=mtGet(M,t),v=t===ME?0:(M.cr[t]||0);return`<div class="bdmtr" style="--tc:${TM[t].bg}"><div class="bdmth">${badgeT(t)}<b>${t===ME?"Tu":TM[t].nick}</b>${t===ME?"":`<em class="s-${M.r&&M.at&&M.at[t]<=now?M.r[t]:"w"}">${st(t)}</em>`}</div><div class="bdmtp"><small>riceve</small>${gt.map(n=>`<span data-cd="pl" data-n="${H(n)}"><i>${RS[PL[n].r]}</i>${H(n)}${spFuoriM(n,effK())?" <small class='bdfz'>fuori</small>":""}<em>dai ${TM[M.mv.find(x=>x[0]===n)[1]].nick}</em></span>`).join("")}${v>0?`<span class="cr">💰 ${v} cr da te</span>`:v<0?`<span class="cr">💸 dà ${-v} cr a te</span>`:""}</div></div>`}).join("");
