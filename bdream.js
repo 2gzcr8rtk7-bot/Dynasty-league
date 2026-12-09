@@ -3488,45 +3488,84 @@ function ltPros(){const D=ltData();if(!D)return[];if(LTC.p===D.p&&LTC.L)return L
     const w=x.col&&x.gp>=5?[.45,.2,.35]:sP!=null?[.55,.2,.25]:[.72,.28,0];
     x.sR=sR;x.sP=sP;x.V=Math.max(1,Math.min(100,w[0]*sR+w[1]*sM+w[2]*(sP??sR)+x.tr*.12+(20-Math.min(23,x.age))*1.5))});
   L.sort((a,b)=>b.V-a.V);L.forEach((x,i)=>x.i=i+1);LTC={p:D.p,L};return L}
-/* come lo vede il GM b: giovani e futuro piacciono a chi ricostruisce; il ruolo che gli manca (subito o in prospettiva) pesa di più */
-function ltBV(b,x){const P=TM[b].P;let v=x.V*(P.p<0?1+.25*-P.p:1-.08*P.p);try{const bu=bisogno(b);if(bu&&bu.r===x.r)v*=1.15}catch(e){}
-  const R=(roseNow()[b]||[]).filter(n=>PL[n]&&PL[n].r===x.r&&(PL[n].age||27)<=23).length;if(!R)v*=1.08;v*=P.role[x.r]||1;if(P.star>1.1&&x.i<=5)v*=1.06;return v}
-/* crediti che il GM b metterebbe al massimo su x, con la cassa che ha (o che avrà dopo i premi) */
-function ltMax(b,x,cash,presi){const P=TM[b].P,tk=(()=>{try{return statoB(b).f==="vende"}catch(e){return false}})(),agg=.5+.35*Math.max(0,-P.p)+(tk?.12:0)-.1*Math.max(0,P.p-.5),res=P.p>.5?Math.min(40,cash*.3):Math.min(20,cash*.12);
-  const quota=Math.min(.6,Math.pow(Math.max(0,ltBV(b,x))/100,2.1)*agg*(presi?.75:1));return Math.max(0,Math.min(Math.floor(cash-res),Math.round((cash-res)*quota)))}
+/* ============ COME RAGIONA UN GM BOT ALLA LOTTERY (9/12/2026) ============
+   Niente regole fisse ("i 3 peggiori"): ogni GM confronta il CASO SINGOLO. Per ogni nome (prospetto o free agent) guarda il giocatore preciso
+   che dovrebbe svincolare (o lo slot rookie, se ce l'ha) e si chiede: con lui al posto di quello, ci guadagno? E quanti crediti vale quel guadagno,
+   visto quello che voglio fare con i crediti?
+   - Ogni giocatore vale per il GM un misto di FUTURO (valore dinastia, col suo carattere: bv) e ADESSO (quanto rende oggi in Dreamers: val).
+     Quanto pesa l'ADESSO dipende dall'obiettivo:
+       · chi lotta per il titolo (compra): conta soprattutto l'adesso; un rookie che non è subito meglio del suo giocatore non gli serve.
+         I crediti valgono tanto (speciali ai playoff, scambi per giocatori pronti): spende poco e tiene una riserva.
+         Se non ha nessuno abbastanza scarso da togliere, passa tutte le chiamate.
+       · chi ricostruisce (vende): conta il futuro, i crediti valgono poco (non ha altro su cui spenderli): punta forte sui migliori prospetti.
+       · chi è nel mezzo: valuta caso per caso; i nomi grossi (i primi prospetti) lo ingolosiscono un po' (di più se ama le stelle).
+   - Valore di un prospetto sulla scala dei giocatori veri: tarato sui rookie dell'anno scorso nei VALORI del Dreamers (la 1ª-4ª scelta tra 1100 e 1500,
+     metà primo giro circa 600, fine primo giro circa 300). Rendimento atteso da rookie: da circa 30 di valore per turno (i migliori) a circa 10.
+   - FREE AGENT: alla Lottery non c'è la commissione da 10 crediti, quindi un GM può usarla anche per prendere un free agent che è meglio di un suo
+     giocatore (lo slot rookie però vale solo per i rookie). Conta nei 3 nomi a testa. */
+const ltRookD=x=>Math.round(120+1300*Math.pow(Math.max(0,(x.V-20)/77),1.6));
+const ltRookVal=x=>8+22*Math.pow(Math.max(0,(x.V-20)/77),1.2);
+const ltIsRook=n=>ltPros().some(z=>z.n===n);
+function ltCand(n){const x=ltPros().find(z=>z.n===n);if(x)return{n,r:x.r,rook:true,x};const o=PL[n];return o&&!o.fuori?{n,r:o.r,rook:false}:null}
+function ltObj(b){const P=TM[b].P;let f="meta",q=.5;try{f=statoB(b).f}catch(e){}try{const st=classifica();q=(st.findIndex(x=>x.t===b)+1)/Math.max(1,st.length)}catch(e){}
+  /* l'obiettivo: chi compra ed è nella parte alta lotta per il titolo; chi vende ed è in basso (o è un ricostruttore di carattere) ricostruisce; gli altri sono nel mezzo */
+  if(f==="compra"&&q>.5&&P.p<.6)f="meta";else if(f==="vende"&&q<.5&&P.p>-.3)f="meta";
+  if(f==="compra")return{f,w:Math.min(.85,.6+.25*Math.max(0,P.p)),cm:1.8,tempt:1+.25*Math.max(0,P.star-1),res:.35};
+  if(f==="vende"||P.p<=-.3)return{f:"vende",w:.1,cm:.45,tempt:1.08,res:.04};
+  return{f:"meta",w:.35,cm:1,tempt:1.06+.6*Math.max(0,P.star-1),res:.15}}
+const LTU={};
+function ltU(b,n){const k=b+"|"+n;if(LTU[k]!=null)return LTU[k];const P=TM[b].P,O=ltObj(b),c=ltCand(n);let dyn=0,now=0,r=c?c.r:"F";
+  if(c&&c.rook){const x=c.x;dyn=tpt(ltRookD(x)*1.25)*(P.p<0?1+.22*-P.p:1-.06*Math.max(0,P.p));try{const bu=bisogno(b);if(bu&&bu.r===r)dyn*=1.08}catch(e){}
+    if(x.i<=6)dyn*=O.tempt;now=tpt(DREF*ltRookVal(x)/CREF)}
+  else if(PL[n]){dyn=bv(b,n);now=tpt(DREF*val(n)*(injOut2(n)?.6:1)/CREF)}
+  return LTU[k]=((1-O.w)*dyn+O.w*now)*(P.role[r]||1)}
+/* il giocatore che il GM toglierebbe per far posto a n: quello che per lui vale meno (rispettando i ruoli); con lo slot nessuno */
+function ltTaglio(S,t,n){const c=ltCand(n);if(c&&c.rook&&S.slot[t]&&!S.usato[t])return{out:"slot",u:0};const L=ltTagliabili(S,t,n);if(!L.length)return null;
+  let m=null;for(const p of L){const u=ltU(t,p);if(!m||u<m.u)m={out:p,u}}return m}
+const ltTaglioBot=(S,t,n)=>{const m=ltTaglio(S,t,n);return m?m.out:null};
+/* quanto vale un credito per il GM: di più per chi deve vincere, di meno per chi ricostruisce; scende se ne ha tanti */
+const ltCrV=(t,cash)=>{let c=2;try{c=crv(t)}catch(e){}return Math.max(.5,c*ltObj(t).cm*Math.max(.3,Math.min(1.6,160/Math.max(1,cash))))};
+/* massimo che il GM t offre per n (0 = non gli interessa): guadagno vero sul giocatore che toglierebbe, convertito in crediti */
+function ltMax(t,n,cash,presi,S){S=S||ltVS();const c=ltCand(n);if(!c)return 0;const m=ltTaglio(S,t,n);if(!m)return 0;const u=ltU(t,n),gain=u-m.u,thr=c.rook?20+.06*m.u:Math.max(45,.2*m.u);/* un free agent al posto di un suo giocatore solo se è chiaramente meglio (+20%) */
+  if(gain<=thr)return 0;const O=ltObj(t),res=O.f==="compra"?Math.max(SP[30].cr,cash*O.res):cash*O.res,cap=Math.floor(Math.min(cash-res,cash*.65));
+  let mx=Math.floor((gain-thr)/ltCrV(t,cash)*(presi?.85:1));if(!c.rook)mx=Math.min(mx,Math.round(cap*.25));return Math.max(0,Math.min(cap,mx))}
+/* Lottery "virtuale" per i conti durante l'anno: nessuno ha ancora preso niente, slot alle ultime 8 di oggi */
+function ltVS(){const k=effK()+"|"+oggiIT();if(LTC.vs&&LTC.vsK===k)return LTC.vs;for(const z in LTU)delete LTU[z];const slot={},usato={};try{classifica().map(x=>x.t).reverse().forEach((t,i)=>{slot[t]=i<Math.min(LT_SLOT,Math.floor(N/2));usato[t]=false})}catch(e){}LTC.vs={picks:[],slot,usato};LTC.vsK=k;return LTC.vs}
+/* i free agent che hanno senso alla Lottery: i migliori 50 liberi per valore */
+function ltFA(S){const pk=new Set(S.picks.map(p=>p.n));let L=[];try{L=liberi()}catch(e){}return L.filter(o=>!o.fuori&&!pk.has(o.n)&&!ltIsRook(o.n)).sort((a,b)=>Math.max(b.D,tpt(DREF*val(b.n)/CREF))-Math.max(a.D,tpt(DREF*val(a.n)/CREF))).slice(0,50)}
 /* cassa attesa a fine anno: quella di oggi + il premio di regular season per la posizione di adesso */
 function ltCassa(b){let c=saldo(b)-postAperti(b);/* i debiti post-Draft sono già impegnati */try{if(effK()<=NT){const st=classifica(),p=st.findIndex(x=>x.t===b)+1;if(p)c+=premioRS(p,N)}}catch(e){}return Math.max(0,c)}
 /* chi lo vuole e a quanto: il prezzo atteso è la seconda offerta più alta (come in un'asta vera) */
 function ltMercato(){const L=ltPros();if(!L.length)return{};if(LTC.mk&&LTC.mkK===effK()+"|"+oggiIT())return LTC.mk;const C={};BOT.forEach(b=>C[b]=ltCassa(b));const M={};
-  L.forEach(x=>{const o=BOT.map(b=>[b,ltMax(b,x,C[b])]).filter(z=>z[1]>0).sort((p,q)=>q[1]-p[1]);M[x.n]={chi:o.slice(0,3),prezzo:o.length>1?o[1][1]+1:o.length?1:0}});LTC.mk=M;LTC.mkK=effK()+"|"+oggiIT();return M}
+  L.forEach(x=>{const o=BOT.map(b=>[b,ltMax(b,x.n,C[b])]).filter(z=>z[1]>0).sort((p,q)=>q[1]-p[1]);M[x.n]={chi:o.slice(0,3),prezzo:o.length>1?o[1][1]+1:o.length?1:0}});LTC.mk=M;LTC.mkK=effK()+"|"+oggiIT();return M}
 /* il piano del GM per la Lottery: i GM si fanno i conti con una Lottery "a tavolino" (la stessa asta, con la cassa attesa dopo i premi) */
 function ltProiez(){if(!ltPros().length)return null;const key=effK()+"|"+oggiIT();if(LTC.pj&&LTC.pjK===key)return LTC.pj;const old=G.lotS;let S=null;
   try{S=ltNuova(true);S.ioFuori=true;S.fatto=true;ltAvanti(S)}catch(e){S=null}finally{G.lotS=old}LTC.pj=S;LTC.pjK=key;return S}
-function ltPiano(b){const S=ltProiez();if(!S)return null;const P=S.picks.filter(p=>p.t===b);if(!P.length)return null;return{n:P[0].n,r:P[0].r,cr:P.reduce((a,p)=>a+p.cr,0)+5,tutti:P}}
+function ltPiano(b){const S=ltProiez();if(!S)return null;const T=S.picks.filter(p=>p.t===b),P=T.filter(p=>!p.fa);if(!P.length)return null;return{n:P[0].n,r:P[0].r,cr:P.reduce((a,p)=>a+p.cr,0)+5,tutti:T}}
+/* perché un GM passa: lo dice il suo obiettivo */
+function ltPerche(b){const O=ltObj(b);return O.f==="compra"?"passa: nessuno dei suoi è così scarso da valere un rookie, tiene i crediti per le speciali dei playoff e per gli scambi":O.f==="vende"?"passa: nessun nome gli conviene ai prezzi che si aspetta":"passa: valuta caso per caso, per ora nessun nome vale più del giocatore che toglierebbe"}
 /* ---------- LA LOTTERY ---------- */
 const ltS=()=>G.lotS||null;
 const ltMulti=()=>{try{return STDL()}catch(e){return false}};/* lega ufficiale con più persone vere: per ora solo prova (la Lottery vera va fatta tutti insieme) */
 const ltFinita=()=>!!(G.chiusi&&G.chiusi[G.cfg.season]);
 const ltRosa=(S,t)=>{const R=(roseNow()[t]||[]).slice();S.picks.filter(p=>p.t===t).forEach(p=>{if(p.out){const i=R.indexOf(p.out);if(i>=0)R.splice(i,1)}});return R};
-const ltRuoloP=n=>{const x=ltPros().find(z=>z.n===n);return x?x.r:"F"};
+const ltRuoloP=n=>{const x=ltPros().find(z=>z.n===n);return x?x.r:PL[n]?PL[n].r:"F"};
 /* chi svincolare: le quote dei ruoli (4 guardie, 4 ali, 2 centri titolari possibili) restano sempre coperte */
 function ltTagliabili(S,t,n){const R=ltRosa(S,t),r=ltRuoloP(n);return R.filter(x=>{const L=R.filter(z=>z!==x);const c=cntR(L);c[r]=(c[r]||0);if(PL[x]&&PL[x].r===r)return true;return c.G>=QUOTE.G&&c.F>=QUOTE.F&&c.C>=QUOTE.C})}
-function ltTaglioBot(S,t,n){if(S.slot[t]&&!S.usato[t])return"slot";const L=ltTagliabili(S,t,n),r=ltRuoloP(n);return L.slice().sort((p,q)=>bv(t,p)-bv(t,q))[0]||null}
-/* un bot senza slot entra in gioco solo se chi dovrebbe svincolare è tra i 3 meno utili della sua rosa (niente titolari buttati via per un rookie) */
-function ltOkTaglio(S,t,n){if(S.slot[t]&&!S.usato[t])return true;const c=ltTaglioBot(S,t,n);if(!c)return false;const R=ltRosa(S,t).slice().sort((p,q)=>bv(t,p)-bv(t,q));return R.indexOf(c)<3}
-function ltNuova(prova){const st=classifica(),ord=st.map(x=>x.t).reverse(),slot={},usato={},cash={};ord.forEach((t,i)=>{slot[t]=i<Math.min(LT_SLOT,Math.floor(N/2));usato[t]=false;cash[t]=Math.max(0,prova?ltCassa(t):crLottery(t))});/* in prova: la cassa che avrà dopo i premi della regular season */
+function ltNuova(prova){const st=classifica(),ord=st.map(x=>x.t).reverse(),slot={},usato={},cash={};for(const k in LTU)delete LTU[k];ord.forEach((t,i)=>{slot[t]=i<Math.min(LT_SLOT,Math.floor(N/2));usato[t]=false;cash[t]=Math.max(0,prova?ltCassa(t):crLottery(t))});/* in prova: la cassa che avrà dopo i premi della regular season */
   G.lotS={season:G.cfg.season,draft:(ltData()||{}).draft,prova:!!prova,ord,turn:0,passi:0,slot,usato,cash,picks:[],cur:null,done:false,io:null,ioPassa:false,log:[]};return G.lotS}
 const ltPieno=(S,t)=>S.picks.filter(p=>p.t===t).length>=LT_MAX||S.cash[t]<1;
 const ltLiberi=S=>ltPros().filter(x=>!S.picks.some(p=>p.n===x.n));
 /* rilanci dei bot (come all'asta del draft): ognuno arriva al massimo al suo tetto */
-function ltWar(S){const c=S.cur;const L=BOT.filter(t=>!ltPieno(S,t)&&(t===c.lead||ltOkTaglio(S,t,c.n))).map(t=>[t,Math.min(S.cash[t],ltMax(t,ltPros().find(z=>z.n===c.n),S.cash[t],S.picks.some(p=>p.t===t)))]).filter(([t,m])=>m>c.p||t===c.lead).sort((a,b)=>b[1]-a[1]);
+function ltWar(S){const c=S.cur;const L=BOT.filter(t=>!ltPieno(S,t)).map(t=>[t,Math.min(S.cash[t],ltMax(t,c.n,S.cash[t],S.picks.some(p=>p.t===t),S))]).filter(([t,m])=>m>c.p||t===c.lead).sort((a,b)=>b[1]-a[1]);
   if(!L.length)return;const[tt,tm]=L[0],second=L.length>1?L[1][1]:0;if(tt===c.lead&&second<=c.p)return;if(tt!==c.lead&&tm<=c.p)return;
   const np=tt===c.lead?Math.min(tm,second+1):Math.min(tm,Math.max(second,c.p)+1);if(np<=c.p)return;c.steps=(c.steps||[]).concat([[tt,np]]).slice(-6);c.p=np;c.lead=tt}
-function ltAssegna(S){const c=S.cur;if(!c)return;const t=c.lead;let out=t===ME?c.ioCut:ltTaglioBot(S,t,c.n);if(out==="slot"&&!(S.slot[t]&&!S.usato[t]))out=null;
+function ltAssegna(S){const c=S.cur;if(!c)return;const t=c.lead;let out=t===ME?c.ioCut:ltTaglioBot(S,t,c.n);if(out==="slot"&&!(S.slot[t]&&!S.usato[t]&&ltIsRook(c.n)))out=null;
   if(out!=="slot"&&(!out||!ltRosa(S,t).includes(out)))out=ltTaglioBot(S,t,c.n);if(out==="slot")S.usato[t]=true;
-  S.picks.push({n:c.n,t,cr:c.p,out:out==="slot"?null:out,slot:out==="slot",r:ltRuoloP(c.n),da:c.da});S.cash[t]-=c.p;S.log.push(`${TM[t].nick}: ${c.n} per ${c.p} cr${out==="slot"?" (slot rookie)":out?` · svincola ${out}`:""}`);S.cur=null;S.ioPassa=false}
-/* chiama il bot t: il prospetto che vuole di più tra quelli che può permettersi (o passa) */
-function ltChiamaBot(S,t){const L=ltLiberi(S),pr=S.picks.some(p=>p.t===t);let best=null;for(const x of L.slice(0,45)){if(!ltOkTaglio(S,t,x.n))continue;if(ltBV(t,x)<25&&!(S.slot[t]&&!S.usato[t]))continue;/* senza slot non svincola nessuno per un prospetto da poco */const m=ltMax(t,x,S.cash[t],pr);if(m<1)continue;const sc=ltBV(t,x);if(!best||sc>best.sc)best={x,sc}}return best?best.x.n:null}
+  S.picks.push({n:c.n,t,cr:c.p,out:out==="slot"?null:out,slot:out==="slot",r:ltRuoloP(c.n),da:c.da,fa:!ltIsRook(c.n)});S.cash[t]-=c.p;S.log.push(`${TM[t].nick}: ${c.n} per ${c.p} cr${out==="slot"?" (slot rookie)":out?` · svincola ${out}`:""}`);S.cur=null;S.ioPassa=false}
+/* chiama il bot t: il nome (prospetto o free agent) su cui ci guadagna di più rispetto a chi toglierebbe, se può permetterselo; altrimenti passa */
+function ltChiamaBot(S,t){const pr=S.picks.some(p=>p.t===t),C=ltLiberi(S).slice(0,50).map(x=>x.n).concat(ltFA(S).map(o=>o.n));let best=null;
+  for(const n of C){const m=ltMax(t,n,S.cash[t],pr,S);if(m<1)continue;const ta=ltTaglio(S,t,n),g=ltU(t,n)-(ta?ta.u:0);if(!best||g>best.g)best={n,g}}return best?best.n:null}
 function ltApri(S,t,n){S.cur={n,p:1,lead:t,da:t,steps:[[t,1]],ioCut:null};S.passi=0;ltWar(S)}
 /* va avanti da sola finché non serve una tua decisione */
 function ltAvanti(S){let g=0;while(!S.done&&g++<500){
@@ -3556,11 +3595,11 @@ function vLot(){if(!ltLoad())return`<div class="cempty">Carico il big board di T
   else h+=`<div class="ltbox"><p class="ltnote">${ltMulti()?"In questa lega con più persone vere la Lottery per ora si può solo <b>provare</b> (non cambia niente): quella ufficiale va fatta tutti insieme.":fin?"La stagione è finita: la Lottery adesso è <b>ufficiale</b> (crediti dalla cassa, svincoli e rookie nella rosa della stagione dopo).":"La stagione è ancora in corso: puoi fare una <b>prova</b> (non cambia niente, serve a vedere come andrebbe). Quella ufficiale si fa a stagione finita."}</p>
     <div class="ltcod"><input id="ltcode" type="password" inputmode="numeric" maxlength="6" placeholder="Codice" autocomplete="off"><button class="cdbtn" data-lt="via">${fin&&!ltMulti()?"Avvia la Lottery":"Prova la Lottery"}</button></div></div>`;
   /* ordine e slot */
-  h+=`<h4 class="drplh">Ordine di chiamata<span></span></h4><p class="ltnote">Dall'ultima alla prima della regular season, poi si ricomincia. Le ultime ${Math.min(LT_SLOT,Math.floor(N/2))} hanno lo <b>slot rookie</b> 🎟️ (prendono un prospetto senza svincolare nessuno).</p>
+  h+=`<p class="ltnote">Si può chiamare anche un <b>free agent</b>: alla Lottery non c'è la commissione da ${COMM} crediti (conta nei 3 nomi; lo slot rookie vale solo per i rookie).</p><h4 class="drplh">Ordine di chiamata<span></span></h4><p class="ltnote">Dall'ultima alla prima della regular season, poi si ricomincia. Le ultime ${Math.min(LT_SLOT,Math.floor(N/2))} hanno lo <b>slot rookie</b> 🎟️ (prendono un prospetto senza svincolare nessuno).</p>
   <div class="ltord">${ordine.map((t,i)=>`<span class="ltot${t===ME?" me":""}" style="--tc:${TM[t].bg}">${i+1}. ${H(TM[t].nick)}${i<Math.min(LT_SLOT,Math.floor(N/2))?" 🎟️":""}</span>`).join("")}</div>`;
   /* piani dei bot */
-  const PB=BOT.map(b=>[b,ltPiano(b)]).filter(x=>x[1]);
-  if(PB.length)h+=`<details class="ltdet"><summary>Su chi puntano i GM bot (${PB.length})</summary><div class="cdnews">${PB.map(([b,p])=>`<div class="cdnw"><span class="bdstw sm" style="--tc:${TM[b].bg}">${badgeT(b)}</span><span><b>${H(TM[b].nick)}</b>: punta su ${p.tutti.map(z=>`<b>${H(z.n)}</b> (${RS[z.r]})`).join(", ")} · mette via circa <b>${p.cr} cr</b> · cassa attesa ${ltCassa(b)} cr</span></div>`).join("")}</div></details>`;
+  const PJS=ltProiez(),OB={compra:"🏆 per il titolo",vende:"🌱 ricostruisce",meta:"⚖️ nel mezzo"},PB=BOT.map(b=>[b,PJS?PJS.picks.filter(p=>p.t===b):[]]);
+  if(PJS)h+=`<details class="ltdet"><summary>Cosa farebbero i GM bot (${PB.filter(x=>x[1].length).length} su ${PB.length} partecipano)</summary><div class="cdnews">${PB.map(([b,P])=>`<div class="cdnw">${lg(b,"s")}<span><b>${H(TM[b].nick)}</b> <small>${OB[ltObj(b).f]}</small>: ${P.length?P.map(z=>`<b>${H(z.n)}</b>${z.fa?" (free agent)":""} ~${z.cr} cr${z.slot?" 🎟️":z.out?` al posto di ${H(z.out)}`:""}`).join(", "):ltPerche(b)} · crediti attesi ${ltCassa(b)}</span></div>`).join("")}</div></details>`;
   /* il big board */
   h+=`<h4 class="drplh">I prospetti<span></span></h4><p class="ltnote">Valore Lottery = posto nel big board di Tankathon, scelta nel mock e rendimento di tutta la stagione (PDK ogni 30', corretto per l'uso dei possessi). Chi non gioca al college pesa di più il big board. ▲▼ = andamento delle ultime settimane.</p>
   <div class="ltlist">${L.map(x=>{const m=M[x.n]||{},pk=S&&S.picks.find(p=>p.n===x.n);return`<div class="ltp${pk?" preso":""}"><div class="ltpv"><b>${Math.round(x.V)}</b><small>#${x.rk}</small></div><div class="ltpb"><span class="ltpn"><b>${H(x.n)}</b><span class="ltr">${RN[x.r]}</span></span><small>${H(x.pos)} · ${H(x.sc)} · ${H(x.yr||"")} · ${ltF(x.age)} anni · ${H(x.h||"")}</small>
@@ -3568,14 +3607,14 @@ function vLot(){if(!ltLoad())return`<div class="cempty">Carico il big board di T
     ${pk?`<small class="ltwho">✅ ${H(TM[pk.t].nick)} · ${pk.cr} cr</small>`:PJ&&PJ[x.n]?`<small class="ltwho">Previsione: ai ${H(TM[PJ[x.n].t].nick)} per circa ${PJ[x.n].cr} cr${m.chi&&m.chi.length>1?` · ci pensano anche ${m.chi.filter(z=>z[0]!==PJ[x.n].t).slice(0,2).map(z=>H(TM[z[0]].nick)).join(", ")}`:""}</small>`:m.chi&&m.chi.length?`<small class="ltwho">Lo vogliono: ${m.chi.map(z=>H(TM[z[0]].nick)).join(", ")} · prezzo atteso ~${m.prezzo} cr</small>`:""}</div></div>`}).join("")}</div></div>`;
   return h}
 function ltPannello(S){const fin=S.done,c=S.cur;let h=`<div class="ltbox${S.prova?" prova":""}"><div class="lttop"><b>${S.prova?"🧪 Prova (non cambia niente)":"🎰 Lottery ufficiale"}</b><small>${S.picks.length} scelte fatte</small></div>`;
-  if(!fin&&S.io==="chiama"&&!c){const R=ltLiberi(S).slice(0,40),sel=BDV.ltSel&&R.some(x=>x.n===BDV.ltSel)?BDV.ltSel:R[0]&&R[0].n;
-    h+=`<p class="ltnote">Tocca a te chiamare (crediti utilizzabili <b>${S.cash[ME]} cr</b>${S.slot[ME]&&!S.usato[ME]?" · hai lo slot rookie 🎟️":""}).</p><select id="ltsel" class="ltsel">${R.map(x=>`<option value="${H(x.n)}"${x.n===sel?" selected":""}>${Math.round(x.V)} · ${H(x.n)} (${RS[x.r]}, #${x.rk})</option>`).join("")}</select>
+  if(!fin&&S.io==="chiama"&&!c){const R=ltLiberi(S).slice(0,50),FL=ltFA(S),sel=BDV.ltSel&&(R.some(x=>x.n===BDV.ltSel)||FL.some(o=>o.n===BDV.ltSel))?BDV.ltSel:R[0]&&R[0].n;
+    h+=`<p class="ltnote">Tocca a te chiamare (crediti utilizzabili <b>${S.cash[ME]} cr</b>${S.slot[ME]&&!S.usato[ME]?" · hai lo slot rookie 🎟️":""}).</p><select id="ltsel" class="ltsel"><optgroup label="Prospetti (Tankathon)">${R.map(x=>`<option value="${H(x.n)}"${x.n===sel?" selected":""}>${Math.round(x.V)} · ${H(x.n)} (${RS[x.r]}, #${x.rk})</option>`).join("")}</optgroup><optgroup label="Free agent (senza commissione)">${FL.map(o=>`<option value="${H(o.n)}"${o.n===sel?" selected":""}>${H(o.n)} (${RS[o.r]}, valore ${o.D})</option>`).join("")}</optgroup></select>
       ${ltCutSel(S,sel)}<div class="ltbtns"><button class="cdbtn" data-lt="chiama">Chiama a 1 credito</button><button class="cdbtn alt" data-lt="passa">Passo</button><button class="cdbtn alt" data-lt="fuori">Ho finito: vado avanti senza di me</button></div>`}
   else if(!fin&&c){const tm=c.lead;h+=`<div class="ltasta"><small>All'asta (chiamato dai ${H(TM[c.da].nick)})</small><b>${H(c.n)}</b><div class="ltpr"><span>${c.p} cr</span><em>${tm===ME?"sei tu in testa":`in testa: ${H(TM[tm].nick)}`}</em></div>${(c.steps||[]).length>1?`<small>${c.steps.map(z=>`${H(TM[z[0]].nick)} ${z[1]}`).join(" → ")}</small>`:""}</div>
       <p class="ltnote">I tuoi crediti utilizzabili: <b>${S.cash[ME]} cr</b>.</p>${ltCutSel(S,c.n)}<div class="ltbtns">${[1,5,10].map(v=>`<button class="cdbtn" data-lt="bid" data-v="${v}">+${v}</button>`).join("")}<button class="cdbtn alt" data-lt="nobid">Passo</button><button class="cdbtn alt" data-lt="fuori">Ho finito</button></div>`}
   else if(fin){h+=`<p class="ltnote">Lottery finita: ${S.picks.length} prospetti assegnati.${S.prova?" Era una prova: non è cambiato niente.":" Crediti tolti dalle casse, svincoli e rookie validi per la stagione che viene."}</p>${S.prova?`<button class="cdbtn alt" data-lt="chiudi">Chiudi la prova</button>`:""}`}
-  h+=`<div class="cdnews ltlog">${S.picks.slice().reverse().map((p,i)=>`<div class="cdnw"><span class="bdstw sm" style="--tc:${TM[p.t].bg}">${badgeT(p.t)}</span><span><b>${S.picks.length-i}.</b> <b>${H(p.n)}</b> (${RS[p.r]}) ai <b>${H(TM[p.t].nick)}</b> per ${p.cr} cr${p.slot?" · 🎟️ slot rookie":p.out?` · svincola ${H(p.out)}`:""}</span></div>`).join("")}</div></div>`;return h}
-function ltCutSel(S,n){if(!ME||!S.ord.includes(ME))return"";const opt=ltTagliabili(S,ME,n),sl=S.slot[ME]&&!S.usato[ME],v=BDV.ltCut&&(BDV.ltCut==="slot"?sl:opt.includes(BDV.ltCut))?BDV.ltCut:sl?"slot":opt.slice().sort((p,q)=>val(p)-val(q))[0];
+  h+=`<div class="cdnews ltlog">${S.picks.slice().reverse().map((p,i)=>`<div class="cdnw">${lg(p.t,"s")}<span><b>${S.picks.length-i}.</b> <b>${H(p.n)}</b> (${RS[p.r]}) ai <b>${H(TM[p.t].nick)}</b> per ${p.cr} cr${p.slot?" · 🎟️ slot rookie":p.out?` · svincola ${H(p.out)}`:""}</span></div>`).join("")}</div></div>`;return h}
+function ltCutSel(S,n){if(!ME||!S.ord.includes(ME))return"";const opt=ltTagliabili(S,ME,n),sl=S.slot[ME]&&!S.usato[ME]&&ltIsRook(n),v=BDV.ltCut&&(BDV.ltCut==="slot"?sl:opt.includes(BDV.ltCut))?BDV.ltCut:sl?"slot":opt.slice().sort((p,q)=>val(p)-val(q))[0];
   return`<label class="ltcut">Se vinci:<select id="ltcutsel">${sl?`<option value="slot"${v==="slot"?" selected":""}>🎟️ uso lo slot rookie (nessuno svincolato)</option>`:""}${opt.map(x=>`<option value="${H(x)}"${v===x?" selected":""}>svincolo ${H(x)} (${RS[PL[x]?PL[x].r:"F"]}, ${ltF(val(x))})</option>`).join("")}</select></label>`}
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="ltsel"){BDV.ltSel=e.target.value;BDV.ltCut=null;const y=scrollY;render();scrollTo(0,y)}else if(e.target&&e.target.id==="ltcutsel")BDV.ltCut=e.target.value});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lt]");if(!b||cur!=="bdream")return;const a=b.dataset.lt,y=scrollY,fine=()=>{gSave();render();scrollTo(0,y)};
@@ -4382,7 +4421,7 @@ function vReg(){return`<div class="drrs cdreg"><h4>Lega Bot · regolamento</h4>$
 <p><b>Classifica e playoff</b>: sfide dirette a girone all'italiana fino al turno ${kL(NREG)}; vittoria a chi fa di più (a parità chi gioca in casa). Le squadre sono sempre pari, da 8 a 16. Poi playoff a bracket con la coppa, ogni serie al meglio delle 3 (vince chi arriva a 2, in 3 turni): da 8 a 14 squadre le prime 8 fanno quarti, semifinali e finale (East: 1ª-8ª e 4ª-5ª, West: 3ª-6ª e 2ª-7ª), le altre fanno il loro percorso per i crediti (9ª-12ª semifinali e finali per il 9° e l'11° posto, la coppia che resta una serie secca); a 16 vanno tutte ai playoff in un tabellone unico (ottavi, quarti, semifinali, finale). Chi esce prende i posti secondo la classifica. Il campione è chi vince la finale.</p>
 <p><b>Free agent</b>: per chiamare un free agent si pagano ${COMM} crediti di commissione più l'offerta; offerta minima = quotazione di listone arrotondata per difetto; prima di offrire si dichiara chi si svincola. Chiamata entro le 17:00: l'asta chiude alle 20:30 dello stesso giorno; dopo le 17: alle 20:30 del giorno dopo. Tutti i GM rilanciano o mettono X.${STDL()?" <b>Lega con più persone vere: il giocatore passa sempre alle 20:30 della scadenza</b>, anche se tutti hanno già messo X.":""} Un giocatore non può essere insieme all'asta e in una trade speciale.</p>
 <p><b>Trade speciali</b>: 30 (${SP[30].dur} turni, ${SP[30].cr} cr), 40 (${SP[40].dur} turni, ${SP[40].cr} cr), 50 (tutta la stagione, ${SP[50].cr} cr). Entra un free agent, chi esce resta in rosa ma non gioca fino alla scadenza; finita la speciale la rosa torna a ${NROSA} con uno svincolo.</p>
-<p><b>Lottery</b> (sezione Lottery, a stagione finita, codice per avviarla): in palio i primi 60 del big board di Tankathon per il Draft NBA. Asta a crediti come quella normale, base 1 credito, crediti dalla cassa, <b>senza commissione</b>. Si chiama a turno dall'ultima alla prima della regular season, poi si ricomincia; <b>massimo 3 prospetti</b> a testa. Chi chiama dice chi svincolerebbe (o se usa lo slot rookie) e quale prospetto mette all'asta. Le <b>ultime 8 della regular season</b> hanno uno <b>slot rookie</b> in più, solo per i rookie di quell'anno: con lo slot non svincolano nessuno e la rosa sale a ${NROSA+1}. Chi vince l'asta (anche se non l'ha chiamata) sceglie chi svincolare o se usare lo slot; lo svincolato torna tra i liberi. Il rookie entra in rosa appena compare nei dati NBA. <b>Crediti</b>: alla Lottery si usano i crediti della cassa meno i debiti post-Draft (es. 600 in cassa e 30 di post-Draft: all\'asta ne puoi usare 570). Finita la Lottery si pagano tutti i post-Draft; i debiti di portafoglio non bloccano niente e si pagano solo se dopo la Lottery ci sono ancora i crediti, altrimenti al primo momento utile.</p>
+<p><b>Lottery</b> (sezione Lottery, a stagione finita, codice per avviarla): in palio i primi 60 del big board di Tankathon per il Draft NBA. Asta a crediti come quella normale, base 1 credito, crediti dalla cassa, <b>senza commissione</b>. Si chiama a turno dall'ultima alla prima della regular season, poi si ricomincia; <b>massimo 3 prospetti</b> a testa. Chi chiama dice chi svincolerebbe (o se usa lo slot rookie) e quale prospetto mette all'asta. Le <b>ultime 8 della regular season</b> hanno uno <b>slot rookie</b> in più, solo per i rookie di quell'anno: con lo slot non svincolano nessuno e la rosa sale a ${NROSA+1}. Chi vince l'asta (anche se non l'ha chiamata) sceglie chi svincolare o se usare lo slot; lo svincolato torna tra i liberi. Si può chiamare anche un <b>free agent</b> (senza la commissione da ${COMM} crediti): conta nei 3 nomi, ma lo slot rookie vale solo per i rookie. Il rookie entra in rosa appena compare nei dati NBA. <b>Crediti</b>: alla Lottery si usano i crediti della cassa meno i debiti post-Draft (es. 600 in cassa e 30 di post-Draft: all\'asta ne puoi usare 570). Finita la Lottery si pagano tutti i post-Draft; i debiti di portafoglio non bloccano niente e si pagano solo se dopo la Lottery ci sono ancora i crediti, altrimenti al primo momento utile.</p>
 <p><b>Scambi</b>: stessi valori del calcolatore Dreamers (aggiornati la domenica); ogni giocatore che esce deve tornare con uno dello stesso ruolo, i crediti servono a pareggiare. I GM bot pensano alla loro franchigia: chiedono un vantaggio dal −5% al +10% secondo progetto, classifica, momento della stagione, cassa e gusti (chi ha bisogno di crediti svende un po', chi è in corsa da metà anno paga di più un giocatore pronto e lascia un giovane sotto prezzo). Coefficiente giovani 🌱: chi è al 1° o 2° anno NBA e già produce vale più del valore Dreamers, nel draft e negli scambi. Prezzi del draft: più squadre ci sono, più costano le stelle.</p>
 <p><b>Premi di fine anno</b>: regular season (più crediti a chi arriva dietro) e playoff per piazzamento finale; la tabella con i premi di questa lega è in cima. Con la stagione NBA nuova la dinastia riparte con le rose di fine anno e le casse.</p></div>`}
 
