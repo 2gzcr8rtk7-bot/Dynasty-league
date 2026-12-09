@@ -4174,11 +4174,11 @@ function vReg(){return`<div class="drrs cdreg"><h4>Lega Bot · regolamento</h4>$
 let LTIMER=null;
 let QTIMER=null,QSIG="";
 /* ogni 2 secondi: escono i messaggi in coda (ognuno coi suoi tempi) e si aggiorna il «sta scrivendo…» */
-function qKick(){if(QTIMER)return;QTIMER=setInterval(()=>{if(cur!=="bdream"){clearInterval(QTIMER);QTIMER=null;return}if(!G||!G.base||!ME)return;let ch=false;try{ch=qFlush()}catch(e){}const sig=BDV.tab==="chat"&&BDV.th&&!BDV.pl&&!BDV.sq?String(typing(BDV.th)||""):"";if(!ch&&sig===QSIG)return;QSIG=sig;if(ch)gSave();
+function qKick(){if(QTIMER)return;QTIMER=setInterval(()=>{if(cur!=="bdream"){clearInterval(QTIMER);QTIMER=null;return}if(!G||!G.base||!ME)return;if(BDV.tab==="chat"&&BDV.th)chatFit();let ch=false;try{ch=qFlush()}catch(e){}const sig=BDV.tab==="chat"&&BDV.th&&!BDV.pl&&!BDV.sq?String(typing(BDV.th)||""):"";if(!ch&&sig===QSIG)return;QSIG=sig;if(ch)gSave();if(BDV.tab==="chat"&&BDV.th&&chatPatch())return;
   const a=document.activeElement,isIn=a&&a.id==="bdchin",v=isIn?a.value:null;if(BDV.comp||(a&&a.closest&&a.closest(".bdroom")&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&!isIn))return;
   const y=scrollY,bot=innerHeight+scrollY>=document.body.scrollHeight-140;BDV.scrollChat=bot;render();if(!(bot&&BDV.tab==="chat"&&BDV.th))scrollTo(0,y);setTimeout(()=>{BDV.scrollChat=undefined},60);
-  if(isIn){const n=document.getElementById("bdchin");if(n){n.value=v;try{n.focus({preventScroll:true});n.setSelectionRange(v.length,v.length)}catch(e){}}}},2000)}
-function liveKick(){qKick();if(LTIMER)return;LTIMER=setInterval(()=>{if(cur!=="bdream"){clearInterval(LTIMER);LTIMER=null;return}const s0=SIG;try{rebuild()}catch(e){}let cc=false;try{if(G&&G.base&&ME)cc=chatTick()}catch(e){}if((SIG!==s0||cc)&&!document.querySelector(".bdroom input:focus,.bdroom select:focus")&&!BDV.comp){const y=scrollY,bot=innerHeight+scrollY>=document.body.scrollHeight-80;BDV.scrollChat=bot;render();if(!(bot&&BDV.tab==="chat"&&BDV.th))scrollTo(0,y);BDV.scrollChat=undefined}},60000)}
+  if(isIn){const n=document.getElementById("bdchin");if(n){n.value=v;try{n.focus({preventScroll:true});n.setSelectionRange(v.length,v.length)}catch(e){}}}},500)}
+function liveKick(){qKick();if(LTIMER)return;LTIMER=setInterval(()=>{if(cur!=="bdream"){clearInterval(LTIMER);LTIMER=null;return}const s0=SIG;try{rebuild()}catch(e){}let cc=false;try{if(G&&G.base&&ME)cc=chatTick()}catch(e){}if((SIG!==s0||cc)&&!chatPatch()&&!document.querySelector(".bdroom input:focus,.bdroom select:focus")&&!BDV.comp){const y=scrollY,bot=innerHeight+scrollY>=document.body.scrollHeight-80;BDV.scrollChat=bot;render();if(!(bot&&BDV.tab==="chat"&&BDV.th))scrollTo(0,y);BDV.scrollChat=undefined}},60000)}
 
 /* ============ AZIONI ============ */
 const rr=(top)=>{const y=scrollY;render();scrollTo(0,top?0:y)};
@@ -4325,9 +4325,9 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="chq"){const b2=BDV.th,q=d.q;say(b2,ME,/^opz\d$/.test(q)?"Vada per la "+q.slice(3):q==="cerca"?"Che cerchi?":q==="vendi"?"Chi vendi?":q==="doppio"?"Mi proponi un doppio? Due per due":"Fammi un'offerta");
     job(b2,"q",{q});gSave();top=false}
   else if(a==="chsend"){const inp=document.getElementById("bdchin"),t0=(inp&&inp.value||"").trim();if(!t0)return;const th=BDV.th;
-    if(isMT(th)){const M=mtOf(th);say(th,ME,tagMio(H(t0)));if(M&&M.stato==="aperta")mtTalk(M,t0);if(inp)inp.value="";gSave();BDV.scrollChat=true;rr(false);return}
+    if(isMT(th)){const M=mtOf(th);say(th,ME,tagMio(H(t0)));if(M&&M.stato==="aperta")mtTalk(M,t0);if(inp)inp.value="";gSave();BDV.scrollChat=true;if(!chatPatch(true))rr(false);return}
     if(th!=="GRP"){const it=intentoOff(th,t0);const el=it&&document.querySelector(`[data-cd="${it.a}"][data-id="${it.id}"]`);if(el){el.click();return}}
-    const rp=BDV.rep&&BDV.rep.th===th?BDV.rep:null;BDV.rep=null;say(th,ME,tagMio(H(t0)),rp?{q:{f:rp.f,t:rp.t}}:{});job(th,th==="GRP"?"grp":"txt",{t:t0,re:rp&&rp.f!==ME?{f:rp.f,t:rp.t,id:rp.id}:null});gSave();top=false;BDV.scrollChat=true}
+    const rp=BDV.rep&&BDV.rep.th===th?BDV.rep:null;BDV.rep=null;say(th,ME,tagMio(H(t0)),rp?{q:{f:rp.f,t:rp.t}}:{});if(inp)inp.value="";job(th,th==="GRP"?"grp":"txt",{t:t0,re:rp&&rp.f!==ME?{f:rp.f,t:rp.t,id:rp.id}:null});gSave();top=false;BDV.scrollChat=true}
   else if(a==="chrep"){const th=BDV.th,m=(CH().th[th]||[]).find(z=>z.id===d.id);if(!m||m.f==="sys")return;BDV.rep={th,id:m.id,f:m.f,t:(plain(m.txt)||(m.k==="poster"?"Locandina del turno":m.k==="flop"?"Flop della notte":"Proposta di scambio")).slice(0,90)};const v=(document.getElementById("bdchin")||{}).value||"";rr(false);const i=document.getElementById("bdchin");if(i){i.value=v;try{i.focus({preventScroll:true})}catch(e){}}return}
   else if(a==="chrepx"){BDV.rep=null;top=false;BDV.scrollChat=false}
   else if(a==="chtag"){const i=document.getElementById("bdchin");if(i&&TM[d.t]){const tg="@"+TM[d.t].nick+" ";if(!i.value.includes(tg))i.value=(i.value&&!/\s$/.test(i.value)?i.value+" ":i.value)+tg;try{i.focus({preventScroll:true})}catch(e){}}return}
@@ -4355,7 +4355,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="kdgo"){const x=kdGo();if(!x)return;LASTSIM=0;BDV.tab="home";BDV.msg={ok:1,t:`⚡ Si parte da stanotte! Turno ${kL(x.k)} ridotto: contano le partite ${dalD(x.d)} ${alD(x.e)}, poi turni normali.`}}
   else if(a==="dfine"){if(!DS||!DS.done)return;dChiudi();LASTSIM=0;BDV.tab="home";BDV.msg={ok:1,t:`🏀 La lega parte dal turno ${kL(k0())}! Ogni franchigia ha ${CASSA0} crediti in cassa.`}}
   else return;
-  e.preventDefault();rr(top)});
+  e.preventDefault();if(a==="chsend"&&chatPatch(true))return;rr(top)});
 
 /* elenco chat: scorri una riga verso destra per mostrare "Elimina" (come WhatsApp), verso sinistra per richiuderla */
 (()=>{if(window.__bdWs)return;window.__bdWs=1;const W=96;let w=null,r=null,x0=0,y0=0,dx=0,on=false,ax=0,lock=0;
@@ -4375,7 +4375,23 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   document.addEventListener("click",e=>{if(BDV.swTs&&Date.now()-BDV.swTs<450&&e.target.closest&&e.target.closest(".bdtoast")){e.stopPropagation();e.preventDefault()}},true)})();
 
 /* chat a tutto schermo: segue la tastiera del telefono (l'altezza è quella della parte visibile) */
-function chatFit(){try{const el=document.querySelector(".bdwa.thr"),vv=window.visualViewport;if(!el||!vv)return;el.style.height=vv.height+"px";el.style.top=vv.offsetTop+"px";el.style.bottom="auto"}catch(e){}}
+/* (9/12) chat aperta: si aggiornano solo i pezzi che cambiano (messaggi, «sta scrivendo», pulsanti); la casella di testo resta la stessa, così la tastiera non salta */
+function chatPatch(giu){try{if(cur!=="bdream"||BDV.tab!=="chat"||!BDV.th||BDV.pl||BDV.sq||BDV.comp)return false;const el=document.querySelector(".bdwa.thr"),w=el&&el.querySelector(".bdwbody"),win=el&&el.querySelector(".bdwin");if(!el||!w||!win||w.dataset.th!==BDV.th)return false;
+  const tp=document.createElement("div");tp.innerHTML=vThread(BDV.th);const nw=tp.querySelector(".bdwa.thr");if(!nw)return false;const nb=nw.querySelector(".bdwbody");if(!nb)return false;
+  const bot=giu||w.scrollHeight-w.scrollTop-w.clientHeight<160,y=w.scrollTop;
+  if(w.innerHTML!==nb.innerHTML){w.innerHTML=nb.innerHTML;w.scrollTop=bot?w.scrollHeight:y}
+  const oh=el.querySelector(".bdwth"),nh=nw.querySelector(".bdwth");if(oh&&nh&&oh.innerHTML!==nh.innerHTML)oh.innerHTML=nh.innerHTML;
+  /* tra i messaggi e la casella: pulsanti rapidi, barra della trattativa, risposta a… */
+  const mid=e=>{const o=[];let x=e.querySelector(".bdwbody").nextElementSibling;while(x&&!x.classList.contains("bdwin")){o.push(x);x=x.nextElementSibling}return o},om=mid(el),nm=mid(nw);
+  if(om.map(x=>x.outerHTML).join("")!==nm.map(x=>x.outerHTML).join("")){om.forEach(x=>x.remove());nm.forEach(x=>el.insertBefore(x,win))}
+  const inp=document.getElementById("bdchin"),ni=nw.querySelector("#bdchin");if(inp&&ni&&inp.placeholder!==ni.placeholder)inp.placeholder=ni.placeholder;
+  chatFit();if(bot)requestAnimationFrame(()=>{w.scrollTop=w.scrollHeight});return true}catch(e){console.error(e);return false}}
+function chatFit(){try{const el=document.querySelector(".bdwa.thr"),vv=window.visualViewport;if(!el||!vv)return;const h=Math.round(vv.height)+"px",t=Math.max(0,Math.round(vv.offsetTop))+"px";if(el.style.height!==h)el.style.height=h;if(el.style.top!==t)el.style.top=t;if(el.style.bottom!=="auto")el.style.bottom="auto"}catch(e){}}
+/* iPhone: quando la tastiera si apre o si chiude la misura arriva a scatti; si ricontrolla per un secondo */
+const chatFitPoi=()=>{[0,60,150,300,500,800,1200].forEach(t=>setTimeout(()=>{const w=document.querySelector(".bdwa.thr .bdwbody"),bot=w&&w.scrollHeight-w.scrollTop-w.clientHeight<160;chatFit();if(w&&bot)w.scrollTop=w.scrollHeight},t))};
+try{if(!window.__bdKB){window.__bdKB=1;document.addEventListener("focusin",e=>{if(e.target&&e.target.id==="bdchin")chatFitPoi()});document.addEventListener("focusout",e=>{if(e.target&&e.target.id==="bdchin")chatFitPoi()});window.addEventListener("scroll",()=>{if(document.querySelector(".bdwa.thr"))chatFit()},{passive:true});window.addEventListener("orientationchange",chatFitPoi);
+  /* il tasto invia non ruba il fuoco alla casella: la tastiera resta aperta come su WhatsApp */
+  document.addEventListener("pointerdown",e=>{const b=e.target&&e.target.closest&&e.target.closest(".bdwin [data-cd=chsend]");if(b&&document.activeElement&&document.activeElement.id==="bdchin")e.preventDefault()})}}catch(e){}
 try{if(window.visualViewport&&!window.__bdVV){window.__bdVV=1;const f=()=>{const el=document.querySelector(".bdwa.thr");if(!el)return;const w=el.querySelector(".bdwbody"),bot=w&&w.scrollHeight-w.scrollTop-w.clientHeight<160;chatFit();if(w&&bot)w.scrollTop=w.scrollHeight};visualViewport.addEventListener("resize",f);visualViewport.addEventListener("scroll",f)}}catch(e){}
 
 
@@ -4435,7 +4451,7 @@ function vThread(th){const C=CH(),L0=C.th[th]||[],dl=C.del&&C.del[th],L=(dl?L0.f
     ${T.kv?`<div class="bdtcn bdtccl">📅 Clausola: valido ${T.kv>NT?"a fine stagione":`dal turno ${kL(T.kv)}`} (si cambia dal Mercato)</div>`:""}
     <button class="cdbtn" data-cd="chgo"${ok?"":" disabled"}>${ok?"Invia la proposta":"Stessi ruoli dalle due parti (chi è fuori per speciale si aggiunge libero)"}</button></div>`}
   const vv=window.visualViewport,sz=vv?` style="height:${Math.round(vv.height)}px;top:${Math.round(vv.offsetTop)}px;bottom:auto"`:"";
-  return`<div class="bdwa thr${BDV.thIn===th?"":" opn"}"${sz}><div class="bdwth"><button data-cd="chx" aria-label="Indietro">‹</button><span class="bdwav${grp?" grp":""}"${grp?"":` style="--tc:${TM[th].bg};--tr:${TM[th].trim}"`}>${grp?`<span class="bdgrpic">${thTeams(th).slice(0,4).map(t=>badgeT(t)).join("")}</span>`:badgeT(th)}</span><div><b>${H(thName(th))}</b><small>${grp?(TY&&TY!=="…"?`${TM[TY].nick} sta scrivendo…`:thTeams(th).map(t=>t===ME?"Tu":TM[t].nick).join(", ")):TY?"sta scrivendo…":`${H(TM[th].gm)} · ${ritTxt(th)} · cassa ${saldo(th)} cr`}</small></div>${grp?"":`<button class="bdwtb" data-cd="team" data-t="${th}" aria-label="Rosa">👥</button>`}</div>
+  return`<div class="bdwa thr${BDV.thIn===th?"":" opn"}"${sz}><div class="bdwth"><button data-cd="chx" aria-label="Indietro">‹</button><span class="bdwav${grp?" grp":""}"${grp?"":` style="--tc:${TM[th].bg};--tr:${TM[th].trim}"`}>${grp?`<span class="bdgrpic">${thTeams(th).slice(0,4).map(t=>badgeT(t)).join("")}</span>`:badgeT(th)}</span><div><b>${H(thName(th))}</b><small>${grp?(TY&&TY!=="…"?`${TM[TY].nick} sta scrivendo…`:thTeams(th).map(t=>t===ME?"Tu":TM[t].nick).join(", ")):TY?"sta scrivendo…":`${H(TM[th].gm)} · online · cassa ${saldo(th)} cr`}</small></div>${grp?"":`<button class="bdwtb" data-cd="team" data-t="${th}" aria-label="Rosa">👥</button>`}</div>
   <div class="bdwbody" data-th="${th}">${h||`<div class="bdsys">Nessun messaggio. ${grp?"Scrivi qualcosa al gruppo!":"Fai una domanda o manda una proposta."}</div>`}</div>
   ${comp}${isMT(th)?mtBar(mtOf(th)):""}${!grp&&!BDV.comp?`<div class="bdchips">${(()=>{try{const o=gmOpz(th);return o&&!(G.offerte||[]).some(x=>x.b===th&&x.stato==="aperta"&&x.ts>o.ts+5000)?o.L.map((x,i)=>`<button data-cd="chq" data-q="opz${i+1}" class="hi">${gmNum[i]} Strada ${i+1}</button>`).join(""):""}catch(e){return""}})()}<button data-cd="chq" data-q="cerca">Che cerchi?</button><button data-cd="chq" data-q="vendi">Chi vendi?</button><button data-cd="chq" data-q="offri">Fammi un'offerta</button><button data-cd="chq" data-q="doppio">Un doppio?</button><button data-cd="chcomp" class="hi">🔁 Proponi scambio</button></div>`:""}
   ${BDV.rep&&BDV.rep.th===th?`<div class="bdrep"><div><b>↩ Rispondi a ${BDV.rep.f===ME?"te stesso":H(TM[BDV.rep.f].nick)}</b><span>${H(BDV.rep.t)}</span></div><button data-cd="chrepx" aria-label="Annulla risposta">✕</button></div>`:""}
