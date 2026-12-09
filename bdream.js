@@ -1291,14 +1291,53 @@ const dPres=()=>new Set(ORD.flatMap(t=>DS.rose[t].map(x=>x[0])));
 const dNeed=(t,r)=>DS.rose[t].filter(x=>PL[x[0]].r===r).length<DQ[r];
 const dSlots=t=>NROSA-DS.rose[t].length;
 const dCap=t=>DS.bud[t]-(dSlots(t)-1);
-function dNuovo(){return{seed:G.cfg.seed,bud:Object.fromEntries(ORD.map(t=>[t,BUDGET])),rose:Object.fromEntries(ORD.map(t=>[t,[]])),ni:0,pk:0,mode:G.cfg.dm==="sn"?"sn":"cr",cur:null,log:[],done:false}}
+/* (10/12/2026) OGNI DRAFT È DIVERSO: in solitaria il seme è nuovo a ogni draft; con più persone vere è quello del codice della lega + stagione
+   (uguale su tutti i telefoni: stesse mosse = stesso draft, come chiede il controllo) */
+const dSeme=()=>(G.cfg.hum||[]).length||(()=>{try{return STDL()}catch(e){return false}})()?G.cfg.seed+"|"+(G.cfg.season||"")+"|"+(G.cfg.anno||1):G.cfg.seed+"|"+Date.now().toString(36)+"|"+Math.floor(Math.random()*1e9).toString(36);
+function dNuovo(){return{seed:dSeme(),bud:Object.fromEntries(ORD.map(t=>[t,BUDGET])),rose:Object.fromEntries(ORD.map(t=>[t,[]])),ni:0,pk:0,mode:G.cfg.dm==="sn"?"sn":"cr",cur:null,log:[],done:false}}
 /* pool del draft: chi ha un valore vero (giocatori con partite o con valore dinastia) */
 const dPool=()=>LIST.filter(o=>!o.fuori&&(o.g.length>=2||o.D>=300));/* niente giocatori fuori dalla NBA (es. Westbrook) */
 /* offerta massima (segreta) del bot: valore per il suo carattere, ritmo dei crediti, scarsità del ruolo e voglia di non lasciare crediti */
+/* ============ (10/12/2026, Francesco) DRAFT DA GIOCO DI ASTUZIA ============
+   GUSTI DEL GM (diversi a ogni draft): giovani o veterani, un ruolo del cuore, le scommesse del radar, lo stile di chiamata
+   (stelle subito, giocatori medi, caccia agli affari, equilibrio), quanto si scalda a inizio asta e quanto può "impazzire" per una stella. */
+/* caso del draft ben mescolato (chiavi simili danno numeri diversi; uguale su ogni telefono) */
+const hx=s=>{let h=Math.floor(hash(s)*4294967296)>>>0;h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;return(h>>>0)/4294967296};
+const DSTILE={stelle:"chiama subito le stelle",medi:"chiama giocatori medi e tiene i crediti",affari:"va a caccia di affari",equilibrio:"costruisce per ruoli"};
+function dGu(t){const C=DS._gu||(DS._gu={});if(C[t])return C[t];const h=k=>hx(DS.seed+"|gu|"+t+"|"+k),P=TM[t].P,R=["G","F","C"];
+  const W={stelle:.3+1.2*Math.max(0,(P.star||1)-1)+.1*(P.spend||.5)+.5*h("s1"),medi:.36+.2*(1-(P.spend||.5))+.5*h("s2"),affari:.28+.25*(1-(P.spend||.5))+.5*h("s3"),equilibrio:.4+.5*h("s4")};
+  const stile=Object.keys(W).sort((a,b)=>W[b]-W[a])[0];
+  return C[t]={giov:Math.max(-1,Math.min(1,(h("g")*2-1)*.9-(P.p||0)*.4)),ruolo:R[Math.floor(h("r")*3)%3],rk:.05+.1*h("rk"),radar:h("rd")<.35?.08+.08*h("rd2"):0,stile,lancio:.5+.7*h("l"),follia:.94+.14*h("f")}}
+/* quanto il gusto del GM sposta il valore di un giocatore (0,8 – 1,3) */
+function dGm(t,n){const o=PL[n];if(!o)return 1;const g=dGu(t),a=o.age||26;let m=1;
+  if(g.giov>0)m+=g.giov*(a<=21?.18:a<=23?.12:a>=31?-.12:a>=29?-.06:0);else m+=-g.giov*(a>=29&&a<=33?.1:a<=21?-.1:a<=23?-.05:0);
+  if(o.r===g.ruolo)m+=g.rk;if(g.radar){try{if(radar(n).i>=62)m+=g.radar}catch(e){}}return Math.max(.8,Math.min(1.3,m))}
+const dBv=(t,n)=>bv(t,n)*dGm(t,n);
+/* posto del giocatore nel listino del draft (0 = il più caro) */
+let DRKC={k:null};function dRk(n){const k=N+"|"+(prezzi.c?1:0);if(DRKC.k!==k){const pr=prezzi();DRKC={k,m:{}};dPool().slice().sort((a,b)=>(pr[b.n]||0)-(pr[a.n]||0)).forEach((o,i)=>DRKC.m[o.n]=i)}return DRKC.m[n]??9999}
+/* OBIETTIVI: ogni bot si innamora di 2 giocatori (secondo i suoi gusti) e mette da parte crediti per loro */
+function dObi(t){const C=DS._ob||(DS._ob={});if(C[t])return C[t];const L=dPool().filter(o=>dRk(o.n)<N*4).map(o=>[o.n,dGm(t,o.n)*Math.pow(prezzi()[o.n]||1,.25)*(.8+.4*hx(DS.seed+"|ob|"+t+"|"+o.n))]).sort((a,b)=>b[1]-a[1]);return C[t]=L.slice(0,2).map(x=>x[0])}
+/* mercato del ruolo in questo draft: a volte i centri "tirano", a volte le guardie (uguale per tutti) */
+const dMkt=r=>.94+.12*hx(DS.seed+"|mk|"+r);
+/* CONTESTO DEL MOMENTO: all'inizio i giocatori medi li lasciano un po' tutti (fino a −15%, ognuno a modo suo), le stelle invece "scaldano" l'asta;
+   per un obiettivo si paga di più, e chi aspetta il suo obiettivo in quel ruolo risparmia sugli altri */
+function dCtx(t,n){const o=PL[n],g=dGu(t),rk=dRk(n),fa=DS.log.length/Math.max(1,N*NROSA);let m=dMkt(o.r),tt=1,ea=1;
+  if(rk<N&&fa<.15){m*=1+.06*(1-fa/.15)*g.lancio}
+  else if(rk>=1.2*N&&fa<.55){/* costo opportunità: un GM furbo sa che giocatori così a metà draft costeranno meno, e all'inizio non li paga cari */const d=(.38+.12*Math.min(1,(rk-1.2*N)/(4*N)))*Math.max(0,Math.min(1,(.55-fa)/.4))*(.9+.2*hx(DS.seed+"|lt|"+t));ea=1-Math.min(.5,d);m*=ea}
+  const ob=dObi(t),pres=dPres();if(ob.includes(n)){m*=1.12;tt=1.08*g.follia}else if(ob.some(x=>x!==n&&!pres.has(x)&&PL[x]&&PL[x].r===o.r&&dHave(t,o.r)<QUOTE[o.r]))m*=.93;
+  if(rk<N)tt*=g.follia;return{m,ea,tt:Math.min(1.1,tt)}}
+/* RILANCIO TATTICO: contro una persona vera (o un bot pieno di crediti) a volte il bot spinge oltre il suo valore (+5–12%) per fargli pagare caro il giocatore.
+   Il rischio è vero: se l'altro si ferma, il giocatore resta a lui a quel prezzo. Mai oltre i crediti che deve tenere per completare la rosa */
+function dPush(t,n,b){const c=DS.cur;if(!c||c.n!==n||!c.lead||c.lead===t)return b;const L=c.lead,um=!BOT.includes(L);
+  const caps=ORD.filter(x=>dSlots(x)>0).map(dCap),avg=caps.reduce((a,x)=>a+x,0)/Math.max(1,caps.length);if(!um&&dCap(L)<avg*1.2)return b;
+  if(b<(c.p||0)*.8)return b;if(hx(DS.seed+"|push|"+t+"|"+n)>.3+.35*(TM[t].P.act??.5))return b;return Math.round(b*(1.05+.07*hx(DS.seed+"|pu2|"+t+"|"+n)))}
+/* offerta massima (segreta) del bot: valore per il suo carattere e i suoi gusti, ritmo dei crediti, scarsità del ruolo, momento del draft, obiettivi e voglia di non lasciare crediti */
 function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
-  const pv=bv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
-  const star=TM[t].P.star>1.1&&prezzi()[n]>=35?1.12:1,save=TM[t].P.spend<.5&&sl>4?.94:1;
-  const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));return Math.min(dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hash(DS.seed+t+"tetto"))*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4),Math.max(1,Math.round(pr*pv*(.9+.22*hash(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT)))}
+  const pv=dBv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
+  const star=TM[t].P.star>1.1&&prezzi()[n]>=35?1.12:1,save=TM[t].P.spend<.5&&sl>4?.94:1,X=dCtx(t,n);
+  const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));
+  const base=dPush(t,n,Math.max(1,Math.round(pr*pv*(.9+.22*hx(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT*X.m)));
+  return Math.min(dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hx(DS.seed+t+"tetto"))*X.tt*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round((pr*1.7+4)*X.tt*X.ea),base)}
 /* (9/12) PIANO PER RUOLI: in campo vanno 4 guardie, 4 ali e 2 centri (capitano ×1,5, dal 7° in poi ×0,5). Un ruolo lasciato scoperto costa partite.
    Il bot sa: quanti titolari buoni restano in ogni ruolo contro quanti posti da titolare servono ancora a tutti (urgenza), quanto ha speso per ruolo
    rispetto al mercato (le quote dei prezzi), e tiene da parte i crediti per coprire i titolari che gli mancano negli altri ruoli */
@@ -1327,7 +1366,7 @@ function dFatt(t,n,cr){const o=PL[n],I=dInfo(),r=o.r,sl=Math.max(0,QUOTE[r]-dHav
   /* spesa sbilanciata: se finora ha speso tutto negli altri ruoli, in questo rilancia di più */
   if(cr){const tot=BUDGET-DS.bud[t],spent=DS.rose[t].filter(x=>PL[x[0]].r===r).reduce((a,x)=>a+x[1],0),def=(tot*I[r].sh-spent)/Math.max(1,(BUDGET-NROSA)*I[r].sh);if(def>0)f*=1+.5*Math.min(1,def)}
   /* sostegno minimo per ruolo: finché il migliore del ruolo è sotto il livello di un titolare medio della lega, chi lo porta sopra vale di più */
-  try{if(!DS._fl){DS._fl={};["G","F","C"].forEach(x=>{const v=dPool().filter(z=>z.r===x).map(z=>val(z.n)).sort((p,q)=>q-p);DS._fl[x]=Math.min(25,v[Math.max(0,N-1)]||20)})}const fl=DS._fl[r],b0=Math.max(0,...DS.rose[t].filter(x=>PL[x[0]].r===r).map(x=>val(x[0])));if(b0<fl&&val(n)>=fl)f*=1.18}catch(e){}
+  try{if(!DS._fl){DS._fl={};["G","F","C"].forEach(x=>{const v=dPool().filter(z=>z.r===x).map(z=>val(z.n)).sort((p,q)=>q-p);DS._fl[x]=Math.min(25,v[Math.max(0,N-1)]||20)})}const fl=DS._fl[r],b0=Math.max(0,...DS.rose[t].filter(x=>PL[x[0]].r===r).map(x=>val(x[0])));if(b0<fl&&val(n)>=fl&&(dRk(n)<N*1.2||DS.log.length>N*3))f*=1.18}catch(e){}
   return Math.max(.6,Math.min(1.7,f))}
 /* crediti da tenere da parte per i titolari che mancano negli altri ruoli (e negli altri posti di questo) */
 function dRiserva(t,n){const I=dInfo(),r0=PL[n].r;let res=0,slots=dSlots(t)-1;["G","F","C"].forEach(r=>{const sl=Math.max(0,QUOTE[r]-dHave(t,r)-(r===r0?1:0));res+=sl*Math.max(1,Math.round(I[r].res*.6));slots-=sl});return res+Math.max(0,slots)}
@@ -1351,7 +1390,7 @@ function snAdd(t,n){dSnap();DS.rose[t].push([n,0]);DS.log.push([n,t,0,DS.pk+1]);
 function snNext(one){let g=0;for(;;){if(ORD.every(t=>dSlots(t)<=0)||g++>N*NROSA*3){DS.done=true;DS.cur=null;return}const t=snTeam(DS.pk);if(dSlots(t)<=0){DS.pk++;continue}
     if(!BOT.includes(t)){DS.cur={scegli:t};return}
     if(one&&!(DS.cur&&DS.cur.tocca===t&&DS.cur.pk===DS.pk)){DS.cur={tocca:t,pk:DS.pk};return}
-    const pres=dPres(),av=dPool().filter(o=>!pres.has(o.n)&&dNeed(t,o.r)),sc=o=>bv(t,o.n)*dFatt(t,o.n,0)*(.9+.2*hash(DS.seed+t+o.n));const pick=av.sort((a,b)=>sc(b)-sc(a))[0];DS.cur=null;if(!pick){DS.pk++;continue}snAdd(t,pick.n);if(one){snNext(true);return}}}
+    const pres=dPres(),av=dPool().filter(o=>!pres.has(o.n)&&dNeed(t,o.r)),sc=o=>dBv(t,o.n)*dFatt(t,o.n,0)*(.85+.3*hx(DS.seed+t+o.n));const pick=av.sort((a,b)=>sc(b)-sc(a))[0];DS.cur=null;if(!pick){DS.pk++;continue}snAdd(t,pick.n);if(one){snNext(true);return}}}
 /* serpentina "dal vivo": i bot scelgono uno alla volta, circa 1,5 secondi a giocatore, finché non tocca a una persona vera */
 let SNT=0;function snAnim(){if(SNT||!DS||DS.mode!=="sn"||DS.done||!DS.cur||!DS.cur.tocca)return;const D=DS;
   SNT=setTimeout(()=>{SNT=0;if(!G||G.ds!==D||DS!==D||!D.cur||!D.cur.tocca)return;snNext(true);dSave();if(cur==="bdream"&&BDV.tab==="draft"){const y=scrollY;render();scrollTo(0,y)}snAnim()},1500)}
@@ -1363,22 +1402,29 @@ function dNext(){if(DS.mode==="sn")return snNext(true);if(ORD.every(t=>dSlots(t)
   if(!pick){if((DS._g=(DS._g||0)+1)>N*2){DS.done=true;DS.cur=null;return}return dNext()}DS._g=0;DS.cur={n:pick.n,p:1,lead:t,da:t,steps:[[t,1]],st:S.m};dWar();dAuto()}
 /* STRATEGIA DI CHIAMATA DEI BOT: ogni chiamata sceglie una mossa in base al carattere del GM, alla fase del draft, ai crediti suoi e degli altri e ai ruoli che finiscono.
    Tutto dipende solo dal codice della lega e dallo stato del draft (niente caso vero): con lo stesso codice e le stesse mosse il draft è identico su ogni telefono */
-const DST={voglio:"punta al giocatore che vuole di più",drena:"lo chiama per far spendere gli altri",ruolo:"si copre nel ruolo che sta finendo",affare:"va a caccia dell'affare",sorpresa:"chiamata a sorpresa",tasca:"lo chiama ora che chi ha più crediti non ha posto in quel ruolo"};
-function dStrat(t,av){if(!av.length)return null;const P=TM[t].P,pr=prezzi(),h=k=>hash(DS.seed+"|st|"+t+"|"+DS.ni+"|"+k),fase=DS.log.length/Math.max(1,N*NROSA),sl=Math.max(1,dSlots(t)),per=DS.bud[t]/sl,p=n=>pr[n]||1;
+const DST={voglio:"punta al giocatore che vuole di più",drena:"lo chiama per far spendere gli altri",ruolo:"si copre nel ruolo che sta finendo",affare:"va a caccia dell'affare",sorpresa:"chiamata a sorpresa",tasca:"lo chiama ora che chi ha più crediti non ha posto in quel ruolo",medio:"chiama un giocatore medio: all'inizio in pochi spendono",obiettivo:"esce allo scoperto: è il suo pallino"};
+/* (10/12/2026) chiamate come le persone vere: lo stile del GM pesa sulla mossa, la scelta è tra più nomi (non sempre il primo della lista),
+   e nessuno chiama giocatori scarsi finché il draft non è agli sgoccioli (non si rischia di restare con uno inutile pagato poco) */
+function dStrat(t,av0){if(!av0.length)return null;const P=TM[t].P,pr=prezzi(),h=k=>hx(DS.seed+"|st|"+t+"|"+DS.ni+"|"+k),fase=DS.log.length/Math.max(1,N*NROSA),sl=Math.max(1,dSlots(t)),per=DS.bud[t]/sl,p=n=>pr[n]||1,g=dGu(t);
+  const flo=fase<.7?Math.round(N*NROSA*.85):1e9,av1=av0.filter(z=>dRk(z.n)<flo),av=av1.length?av1:av0;
   const altri=ORD.filter(x=>x!==t&&dSlots(x)>0),riv=o=>altri.filter(x=>dNeed(x,o.r)&&dCap(x)>=p(o.n)*.8).length,ricchi=altri.slice().sort((a,b)=>dCap(b)-dCap(a)).slice(0,3);
   const best=(L,f)=>L.length?L.reduce((a,o)=>{const v=f(o)*(.85+.3*h(o.n));return!a||v>a.v?{o,v}:a},null).o:null;
-  /* scarsità per ruolo: quanti posti servono ancora a tutti contro quanti giocatori buoni restano */
+  /* scelta "umana" tra i primi della sua lista: il primo spesso, ma non sempre */
+  const tra=(L,f,tau)=>{if(!L.length)return null;const S=L.map(o=>[o,f(o)*(.9+.2*h("v"+o.n))]).sort((a,b)=>b[1]-a[1]).slice(0,10),w=S.map((x,i)=>Math.exp(-i/tau)),tot=w.reduce((a,b)=>a+b,0);let x=h("tra")*tot;for(let i=0;i<S.length;i++){x-=w[i];if(x<=0)return S[i][0]}return S[0][0]};
   const pres=dPres(),scar={};["G","F","C"].forEach(r=>{if(!dNeed(t,r)){scar[r]=0;return}const need=ORD.reduce((a,x)=>a+Math.max(0,DQ[r]-DS.rose[x].filter(y=>PL[y[0]].r===r).length),0),left=dPool().filter(o=>o.r===r&&!pres.has(o.n)&&p(o.n)>=4).length;scar[r]=need/Math.max(1,left)});
   const rS=Object.keys(scar).sort((a,b)=>scar[b]-scar[a])[0],libR=["G","F","C"].filter(r=>dNeed(t,r)&&ricchi.filter(x=>dNeed(x,r)).length<=Math.max(0,ricchi.length-2));
-  const W={voglio:1+.7*(P.star-1)+(fase<.12?.2:0)+(P.spend>.8?.3:0),drena:(fase<.6?.35:.08)+.7*(1-P.spend)+(per>30?.25:0),ruolo:.12+Math.max(0,scar[rS]-.9)*1.4+(()=>{const I=dInfo();return Math.max(0,...["G","F","C"].map(r=>QUOTE[r]>dHave(t,r)?(I[r].urg-.9)*1.3:0))})(),affare:(fase<.2?.04:.12)+1.1*(1-P.spend)*Math.min(1,fase*1.6)+(per<14?.7:0),sorpresa:.22+.25*h("carattere"),tasca:libR.length&&fase>.15?.45:0};
+  const ob=dObi(t).filter(n=>!pres.has(n)&&av.some(o=>o.n===n));
+  const W={voglio:.75+.7*(P.star-1)+(fase<.12?.15:0)+(P.spend>.8?.25:0)+(g.stile==="stelle"?.7:0),drena:(fase<.6?.35:.08)+.6*(1-P.spend)+(per>30?.25:0)+(g.stile==="medi"?.2:0),ruolo:.12+Math.max(0,scar[rS]-.9)*1.4+(()=>{const I=dInfo();return Math.max(0,...["G","F","C"].map(r=>QUOTE[r]>dHave(t,r)?(I[r].urg-.9)*1.3:0))})()+(g.stile==="equilibrio"?.35:0),affare:(fase<.2?.04:.12)+1.1*(1-P.spend)*Math.min(1,fase*1.6)+(per<14?.7:0)+(g.stile==="affari"?.35:0),sorpresa:.25+.3*h("carattere"),tasca:libR.length&&fase>.15?.45:0,medio:(fase<.5?.45:.15)+(g.stile==="medi"?.7:0)+(g.stile==="affari"?.2:0),obiettivo:ob.length?(fase<.1?.08:fase<.5?.3:.6):0};
   const tot=Object.values(W).reduce((a,b)=>a+b,0);let x=h("mossa")*tot,m="voglio";for(const k in W){x-=W[k];if(x<=0){m=k;break}}
-  let o=null;
-  if(m==="drena")o=best(av.filter(z=>p(z.n)>=Math.max(12,per*1.25)&&riv(z)>=2),z=>p(z.n)*riv(z)*(1.15-.3*Math.min(1,bv(t,z.n)/Math.max(1,mval(z.n)))));
-  else if(m==="ruolo"){const I=dInfo(),rr=["G","F","C"].filter(r=>QUOTE[r]>dHave(t,r)).sort((a,b)=>I[b].urg-I[a].urg)[0]||rS;o=best(av.filter(z=>z.r===rr),z=>bv(t,z.n))}
-  else if(m==="affare")o=best(av.filter(z=>p(z.n)<=Math.max(5,per*1.1)&&(fase>.6||p(z.n)>=3)),z=>bv(t,z.n)/(p(z.n)+8));
-  else if(m==="sorpresa"){const L=av.slice().sort((a,b)=>bv(t,b.n)-bv(t,a.n)).slice(0,24);o=L[Math.floor(Math.pow(h("sor"),1.4)*L.length)]||null}
-  else if(m==="tasca")o=best(av.filter(z=>libR.includes(z.r)),z=>bv(t,z.n));
-  if(!o){m="voglio";o=best(av,z=>bv(t,z.n)*dFatt(t,z.n,1))}return{o,m}}
+  let o=null;const V=z=>dBv(t,z.n)*dFatt(t,z.n,1);
+  if(m==="drena")o=best(av.filter(z=>p(z.n)>=Math.max(12,per*1.25)&&riv(z)>=2&&!ob.includes(z.n)),z=>p(z.n)*riv(z)*(1.15-.3*Math.min(1,dBv(t,z.n)/Math.max(1,mval(z.n)))));
+  else if(m==="ruolo"){const I=dInfo(),rr=["G","F","C"].filter(r=>QUOTE[r]>dHave(t,r)).sort((a,b)=>I[b].urg-I[a].urg)[0]||rS;o=tra(av.filter(z=>z.r===rr),V,2.5)}
+  else if(m==="affare")o=best(av.filter(z=>p(z.n)<=Math.max(5,per*1.1)&&(fase>.6||p(z.n)>=3)),z=>dBv(t,z.n)/(p(z.n)+8));
+  else if(m==="sorpresa"){const L=(fase<.15&&av.some(z=>dRk(z.n)<N*4)?av.filter(z=>dRk(z.n)<N*4):av).slice().sort((a,b)=>V(b)-V(a)).slice(0,30);o=L[Math.floor(Math.pow(h("sor"),1.2)*L.length)]||null}
+  else if(m==="tasca")o=tra(av.filter(z=>libR.includes(z.r)),V,2);
+  else if(m==="medio")o=tra(av.filter(z=>dRk(z.n)>=N*1.5&&dRk(z.n)<N*5.5),V,3);
+  else if(m==="obiettivo")o=av.find(z=>z.n===ob[0])||null;
+  const tau=(g.stile==="stelle"?1.6:2.8)+(fase<.05?1:0);if(!o||m==="voglio"){m="voglio";o=tra(av,V,tau)}return{o,m}}
 function dAuto(){const c=DS.cur;if(!c||!c.n)return;if(BOT.includes(c.lead)&&MAN().every(m=>!dNeed(m,PL[c.n].r)||dCap(m)<=c.p||dSlots(m)<=0)){dAss();dNext()}}
 function dSnap(){const z=JSON.parse(JSON.stringify({bud:DS.bud,rose:DS.rose,ni:DS.ni,pk:DS.pk||0,cur:DS.cur,log:DS.log}));DS.hist=(DS.hist||[]).concat([z]).slice(-15)}
 function dAss(){const c=DS.cur;if(!c||!c.n)return;if(!dNeed(c.lead,PL[c.n].r)||dSlots(c.lead)<=0){DS.cur=null;return}dSnap();DS.rose[c.lead].push([c.n,c.p]);DS.bud[c.lead]-=c.p;DS.log.push([c.n,c.lead,c.p]);DS.cur=null}
