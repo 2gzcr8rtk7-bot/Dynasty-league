@@ -5327,7 +5327,8 @@ function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.d
     {const O=lbPrevOv(K(t),t);for(const x of["drWeek","drCurWeek","pdkMed"])sv[x]=W[x];Object.assign(W,O)}
     W.drTeamData=()=>({S:{n:st.n,pf:st.pf,w:st.w,l:st.l},recG:rec?{pf:rec.v,g:kL(rec.j),opp:K(rec.o)}:null});
     W.badge=(k,cls)=>String(k).startsWith("bd")&&T16[String(k).slice(2)]?badgeT(String(k).slice(2)):sv.badge(k,cls);
-    W.valAt=(n,ts)=>{const v=sv.valAt(n,ts);return v==null?v:v*((PL[n]&&PL[n].gv)||1)};
+    /* (9/12/2026) valore squadra con TUTTI i giocatori della rosa: chi ha il valore di Francesco segue la sua storia; gli altri (e le correzioni a mano) usano il valore della Lega Bot */
+    W.valAt=(n,ts)=>{const o=PL[n];if(!o)return sv.valAt(n,ts);const gv=o.gv||1;let v=null;if(LB_MAN[n]==null&&lbMio(n))v=sv.valAt(n,ts);return v==null?(o.D0!=null?o.D0*gv:null):v*gv};
     effSq=K(t);effSqPick=false;h=vEffSquadra()}
   catch(e){console.error(e);h=""}
   finally{Object.assign(W,sv);ORD.forEach(x=>{delete TEAMS[K(x)]});delete ROSTER[K(t)];try{effSq=null}catch(e){}}
