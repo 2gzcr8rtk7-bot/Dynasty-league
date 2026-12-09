@@ -1639,10 +1639,32 @@ function astaGuerra(A){if(HUM.length){/* più persone vere: il bot più interess
   const[lt,lv]=astaTop(A);BOT.forEach(b=>{if(b!==lt&&!A.x.includes(b)&&(A.max[b]||0)<=lv)A.x.push(b)})}
 /* lega con più persone vere: l'asta si chiude sempre "alla sua scadenza" (turno e crediti del giorno dopo la chiusura), a qualunque ora si apra l'app */
 function astaChiudi(A){if(A.stato!=="open")return;if(STDL()&&!SIMD&&KFIX==null){SIMD=dAdd(A.close,1);WC={};RC={};try{astaChiudi0(A)}finally{SIMD=null;WC={};RC={}}return}astaChiudi0(A)}
-function astaChiudi0(A){if(A.stato!=="open")return;const[t,v]=astaTop(A),out=A.cut[t];A.stato="done";A.win=t;A.cr=v;
+function astaChiudi0(A){if(A.stato!=="open")return;const[t,v]=astaTop(A);let out=A.cut[t];
+  if(BOT.includes(t)&&out&&saldo(t)>=COMM+v){try{const o2=giroTaglio(t,out,A.n);if(o2){out=o2;A.cut[t]=o2;A.giro=1}}catch(e){A.gerr=String(e&&e.message||e).slice(0,120)}}
+  if(BOT.includes(t)&&out&&!(roseNow()[t]||[]).includes(out)){try{const o3=tagliaBot(t,A.n);if(o3){out=o3;A.cut[t]=o3}}catch(e){}}
+  A.stato="done";A.win=t;A.cr=v;
   if(!out||saldo(t)<COMM+v||!(roseNow()[t]||[]).includes(out)){A.stato="nulla";news(`Asta per ${A.n} annullata: ${TM[t].nick} senza crediti o senza svincolo.`,t,"asta");return}
   const k=effK();G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"asta",t,in:A.n,out,cr:v,k,nb:A.bids.length,da:A.da,ts:Date.now()});mov(t,-(COMM+v),`Asta FA: ${A.n} (${COMM} commissione + ${v} offerta), svincolato ${out}`);
   news(`✍️ ${TM[t].nick} vincono l'asta: ${A.n} per ${v} cr (+${COMM} di commissione), svincolato ${out} · dal turno ${kL(k)}`,t,"asta",{ev:"vinta",n:A.n,t,v,bids:A.bids.length,da:A.da});RC={};POC=null}
+/* (10/12/2026, Francesco) GIRO PRIMA DEL TAGLIO: il bot che vince un'asta FA, prima di svincolare il suo giocatore, fa un giro tra gli altri bot.
+   Se a qualcuno quel giocatore serve più di uno dei suoi dello stesso ruolo, glielo cede in cambio di quello (peggiore) più dei crediti,
+   e poi svincola il peggiore. Lui incassa crediti per un giocatore che avrebbe buttato; l'altro si prende un giocatore che per la sua rosa vale di più */
+function giroTaglio(b,out,inN,dry){const k=effK(),R=roseNow(),r=PL[out]&&PL[out].r;if(!r||impegnato(out)||spFuoriB(out,b,k))return null;
+  /* chi è già il taglio dichiarato in un'altra asta aperta non si tocca (quell'asta resterebbe senza svincolo) */
+  const tagliA=new Set();(G.aste||[]).forEach(A=>{if(A.stato==='open'&&A.n!==inN)Object.values(A.cut||{}).forEach(x=>tagliA.add(x))});if(tagliA.has(out))return null;
+  const base=bv(b,out);let best=null;
+  for(const c of BOT){if(c===b||(TM[c].dr&&drGG(c))||(G.mosse||[]).some(m=>m.giro&&m.b===c&&m.k>=k-1))continue;try{if(gonfio(c)||tornaDa(out,c))continue}catch(e){}
+    let fa=0;try{fa=astaMax(c,out).max||0}catch(e){fa=0}/* quanto pagherebbe quel giocatore se fosse svincolato: più di così non lo paga */
+    const Lc=(R[c]||[]).filter(y=>PL[y]&&PL[y].r===r&&!spFuoriB(y,c,k)&&!impegnato(y)&&!tagliA.has(y)&&bv(c,y)<bv(c,out)*.97&&y!==inN);
+    for(const y of Lc){/* per b: se y è peggiore lo svincola al posto di out (e incassa i crediti); se è migliore se lo tiene e svincola il peggiore che ha */
+      const vy=bv(b,y);
+      const top=Math.max(0,Math.min(Math.floor(capB(c)),Math.max(Math.round(fa*.85),bv(c,out)>bv(c,y)*1.3?4:0),25));if(!top&&bv(c,out)<bv(c,y)*1.15)continue;let cr=-1;
+      for(let x=top;x>=0;x--){BBF=true;let e;try{e=tradeEval(c,[out],[y],-x,null,0)}finally{BBF=false}if(e&&e.ok){cr=x;break}}
+      if(cr<0)continue;const sc=cr+Math.max(0,vy-base)*.3;if((cr>=3||vy>base*1.05)&&(!best||sc>best.sc))best={c,y,cr,sc}}}
+  if(dry)return best;if(!best)return null;const{c,y,cr}=best;
+  const r2=bbEsegui(b,c,{da:[out],ricevi:[y],cr:-cr,wa:`dovevo svincolare ${out} per prendere ${inN}: meglio cederlo${cr?` per ${cr} cr`:""} e svincolare ${y}`,wb:`${out} alla mia rosa serve più di ${y}`},null);
+  if(!r2||r2.ok===false)return null;{const m=G.mosse.slice().reverse().find(x=>x.tipo==="tr"&&x.a===b&&x.b===c);if(m)m.giro=1}const L=(roseNow()[b]||[]);if(!L.includes(y))return null;
+  const o2=tagliaBot(b,inN)||y;news(`🔄 Giro prima del taglio: ${TM[b].nick} cedono ${out} ai ${TM[c].nick}${cr?` per ${cr} cr`:""} e svincolano ${o2} al suo posto`,b,"tr",{ev:"giro",a:b,b:c,n:out,y,cr});return o2}
 /* UFFICIALE SUBITO: quando tutti gli altri hanno messo X l'asta è chiusa (non si aspetta le 20:30). Vale dal turno in corso se non è ancora iniziato, altrimenti dal prossimo */
 /* lega con più persone vere: l'asta si chiude SEMPRE alle 20:30 della scadenza, anche se tutti hanno già messo X (niente differenze di orario tra i telefoni) */
 function astaUff(A){if(!A||A.stato!=="open"||STDL())return false;const lt=astaTop(A)[0];if(!ORD.every(t=>t===lt||A.x.includes(t)))return false;astaChiudi(A);return true}
