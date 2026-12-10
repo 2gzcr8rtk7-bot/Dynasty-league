@@ -1525,7 +1525,7 @@ const mvT=n=>{const k=effK(),m=spFuoriM(n,k);if(!m)return mval(n);const fr=Math.
 const capB=b=>{const P=TM[b].P;return Math.max(0,Math.min(80,capCr(b)-COMM-(P.cash>=1.3?20:P.cash>1.1?10:3)))};
 function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot riceve, ricevi = quelli che cede; compToB = crediti che il bot incassa (negativo se paga).
    Il conto è quello del CALCOLATORE Dreamers: punti trade dei giocatori + crediti. Il bot dice sì se il suo vantaggio è almeno la sua soglia (da -5% a +10%) */
-  if(!stessiRuoli(dai,ricevi))return{ok:false,gain:-1,th:.1,motivo:RUOLI_TXT};{const ip=[...dai,...ricevi].find(n=>impegnato(n));if(ip)return{ok:false,gain:-1,th:.1,motivo:`${ip} è già impegnato in uno scambio con clausola`}}const R=roseNow(),L=(R[b]||[]).slice(),L2=L.filter(n=>!ricevi.includes(n)).concat(dai);const c=cntR(attivi(L2));if(L2.length>NROSA+2)return{ok:false,gain:-1,th:.1,motivo:"avrei troppi giocatori fuori per speciale in rosa"};
+  if(!stessiRuoli(dai,ricevi))return{ok:false,gain:-1,th:.1,motivo:RUOLI_TXT};{const mo=ricevi.map(n=>clPuo(b,n,KV)).concat(dai.map(n=>{const m=impegnato(n);return!m?null:impDove(n)===b?`${n} è già mio dopo la clausola`:clK(KV)<m.k?`${n} arriva da te ${clTxt(m.k)}: per girarmelo serve una clausola da quel turno in poi`:null})).find(Boolean);if(mo)return{ok:false,gain:-1,th:.1,motivo:mo}}const R=roseK(KV),L=(R[b]||[]).slice(),L2=L.filter(n=>!ricevi.includes(n)).concat(dai);const c=cntR(attivi(L2));if(L2.length>NROSA+2)return{ok:false,gain:-1,th:.1,motivo:"avrei troppi giocatori fuori per speciale in rosa"};
   if(!rMin(c,b))return{ok:false,gain:-1,th:.1,motivo:"resterebbe sotto le 5 guardie, 5 ali e 3 centri"};
   if(TM[b].dr&&drGG(b))return drEval(b,dai,ricevi,compToB||0,mul==null&&thX!=null);/* squadra del Dreamers vero: decide il modello del suo GM vero */
   let CUTN=[];const SU=surplus(b),SF=sellF(b),SUA=SU.filter(n=>ricevi.includes(n)&&!SF.includes(n)),inn=dai.reduce((a,n)=>a+mvT(n)*trM(b,n)*(1-injD(b,n))*(SUA.some(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))?.12:1),0),INJD=(()=>{/* (9/12/2026) chi non corre per il titolo vende un po' più volentieri chi è fuori a lungo (rientro oltre 3 settimane) */try{const p=ptT(b);return p!=null&&p<.03&&faseB(b)!=="compra"}catch(e){return false}})(),out=ricevi.reduce((a,n)=>a+(SF.includes(n)?valF(b,n):mvT(n)*trM(b,n)*(SU.includes(n)?.12:1)*(INJD&&tLungo(n)?.88:1)*Math.min(1,fidF(b,n))),0)||1,cut=(()=>{/* (9/12/2026) PACCHETTO: se arrivano più giocatori di quanti ne escono, i più deboli della rosa vanno tagliati e il loro valore non conta */const ex=attivi(dai).length-attivi(ricevi).length;if(ex<=0)return 0;CUTN=attivi(L2).sort((x,y)=>bv(b,x)-bv(b,y)).slice(0,ex);return CUTN.reduce((a,n)=>a+mvT(n),0)})(),gain=(inn-cut+(compToB||0)*CRP()-out)/out,th0=thX!=null?thX:soglia(b,dai,ricevi,compToB||0,false,true);
@@ -1576,7 +1576,15 @@ function impSet(){const M0=G&&G.mosse||[],key=M0.length+"|"+SIMD+"|"+(typeof KFI
 const impegnato=n=>{try{return impSet().get(n)||null}catch(e){return null}};
 const impDove=n=>{const m=impegnato(n);return m?(m.da.includes(n)?m.b:m.a):null};
 const impTxt=n=>{const m=impegnato(n);return m?`🔒 ai ${TM[impDove(n)].nick} ${clTxt(m.k)}`:""};
-function eseguiScambio(a,b,da,ricevi,cr,kv){cr=cr||0;if(!stessiRuoli(da,ricevi))return{ok:false,motivo:RUOLI_TXT};{const ip=[...da,...ricevi].find(n=>impegnato(n));if(ip)return{ok:false,motivo:`${ip} è già impegnato in uno scambio con clausola (${impTxt(ip).slice(3)})`}}{const R0=roseNow();if((R0[a]||[]).length-da.length+ricevi.length>NROSA+2||(R0[b]||[]).length-ricevi.length+da.length>NROSA+2)return{ok:false,motivo:"una rosa avrebbe troppi giocatori fuori per speciale (massimo 2)"}}const k=effK(),c=compens(a,b,da,ricevi);const need={[a]:(c&&c.da===a?c.v:0)+Math.max(0,cr),[b]:(c&&c.da===b?c.v:0)+Math.max(0,-cr)};if(capCr(a)<need[a]||capCr(b)<need[b])return{ok:false,motivo:`crediti insufficienti per chiudere (${TM[capCr(a)<need[a]?a:b].nick}), anche contando portafoglio e post-Draft`};let pg="";if(cr){const p=cr>0?a:b,r=cr>0?b:a;pg=pagaCr(p,r,Math.abs(cr),`Scambio con ${TM[r].nick}`.replace(`con ${TM[r].nick}`,`${TM[p].nick}–${TM[r].nick}`))}
+/* (10/12/2026, Francesco) SCAMBI POST-DATATI A CATENA: lo scambio con clausola è ufficiale ma i giocatori passano al turno della clausola.
+   Fino ad allora chi lo ha adesso NON può più cederlo (è promesso); chi lo riceverà invece può già girarlo, ma solo con una clausola
+   dallo stesso turno in poi (come per le speciali: non lo possiede ancora). clPuo(t,n,kv) = null se si può, altrimenti il motivo */
+function clPuo(t,n,kv){const m=impegnato(n);if(!m)return null;const fo=impDove(n);if(fo!==t)return`${n} è già promesso ai ${TM[fo].nick} con una clausola (${clTxt(m.k)})`;
+  if(clK(kv)<m.k)return`${n} arriva ai ${TM[t].nick} ${clTxt(m.k)}: fino ad allora si può girare solo con una clausola da quel turno in poi`;return null}
+const clIn=t=>{try{const now=new Set(roseNow()[t]||[]);return[...impSet().keys()].filter(n=>impDove(n)===t&&!now.has(n))}catch(e){return[]}};/* chi arriverà a t con una clausola */
+const clNeed=L=>Math.max(0,...L.map(n=>{const m=impegnato(n);return m?m.k:0}));/* il turno minimo di clausola per poter scambiare questi giocatori */
+const roseK=kv=>{const k=effK(),kk=clK(kv);return kk>k?(roseAt(Math.min(NT+1,kk))||roseNow()):roseNow()};
+function eseguiScambio(a,b,da,ricevi,cr,kv){cr=cr||0;if(!stessiRuoli(da,ricevi))return{ok:false,motivo:RUOLI_TXT};{const mo=da.map(n=>clPuo(a,n,kv)).concat(ricevi.map(n=>clPuo(b,n,kv))).find(Boolean);if(mo)return{ok:false,motivo:mo}}{const R0=roseK(kv);if((R0[a]||[]).length-da.length+ricevi.length>NROSA+2||(R0[b]||[]).length-ricevi.length+da.length>NROSA+2)return{ok:false,motivo:"una rosa avrebbe troppi giocatori fuori per speciale (massimo 2)"}}const k=effK(),c=compens(a,b,da,ricevi);const need={[a]:(c&&c.da===a?c.v:0)+Math.max(0,cr),[b]:(c&&c.da===b?c.v:0)+Math.max(0,-cr)};if(capCr(a)<need[a]||capCr(b)<need[b])return{ok:false,motivo:`crediti insufficienti per chiudere (${TM[capCr(a)<need[a]?a:b].nick}), anche contando portafoglio e post-Draft`};let pg="";if(cr){const p=cr>0?a:b,r=cr>0?b:a;pg=pagaCr(p,r,Math.abs(cr),`Scambio con ${TM[r].nick}`.replace(`con ${TM[r].nick}`,`${TM[p].nick}–${TM[r].nick}`))}
   const kk=clK(kv),cl=kk>k?1:0;
   G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"tr",a,b,da:da.slice(),ricevi:ricevi.slice(),comp:c,cr,k:kk,ts:Date.now(),...(cl?{cl:1,kf:k}:{})});
   if(c){mov(c.da,-c.v,`Compensazione scambio con ${TM[c.a].nick} (listone +${Math.round(c.diff*10)/10} cr)`);mov(c.a,c.v,`Compensazione scambio con ${TM[c.da].nick}`)}
@@ -1594,7 +1602,8 @@ const c01=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dDraft=()=>G&&G.cfg.dd||TURNI[Math.max(0,k0()-1)][0];
 const giorniDa=d=>Math.round((Date.parse(oggiIT())-Date.parse(d))/864e5);
 /* resa di ADESSO: metà valore di stagione, metà ultime 6 partite; zero se è fuori per infortunio */
-function ora(n){const o=PL[n];if(!o||injOut2(n))return 0;const v=val(n),g=o.g;if(g.length<4)return v;return v*.85+emax(g.slice(-6).map(x=>x.v),2)*.15}
+let SANI=null;/* (10/12) con la clausola: chi sarà già guarito quando lo scambio scatta conta come sano */
+function ora(n){const o=PL[n];if(!o||injOut2(n)&&!(SANI&&SANI.has(n)))return 0;const v=val(n),g=o.g;if(g.length<4)return v;return v*.85+emax(g.slice(-6).map(x=>x.v),2)*.15}
 /* RADAR ESPLOSIONE 0-100: 55% PDK nascosti (resa al minuto × minuti che gli mancano per arrivare a 32') + 45% segnali che i minuti stanno arrivando */
 let SCC={};
 function radar(n){const o=PL[n],Z={i:0,why:[],nasc:0,dMin:0,dV:0};if(!o)return Z;const key=n+"|"+o.g.length;if(SCC[key])return SCC[key];SCC[key]=Z;
@@ -1637,7 +1646,8 @@ function motivoBB(b,gets,gives,cr,e){const pv=e&&e.pv;if(!pv)return false;
 /* (9/12/2026) niente ritorni: un giocatore non torna (tra bot) alla squadra che l'ha ceduto negli ultimi 12 turni */
 const tornaDa=(n,t)=>{const k=effK();return(G.mosse||[]).some(m=>m.tipo==="tr"&&m.k>=k-12&&((m.a===t&&m.da.includes(n))||(m.b===t&&m.ricevi.includes(n))))};
 const mossoDaPoco=n=>{const k=effK();return(G.mosse||[]).some(m=>m.tipo==="tr"&&m.k>=k-2&&(m.da.includes(n)||m.ricevi.includes(n)))};/* true mentre due bot trattano tra loro: si accetta anche la pari */
-function pianoEval(b,dai,ricevi,cr){const k=effK(),SB=statoB(b),f=SB.f,L=(roseNow()[b]||[]).filter(n=>!spFuoriB(n,b,k)),L2=L.filter(n=>!ricevi.includes(n)).concat(attivi(dai)),n0=resaSq(L)||1,fr=KV&&KV>k?Math.max(0,NT-KV+1)/Math.max(1,NT-k+1):1;let dn=(resaSq(L2)-n0)/n0*fr;/* con la clausola l'effetto sul quintetto arriva solo nei turni dopo la scadenza (a fine stagione: zero) */
+function pianoEval(b,dai,ricevi,cr){const k0_=effK();if(KV&&KV>k0_&&!SANI){const d0=KV>NT?"9999":TURNI[Math.min(NT,KV)-1][0],S=new Set(dai.filter(n=>{if(!injOut2(n))return false;const r=injRit(n);return r&&r.da&&r.da<=d0}));if(S.size){SANI=S;try{return pianoEval(b,dai,ricevi,cr)}finally{SANI=null}}}
+  const k=effK(),SB=statoB(b),f=SB.f,L=(roseNow()[b]||[]).filter(n=>!spFuoriB(n,b,k)),L2=L.filter(n=>!ricevi.includes(n)).concat(attivi(dai)),n0=resaSq(L)||1,fr=KV&&KV>k?Math.max(0,NT-KV+1)/Math.max(1,NT-k+1):1;let dn=(resaSq(L2)-n0)/n0*fr;/* con la clausola l'effetto sul quintetto arriva solo nei turni dopo la scadenza (a fine stagione: zero) */
   const fi=dai.reduce((a,n)=>a+futV(n),0)+(cr||0)*CRP(),SF=sellF(b),fo=ricevi.reduce((a,n)=>a+(SF.includes(n)?futV(n)*valF(b,n)/Math.max(1,mvT(n)):futV(n)*Math.min(1,fidF(b,n))),0)||1/* (10/12) chi l'ha deluso conta meno anche nel progetto */,df=(fi-fo)/fo;/* chi è fuori per una speciale in scadenza vale solo quanto si perderebbe a tenerlo */
   /* (9/12/2026) QUOTE TITOLO: di quanto cambia la probabilità di vincere il titolo (regular season + turni di playoff, con le partite NBA di quei turni e i rientri dagli infortuni) */
   let dT=0;try{dT=tDelta(b,L,L2)}catch(e){dT=0}
@@ -1815,6 +1825,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
     try{if(cacciaGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(fidGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(ponteGiro(usati,d))ch=true}catch(e){console.error(e)}
+    try{if(clGiro(usati,d))ch=true}catch(e){console.error(e)}
     let fatti=0;try{for(const c of mercatoTutto(usati)){if(fatti>=2)break;if(usati.has(c.a)||usati.has(c.b))continue;if(rng("bt",c.a,c.b,d)>.35*(TM[c.a].P.act+TM[c.b].P.act)/2+.1)continue;bbEsegui(c.a,c.b,c.s);usati.add(c.a);usati.add(c.b);fatti++;ch=true}}catch(e){console.error(e)}
     /* scambi a 3 o 4 squadre tra bot (giro "a ragnatela") se oggi non c'è stato altro */
     if(fatti<2)try{const cy=cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}}
@@ -1861,7 +1872,7 @@ function motivoTxt0(b,gets,gives,cr,e){const pv=e&&e.pv;if(!pv)return"affare all
   if(pv.f==="meta"&&pv.df>=.04)return`nel mezzo: affare per il futuro (${pc1(pv.df)})`;if(pv.f==="meta"&&pv.dn>0)return`nel mezzo: quintetto ${pc1(pv.dn)} senza smontare la squadra`;
   if(cr>0)return`incassa ${cr} crediti`;return"giocatori più nel suo stile"}
 /* esegue uno scambio tra bot e ne scrive il perché nella mossa */
-function bbEsegui(a,b,s,why){const r=eseguiScambio(a,b,s.da,s.ricevi,s.cr||0);if(r&&r.ok!==false){const m=G.mosse.slice().reverse().find(x=>x.tipo==="tr"&&x.a===a&&x.b===b);if(m){m.bb=1;m.why=why||{[a]:s.wa||"",[b]:s.wb||""};m.dn={[a]:s.dA||0,[b]:s.dB||0}}}return r}
+function bbEsegui(a,b,s,why){const r=eseguiScambio(a,b,s.da,s.ricevi,s.cr||0,s.kv||null);if(r&&r.ok!==false){const m=G.mosse.slice().reverse().find(x=>x.tipo==="tr"&&x.a===a&&x.b===b);if(m){m.bb=1;m.why=why||{[a]:s.wa||"",[b]:s.wb||""};m.dn={[a]:s.dA||0,[b]:s.dB||0}}}return r}
 /* SCAMBI A 3 E A 4 SQUADRE TRA BOT ("a ragnatela"): A vuole da B, B vuole da C, C vuole da A (o un giro a 4).
    Ogni squadra dà un giocatore e ne riceve uno dello stesso ruolo, senza crediti; ognuna deve avere il suo motivo pratico ed entro il range (±5%, ±7% tra amici) */
 function cicliBot(skip){const R=roseNow(),k=effK(),T=BOT.filter(t=>!skip.has(t)&&!gonfio(t));if(T.length<3)return null;const own={},cand={};
@@ -1877,7 +1888,7 @@ function cicliBot(skip){const R=roseNow(),k=effK(),T=BOT.filter(t=>!skip.has(t)&
       for(const D of T){if(D===X||D===B||D===C)continue;for(const o3 of OK[D]){if(o3.y!==b)continue;if(has(C,o3.x,o1.y))prova([[X,o1.y,a],[B,a,b],[D,b,o3.x],[C,o3.x,o1.y]])}}}}}
   if(!best)return null;const L=best.L,teams=L.map(z=>z[0]),mv=[];/* chi riceve z[1] lo prende da chi ce l'ha */L.forEach(([X,y,x])=>mv.push([y,own[y],X]));
   const why={};L.forEach(([X,y,x])=>{const o=has(X,y,x);why[X]=motivoTxt(X,[y],[x],0,o.e)});return{teams,mv,why,dn:Object.fromEntries(L.map(([X,y,x])=>[X,(has(X,y,x).e.pv||{}).dn||0]))}}
-function scambioBot(a,b,foc,inc,O){O=O||{};/* inc = giocatore che a vuole per forza cedere (il giocatore in più) */const R=roseNow(),k=effK();let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
+function scambioBot(a,b,foc,inc,O){O=O||{};/* inc = giocatore che a vuole per forza cedere (il giocatore in più) */const R=roseK(KV),k=effK();/* con una clausola attiva (KV) si ragiona sulle rose di quel turno: si può girare chi arriverà */let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
   /* tra bot: i crediti (anche promessi sui premi futuri) pareggiano i valori, i giocatori fuori per speciale entrano come aggiunte; si chiude solo se a tutti e due arriva qualcosa più in linea col proprio progetto */
   const prova=(da,ri)=>{prova1(da,ri,null);if(attivi(da).length&&attivi(ri).length)prova1(da,ri,0)};/* con i crediti che pareggiano, oppure secco (senza crediti): lì vale la tolleranza */
   const prova1=(da,ri,cr0)=>{if(inc&&!da.includes(inc))return;if(O.tgt&&!ri.includes(O.tgt))return;if(O.vend&&!da.includes(O.vend))return;if([...da,...ri].some(n=>mossoDaPoco(n)))return;if(ri.some(n=>tornaDa(n,a))||da.some(n=>tornaDa(n,b)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n),0))/CRP();if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=cr0!=null?cr0:Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;if(cr0!=null&&Math.abs(raw)<2)return;
@@ -4471,6 +4482,25 @@ const trPc=x=>(x>=0?"+":"−")+Math.abs(Math.round(x*100))+"%";
 function trTxt(b,n){const I=trInfo(n),M=trM(b,n);if(!I||!I.ok||Math.abs(M-1)<.02)return"";const sc=I.ch.slice().reverse().map(trPc).join(", ");
   return I.dir>0?`il suo valore sale da settimane (${sc} alle ultime domeniche) e io anticipo il trend: per me vale già un ${Math.round((M-1)*100)}% in più`:`il suo valore scende da settimane (${sc} alle ultime domeniche) e io anticipo il trend: per me vale già un ${Math.round((1-M)*100)}% in meno`}
 
+/* ============ I BOT E LE CLAUSOLE (regola di Francesco, 10/12/2026) ============
+   1) ACQUISTO CON CLAUSOLA: chi gioca per vincere punta un giocatore forte ma rotto di chi ricostruisce (o sta nel mezzo) e lo prende con la
+      clausola al turno del rientro (se cade in regular season) o a fine stagione: fino ad allora restano tutti dove sono.
+   2) RIVENDITA A CATENA: chi ha un giocatore in arrivo con una clausola può già girarlo, ma solo con una clausola dallo stesso turno in poi.
+   Il giocatore promesso invece è bloccato per chi lo ha adesso. Al massimo uno di questi scambi al giorno in tutta la lega. */
+function clGiro(usati,d){let fatti=0;const k=effK();if(k>NREG)return 0;try{
+  /* 1) rivendita a catena */
+  for(const b of BOT){if(fatti||usati.has(b))continue;const IN=clIn(b);if(!IN.length)continue;if(rng(d+"|clr|"+b)>.12+.2*TM[b].P.act)continue;
+    for(const n of IN){const m=impegnato(n);if(!m)continue;const kv=m.k;const C=BOT.filter(t=>t!==b&&!usati.has(t)).sort((p,q)=>rng(d+"|clc|"+b+p)-rng(d+"|clc|"+b+q)).slice(0,4);let ok=false;
+      for(const t of C){const s=withKV(kv,()=>scambioBot(b,t,null,null,{vend:n}));if(s){s.kv=kv;s.wa=`gira ${n}, che gli arriva ${clTxt(kv)}: stessa clausola`;bbEsegui(b,t,s);usati.add(b);usati.add(t);fatti++;ok=true;break}}if(ok)break}}
+  /* 2) acquisto di un infortunato con clausola */
+  if(!fatti)for(const b of BOT){if(fatti||usati.has(b)||faseB(b)!=="compra")continue;if(rng(d+"|cla|"+b)>.1+.15*TM[b].P.act)continue;
+    const R=roseNow(),C=[];BOT.filter(t=>t!==b&&!usati.has(t)&&faseB(t)!=="compra").forEach(t=>(R[t]||[]).forEach(n=>{if(!injOut2(n)||impegnato(n)||mossoDaPoco(n)||spFuoriB(n,t,k))return;const r=injRit(n);if(!r||!r.da)return;const kv=TURNI.findIndex(x=>x[0]>=r.da)+1;if(kv<k+2||kv>NREG)return;if(mvT(n)<CREF*.6)return;C.push({n,t,kv,v:mvT(n)})}));
+    C.sort((x,y)=>y.v-x.v);for(const x of C.slice(0,3)){const s=withKV(x.kv,()=>scambioBot(b,x.t,null,null,{tgt:x.n}));if(s){s.kv=x.kv;s.wa=`prende ${x.n} (rotto, rientra il ${dIt(injRit(x.n).da)}) con la clausola ${clTxt(x.kv)}: lo paga meno e non perde nessuno adesso`;bbEsegui(b,x.t,s);usati.add(b);usati.add(x.t);fatti++;break}}}
+}catch(e){console.error(e)}return fatti}
+/* scheda squadra: chi arriva e chi parte con una clausola */
+function clRosaTxt(t){try{const now=roseNow()[t]||[],IN=clIn(t),OUT=now.filter(n=>impegnato(n)&&impDove(n)!==t);if(!IN.length&&!OUT.length)return"";
+  return`<div class="muted" style="margin:6px 0">📅 Scambi con clausola: ${IN.map(n=>`🔜 <b>${H(n)}</b> arriva ${clTxt(impegnato(n).k)} (si può già girare con una clausola da quel turno)`).concat(OUT.map(n=>`🔒 <b>${H(n)}</b> va ai ${TM[impDove(n)].nick} ${clTxt(impegnato(n).k)} (non si può più cedere)`)).join(" · ")}</div>`}catch(e){return""}}
+
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
 /* in casa la maglia chiara, in trasferta quella colorata (turno k) */
@@ -4919,7 +4949,7 @@ function vSquadra(t){const c=TM[t],st=classifica(),pos=st.findIndex(x=>x.t===t),
   const mov=(G.cassa||[]).filter(x=>x.t===t),ent=mov.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0),usc=mov.filter(x=>x.v<0).reduce((a,x)=>a-x.v,0);
   const info=`${cassaBox(t,1,lst)}${t!==ME?`<p class="note cdgm">GM bot ${H(c.gm)}: ${H(c.stile)}.</p>`:""}`;
   return`<button class="gback" data-cd="sqx">‹ Indietro</button>${head}${info}${tab}
-  <div class="court" style="--tc:${c.bg};border-color:${shade(c.bg,.45)};border-left:0;border-right:0">${court}${onC}</div>${panca}
+  <div class="court" style="--tc:${c.bg};border-color:${shade(c.bg,.45)};border-left:0;border-right:0">${court}${onC}</div>${panca}${clRosaTxt(t)}
   ${fuori.length?`<p class="note">Fuori per trade speciale (restano in rosa, non giocano): ${fuori.map(H).join(", ")}.</p>`:""}
   <h4 class="drplh">Rosa · ${R.length} giocatori<span></span></h4><div class="cdlist cdsqr">${R.map((n,i)=>{const o=PL[n],nr=i===0||PL[R[i-1]].r!==o.r?`<h5 class="lbrh"><span>${RN3[o.r]}</span><small>${R.filter(x=>PL[x].r===o.r).length} · per media</small></h5>`:"";return`${nr}<button class="cdrow" data-cd="pl" data-n="${H(n)}"><span class="cdj">${maglia(t,n)}</span><span class="cdnm"><b>${H(n)}${injOut2(n)?" 🚑":""}${spFuoriB(n,t,k)?" ⛔":""}</b><small>${RN[o.r]} · ${H(o.nba)} · ${o.age} anni · listone ${o.q}${cr[n]?` · draft ${cr[n]} cr`:""}</small></span><span class="pdkx ${lvl(val(n))}"><b>${f1(val(n))}</b></span><span class="cdv">${f1(o.avg)}<small>${o.g.length} p.</small></span></button>`}).join("")}</div>
   ${lbLive(t)}
@@ -5123,10 +5153,13 @@ const msBar=ms=>{let o=0,a=0;try{o=(G.offerte||[]).filter(x=>x.stato==="aperta")
 function vMerc(){if(!roseBase())return needRose();const ms=["sto","ann"].includes(BDV.ms)?BDV.ms:"merc";
   return`${msBar(ms)}${ms==="sto"?vStorico():ms==="ann"?vAnn():vMerc0()}`}
 function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};const k=effK(),aperto=k<=NREG;
-  const R=roseNow(),T=BDV.tr,b=T.b,my=(R[ME]||[]),his=(R[b]||[]);T.dai=T.dai.filter(n=>my.includes(n)&&!impegnato(n));T.ricevi=T.ricevi.filter(n=>his.includes(n)&&!impegnato(n));if(T.kv&&T.kv<=k)T.kv=null;
+  const R=roseNow(),T=BDV.tr,b=T.b,my=(R[ME]||[]).concat(clIn(ME)),his=(R[b]||[]).concat(clIn(b));/* (10/12) chi arriva con una clausola si può già girare, con una clausola dallo stesso turno in poi */
+  const okP=(n,w)=>!impegnato(n)||impDove(n)===w;T.dai=T.dai.filter(n=>my.includes(n)&&okP(n,ME));T.ricevi=T.ricevi.filter(n=>his.includes(n)&&okP(n,b));if(T.kv&&T.kv<=k)T.kv=null;
+  {const need=clNeed([...T.dai,...T.ricevi]);if(need>k&&(!T.kv||T.kv<need))T.kv=need}
   const of=(G.offerte||[]).filter(o=>o.stato==="aperta");
   const ok=stessiRuoli(T.dai,T.ricevi)&&quoteOk(attivi(my.filter(n=>!T.dai.includes(n)).concat(T.ricevi))),c=ok?compens(ME,b,T.dai,T.ricevi):null;
-  const lst=(L,sel,w)=>L.slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)).map(n=>impegnato(n)?`<button class="cdpick bdimp" disabled><span>${RS[PL[n].r]}</span><b>${H(n)} <small class="bdfz">${impTxt(n)}</small></b><em>🔒</em></button>`:`<button class="cdpick${sel.includes(n)?" on":""}" data-cd="trp" data-w="${w}" data-n="${H(n)}"><span>${RS[PL[n].r]}</span><b>${H(n)}${spFuoriM(n,k)?` <small class="bdfz">fuori · aggiunta libera</small>`:""}</b><em>${Math.round(dv(n))}<small> · ${PL[n].q}</small></em></button>`).join("");
+  const w0=w=>w==="d"||w==="dai"||w==="me"?ME:b;
+  const lst=(L,sel,w)=>L.slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)).map(n=>impegnato(n)&&impDove(n)!==w0(w)?`<button class="cdpick bdimp" disabled><span>${RS[PL[n].r]}</span><b>${H(n)} <small class="bdfz">${impTxt(n)}</small></b><em>🔒</em></button>`:`<button class="cdpick${sel.includes(n)?" on":""}" data-cd="trp" data-w="${w}" data-n="${H(n)}"><span>${RS[PL[n].r]}</span><b>${H(n)}${spFuoriM(n,k)?` <small class="bdfz">fuori · aggiunta libera</small>`:""}${impegnato(n)?` <small class="bdfz">🔜 arriva ${clTxt(impegnato(n).k)} · solo con clausola da quel turno</small>`:""}</b><em>${Math.round(dv(n))}<small> · ${PL[n].q}</small></em></button>`).join("");
   const qa=T.dai.reduce((s,n)=>s+PL[n].q,0),qb=T.ricevi.reduce((s,n)=>s+PL[n].q,0);
   const ofc=o=>{const cc=compens(o.b,ME,o.da,o.ricevi);return`<div class="bdofc" style="--tc:${TM[o.b].bg}"><div class="cdrsh">${lg(o.b,"s")}<b>${TM[o.b].name}</b><em>scade ${dIt(o.scade)}</em></div><p>Ti danno <b>${o.da.map(n=>H(nmF(n))).join(", ")}</b>${o.cr>0?` + ${o.cr} cr`:""} · chiedono <b>${o.ricevi.map(n=>H(nmF(n))).join(", ")}</b>${o.cr<0?` + ${-o.cr} cr`:""}${cc?` · ${cc.da===ME?"paghi":"incassi"} ${cc.v} cr di compensazione`:""}</p><div class="cdrow2"><button class="cdbtn" data-cd="ofok" data-id="${o.id}">Accetta</button><button class="cdbtn alt" data-cd="ofno" data-id="${o.id}">Rifiuta</button><button class="cdbtn alt" data-cd="cht" data-t="${o.b}">💬 Chat</button></div></div>`};
   const tr=G.mosse.filter(m=>m.tipo==="tr").slice().reverse();
@@ -5738,8 +5771,8 @@ function vThread(th){const C=CH(),L0=C.th[th]||[],dl=C.del&&C.del[th],L=(dl?L0.f
   let h=st>0?`<button class="bdmore" data-cd="chmore">⬆ Messaggi precedenti <small>${st}</small></button>`:"",pd="";for(let i=st;i<L.length;i++){const m=L[i],d=dRome(m.ts);if(d!==pd){h+=`<div class="bddate"><span>${dLab(m.ts)}</span></div>`;pd=d}h+=bolla(th,m,L[i-1])}
   const TY=typing(th);if(TY)h+=`<div class="bdmsg">${isG(th)&&TY!=="…"?`<span class="bdav tc" style="--tc:${TM[TY].bg};--tr:${TM[TY].trim}">${badgeT(TY)}</span>`:""}<div class="bdbub2 typ"><span></span><span></span><span></span></div></div>`;
   const grp=isG(th),b=th;
-  let comp="";if(!grp&&BDV.comp){const R=roseNow(),T=BDV.comp,my=(R[ME]||[]),his=(R[b]||[]);T.dai=T.dai.filter(n=>my.includes(n)&&!impegnato(n));T.ricevi=T.ricevi.filter(n=>his.includes(n)&&!impegnato(n));
-    const lst=(L2,sel,w)=>L2.filter(n=>!impegnato(n)).slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)).map(n=>`<button class="cdpick${sel.includes(n)?" on":""}" data-cd="chp" data-w="${w}" data-n="${H(n)}"><span>${RS[PL[n].r]}</span><b>${H(n)}${spFuoriM(n,effK())?` <small class="bdfz">fuori</small>`:""}</b><em>${f1(val(n))}<small> · ${PL[n].q}</small></em></button>`).join("");
+  let comp="";if(!grp&&BDV.comp){const R=roseNow(),T=BDV.comp,my=(R[ME]||[]).concat(clIn(ME)),his=(R[b]||[]).concat(clIn(b)),okP=(n,w)=>!impegnato(n)||impDove(n)===w;T.dai=T.dai.filter(n=>my.includes(n)&&okP(n,ME));T.ricevi=T.ricevi.filter(n=>his.includes(n)&&okP(n,b));{const need=clNeed([...T.dai,...T.ricevi]);if(need>effK()&&(!T.kv||T.kv<need))T.kv=need}
+    const lst=(L2,sel,w)=>L2.filter(n=>okP(n,L2===my?ME:b)).slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)).map(n=>`<button class="cdpick${sel.includes(n)?" on":""}" data-cd="chp" data-w="${w}" data-n="${H(n)}"><span>${RS[PL[n].r]}</span><b>${H(n)}${spFuoriM(n,effK())?` <small class="bdfz">fuori</small>`:""}${impegnato(n)?` <small class="bdfz">🔜 ${clTxt(impegnato(n).k)}</small>`:""}</b><em>${f1(val(n))}<small> · ${PL[n].q}</small></em></button>`).join("");
     const ok=stessiRuoli(T.dai,T.ricevi);
     comp=`<div class="bdcomp"><div class="bdcomph"><b>🔁 Proposta ai ${TM[b].nick}</b><button data-cd="chcomp">✕</button></div><div class="cdtr"><div><h5>Dai</h5>${lst(my,T.dai,"d")}</div><div><h5>Ricevi</h5>${lst(his,T.ricevi,"r")}</div></div>
     <div class="bdcrw"><div class="bdcrh"><b id="bdcrl">${crLab(T.cr)}</b><small>max: tu ${capCr(ME)} · loro ${capCr(b)}</small></div>
