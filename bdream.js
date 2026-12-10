@@ -1345,7 +1345,7 @@ function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const s
   const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));
   /* esca: chi lancia un nome che non gli interessa si ferma presto (gli altri pagano il loro prezzo di sempre) */
   const ES=DS.cur&&DS.cur.esca===t&&DS.cur.n===n?Math.max(1,Math.round(pr*(.3+.3*hx(DS.seed+"|es|"+t+"|"+n)))):1e9;
-  const v0=Math.min(Math.round(dTetto(N)*(.93+.1*hash(DS.seed+t+"tetto"))*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4),Math.max(1,Math.round(pr*pv*(.9+.22*hash(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT)));
+  const v0=Math.min(Math.round(((DBND.m&&(DBND.m[n]??99)<2)?1:DTF)*dTetto(N)*(.93+.1*hash(DS.seed+t+"tetto"))*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4),Math.max(1,Math.round(pr*pv*(.9+.22*hash(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT)));
   const B=dBanda(n),v=B?Math.max(B[0],Math.min(B[1],v0)):v0;
   /* CRESCITA DEI 1000+: il bot tiene da parte la sua quota per pagare al minimo della forchetta i giocatori da 1000+ di valore che devono ancora uscire */
   return Math.min(ES,dCap(t),Math.max(1,RS0-dQuota(t,n)),v)}
@@ -1354,13 +1354,19 @@ let DPRV_UM=null;/* persone vere durante la previsione della stanza segreta (lì
 function dQuota(t,n){const UM=DPRV_UM||ORD.filter(x=>!BOT.includes(x));if(UM.includes(t)||(DBND.m&&(DBND.m[n]??99)<20)||(PL[n]&&dMille(PL[n])))return 0;/* i primi 20 restano al loro prezzo fisso */const pres=dPres(),G=dPool().filter(o=>o.n!==n&&!pres.has(o.n)&&dMille(o)&&dNeed(t,o.r));if(!G.length)return 0;
   const att=ORD.filter(x=>!UM.includes(x)&&dSlots(x)>0).length||1,fl=G.map(o=>dBanda(o.n)[0]).sort((a,b)=>b-a);
   /* quota: la sua parte dei minimi ancora da pagare, al massimo per tanti giocatori quanti posti gli restano (meno questo) */
-  const k=Math.max(0,dSlots(t)-1),tot=fl.reduce((a,b)=>a+b,0);return Math.min(fl.slice(0,k).reduce((a,b)=>a+b,0),Math.round(tot*1.3/att))}
+  const k=Math.max(0,dSlots(t)-1),tot=fl.reduce((a,b)=>a+b,0);return Math.min(fl.slice(0,k).reduce((a,b)=>a+b,0),Math.round(tot*DQF/att))}
 /* (10/12, Francesco) FORCHETTA DI PREZZO dal valore dynasty (valore/cr): il momento di uscita sposta il prezzo solo dentro la forchetta.
    I bot sanno che un giocatore così vale tra X e Y: non lo strapagano se esce presto (devono tenere i crediti per gli altri della fascia)
    e non lo lasciano andare sotto il minimo se esce tardi. I primi 20 hanno già il loro tetto fisso; dal 101° in giù i prezzi bassi sono normali */
 let DBND={k:null};function dBanda(n){const k=N+"|"+(prezzi.c?1:0);if(DBND.k!==k){DBND={k,m:{}};dPool().slice().sort((a,b)=>(b.D||0)-(a.D||0)).forEach((o,i)=>DBND.m[o.n]=i)}
-  const r=DBND.m[n],D=PL[n]&&PL[n].D||0;if(r==null||r<20||!D)return null;
-  if(r<60||D>=1000)return[Math.round(D/30),Math.round(D/23)];if(r<100)return[Math.round(D/70),Math.round(D/48)];return[1,Math.max(2,Math.round(D/90))]}
+  const r=DBND.m[n],D=PL[n]&&PL[n].D||0,P=DBP;if(r==null||!D)return null;
+  /* (10/12, Francesco) valore/cr: 1500+ tra rosso e giallo (verde solo di rado), 1200–1500 al massimo verde, 1000–1200 verde alto quasi viola solo a volte.
+     I primi 20 tengono il loro tetto fisso (Wembanyama ~30, Jokić ~24): per loro c'è solo il minimo */
+  if(r<20){const pr=prezzi()[n]||1;return[Math.min(Math.ceil(D/P.a),Math.round(dTetto(N)*.93*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4)),1e9]}
+  if(D>=1500)return[Math.ceil(D/P.a),Math.round(D/P.ca)];if(D>=1200)return[Math.ceil(D/P.b),Math.round(D/P.cb)];if(D>=1000)return[Math.ceil(D/P.c),Math.round(D/P.cc)];
+  if(r<60)return[Math.ceil(D/P.d),Math.round(D/P.cd)];if(r<100)return[Math.round(D/P.e),Math.round(D/P.ce)];return[1,Math.max(2,Math.round(D/P.f))]}
+/* (10/12) tarature scelte coi test di equità a 16: DTF = tetto dei top dal 3° al 20° (Wembanyama e Jokić restano al loro), DQF = quota che i bot tengono per i 1000+ */
+let DTF=.82,DQF=1.8;let DBP={a:23,ca:17,b:25.5,cb:19,c:27.5,cc:21,d:40,cd:30,e:80,ce:55,f:110};
 /* (9/12) PIANO PER RUOLI: in campo vanno 4 guardie, 4 ali e 2 centri (capitano ×1,5, dal 7° in poi ×0,5). Un ruolo lasciato scoperto costa partite.
    Il bot sa: quanti titolari buoni restano in ogni ruolo contro quanti posti da titolare servono ancora a tutti (urgenza), quanto ha speso per ruolo
    rispetto al mercato (le quote dei prezzi), e tiene da parte i crediti per coprire i titolari che gli mancano negli altri ruoli */
