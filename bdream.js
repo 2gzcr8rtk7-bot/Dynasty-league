@@ -1337,19 +1337,15 @@ function dPush(t,n,b){const c=DS.cur;if(!c||c.n!==n||!c.lead||c.lead===t)return 
   const caps=ORD.filter(x=>dSlots(x)>0).map(dCap),avg=caps.reduce((a,x)=>a+x,0)/Math.max(1,caps.length);if(!um&&dCap(L)<avg*1.2)return b;
   if(b<(c.p||0)*.8)return b;if(hx(DS.seed+"|push|"+t+"|"+n)>.3+.35*(TM[t].P.act??.5))return b;return Math.round(b*(1.05+.07*hx(DS.seed+"|pu2|"+t+"|"+n)))}
 /* offerta massima (segreta) del bot: valore per il suo carattere e i suoi gusti, ritmo dei crediti, scarsità del ruolo, momento del draft, obiettivi e voglia di non lasciare crediti */
-/* prezzo massimo di un top nel draft: tetto della stella (cresce col numero di squadre) scalato sul suo prezzo di listino */
-const dTopMax=n=>{const pr=prezzi()[n]||1;return Math.min(Math.round(pr*1.7+4),Math.round(dTetto(N)*1.03*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)))};
 function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
-  const pv=dBv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
-  const star=TM[t].P.star>1.1&&prezzi()[n]>=35?1.12:1,save=TM[t].P.spend<.5&&sl>4?.94:1,X=dCtx(t,n);
+  /* (10/12, Francesco) PREZZI COME IL DRAFT DI SEMPRE (prima delle modifiche del 9/12): i top hanno un tetto fisso (Wembanyama ~141), così i bot non bruciano crediti
+     e non nascono troppe occasioni dopo. Cambia solo l'ordine in cui escono i giocatori (stili, gusti, esche) */
+  const pv=bv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
+  const star=TM[t].P.star>1.1&&prezzi()[n]>=35?1.12:1,save=TM[t].P.spend<.5&&sl>4?.94:1;
   const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));
-  const base=dPush(t,n,Math.max(1,Math.round(pr*pv*(.9+.22*hx(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT*X.m)));
+  /* esca: chi lancia un nome che non gli interessa si ferma presto (gli altri pagano il loro prezzo di sempre) */
   const ES=DS.cur&&DS.cur.esca===t&&DS.cur.n===n?Math.max(1,Math.round(pr*(.3+.3*hx(DS.seed+"|es|"+t+"|"+n)))):1e9;
-  /* (10/12, Francesco) I TOP (primi N del listino) vanno al loro MASSIMO, come sempre (es. Wembanyama 141): uguale per tutti i bot che hanno posto e crediti.
-     Solo se esce in un momento buono si sconta un po' (al massimo −6%): a draft avviato, o in una "serata fredda" del draft */
-  if(dRk(n)<N&&!(DS.cur&&DS.cur.esca===t&&DS.cur.n===n)){const M=dTopMax(n),fa=DS.log.length/Math.max(1,N*NROSA),sc=(fa>.15?.03*Math.min(1,(fa-.15)/.2):0)+(hx(DS.seed+"|fr|"+n)<.3?.03*hx(DS.seed+"|fr2|"+n):0);
-    return Math.min(dCap(t),RS0,Math.round(M*(1-sc)))}
-  return Math.min(ES,dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hx(DS.seed+t+"tetto"))*X.tt*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round((pr*1.7+4)*X.tt),base)}
+  return Math.min(ES,dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hash(DS.seed+t+"tetto"))*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4),Math.max(1,Math.round(pr*pv*(.9+.22*hash(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT)))}
 /* (9/12) PIANO PER RUOLI: in campo vanno 4 guardie, 4 ali e 2 centri (capitano ×1,5, dal 7° in poi ×0,5). Un ruolo lasciato scoperto costa partite.
    Il bot sa: quanti titolari buoni restano in ogni ruolo contro quanti posti da titolare servono ancora a tutti (urgenza), quanto ha speso per ruolo
    rispetto al mercato (le quote dei prezzi), e tiene da parte i crediti per coprire i titolari che gli mancano negli altri ruoli */
@@ -1378,7 +1374,7 @@ function dFatt(t,n,cr){const o=PL[n],I=dInfo(),r=o.r,sl=Math.max(0,QUOTE[r]-dHav
   /* spesa sbilanciata: se finora ha speso tutto negli altri ruoli, in questo rilancia di più */
   if(cr){const tot=BUDGET-DS.bud[t],spent=DS.rose[t].filter(x=>PL[x[0]].r===r).reduce((a,x)=>a+x[1],0),def=(tot*I[r].sh-spent)/Math.max(1,(BUDGET-NROSA)*I[r].sh);if(def>0)f*=1+.5*Math.min(1,def)}
   /* sostegno minimo per ruolo: finché il migliore del ruolo è sotto il livello di un titolare medio della lega, chi lo porta sopra vale di più */
-  try{if(!DS._fl){DS._fl={};["G","F","C"].forEach(x=>{const v=dPool().filter(z=>z.r===x).map(z=>val(z.n)).sort((p,q)=>q-p);DS._fl[x]=Math.min(25,v[Math.max(0,N-1)]||20)})}const fl=DS._fl[r],b0=Math.max(0,...DS.rose[t].filter(x=>PL[x[0]].r===r).map(x=>val(x[0])));if(b0<fl&&val(n)>=fl&&(dRk(n)<N*1.2||DS.log.length>N*3))f*=1.18}catch(e){}
+  try{if(!DS._fl){DS._fl={};["G","F","C"].forEach(x=>{const v=dPool().filter(z=>z.r===x).map(z=>val(z.n)).sort((p,q)=>q-p);DS._fl[x]=Math.min(25,v[Math.max(0,N-1)]||20)})}const fl=DS._fl[r],b0=Math.max(0,...DS.rose[t].filter(x=>PL[x[0]].r===r).map(x=>val(x[0])));if(b0<fl&&val(n)>=fl)f*=1.18}catch(e){}
   return Math.max(.6,Math.min(1.7,f))}
 /* crediti da tenere da parte per i titolari che mancano negli altri ruoli (e negli altri posti di questo) */
 function dRiserva(t,n){const I=dInfo(),r0=PL[n].r;let res=0,slots=dSlots(t)-1;["G","F","C"].forEach(r=>{const sl=Math.max(0,QUOTE[r]-dHave(t,r)-(r===r0?1:0));res+=sl*Math.max(1,Math.round(I[r].res*.6));slots-=sl});return res+Math.max(0,slots)}
@@ -1439,7 +1435,11 @@ function dStrat(t,av0){if(!av0.length)return null;const P=TM[t].P,pr=prezzi(),h=
   /* ESCA: un nome che a lui interessa poco (non è nei suoi gusti, non è un suo obiettivo) ma che almeno 3 rivali vogliono: lo lancia sapendo che rilanceranno gli altri.
      Lui si ferma presto; se nessuno abbocca se lo tiene, ma a poco */
   else if(m==="esca")o=best(av.filter(z=>p(z.n)>=Math.max(10,per*.9)&&riv(z)>=3&&!ob.includes(z.n)&&z.r!==g.ruolo&&dGm(t,z.n)<=1.02&&dBv(t,z.n)<=mval(z.n)*1.05),z=>p(z.n)*Math.min(6,riv(z))*(1.25-dGm(t,z.n))*(1.2-Math.min(1,dBv(t,z.n)/Math.max(1,mval(z.n)))));
-  const tau=(g.stile==="stelle"?1.6:2.8)+(fase<.05?1:0);if(!o||m==="voglio"){m="voglio";o=tra(av,V,tau)}return{o,m}}
+  const tau=(g.stile==="stelle"?1.6:2.8)+(fase<.05?1:0);if(!o||m==="voglio"){m="voglio";o=tra(av,V,tau)}
+  /* (10/12, Francesco) I TOP ESCONO PRESTO, COME SEMPRE: l'ordine tra loro cambia a ogni draft, ma dopo i primi giri si chiamano quelli rimasti
+     (un top a metà draft, quando i bot hanno finito i crediti, sarebbe un regalo) */
+  const TOP=av.filter(z=>dRk(z.n)<N*1.2);if(TOP.length&&fase>=.08&&h("top")<Math.min(1,(fase-.08)/.1)&&m!=="esca"){m="voglio";o=tra(TOP,V,2)}
+  return{o,m}}
 function dAuto(){const c=DS.cur;if(!c||!c.n)return;if(BOT.includes(c.lead)&&MAN().every(m=>!dNeed(m,PL[c.n].r)||dCap(m)<=c.p||dSlots(m)<=0)){dAss();dNext()}}
 function dSnap(){const z=JSON.parse(JSON.stringify({bud:DS.bud,rose:DS.rose,ni:DS.ni,pk:DS.pk||0,cur:DS.cur,log:DS.log}));DS.hist=(DS.hist||[]).concat([z]).slice(-15)}
 function dAss(){const c=DS.cur;if(!c||!c.n)return;if(!dNeed(c.lead,PL[c.n].r)||dSlots(c.lead)<=0){DS.cur=null;return}dSnap();DS.rose[c.lead].push([c.n,c.p]);if(c.esca)(DS.esc=DS.esc||{})[c.n]=c.esca;DS.bud[c.lead]-=c.p;DS.log.push([c.n,c.lead,c.p]);DS.cur=null}
