@@ -2087,6 +2087,7 @@ function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=
   if(k>NREG)return{ok:false,txt:"Il mercato è chiuso fino alla prossima stagione."};
   if(!attivi(dai).length||attivi(dai).length!==attivi(ricevi).length)return{ok:false,txt:"Facciamo stesso numero di giocatori attivi dalle due parti, così le rose restano a 13. Quelli fuori per una trade speciale invece puoi aggiungerli liberi."};
   if(!stessiRuoli(dai,ricevi))return{ok:false,txt:`Non si può: ${RUOLI_TXT}.`};
+  {const mo=dai.map(n=>clPuo(ME,n,KV)).concat(ricevi.map(n=>clPuo(b,n,KV))).find(Boolean);if(mo)return{ok:false,txt:`Non si può: ${mo}.`}}/* (10/12) clausole: il promesso non si tocca, chi arriva si gira solo con clausola da quel turno */
   if(!quoteOk2(attivi(mine.filter(n=>!dai.includes(n)).concat(ricevi))))return{ok:false,txt:"Così resti senza abbastanza giocatori in un ruolo (servono almeno 4 G, 4 A, 2 C)."};
   const cb=compB(b,ricevi,dai);/* dal punto di vista del bot: dà ricevi, riceve dai */
   if(cr>0&&capCr(ME)<cr)return{ok:false,txt:`Mi offri ${cr} crediti ma, anche contando portafoglio e premi futuri, puoi arrivare a ${capCr(ME)} 😅`};if(cr<0&&capCr(b)<-cr)return{ok:false,txt:`Non ho ${-cr} crediti da darti: anche indebitandomi arrivo a ${capCr(b)}.`};
@@ -3594,9 +3595,9 @@ const mtCrOut=M=>Object.values(M.cr||{}).reduce((s,v)=>s+Math.max(0,v),0);
 const mtNome=M=>`Scambio a ${M.teams.length} · ${M.teams.map(t=>t===ME?"Tu":TM[t].nick).join(", ")}`;
 const rLab=L=>{const c={G:0,F:0,C:0};L.forEach(n=>{if(PL[n])c[PL[n].r]++});return["G","F","C"].filter(r=>c[r]).map(r=>`${c[r]} ${c[r]>1?RNP[r]:RN[r].toLowerCase()}`).join(" + ")||"nessuno"};
 /* controlla lo scambio: ritorna "" se va bene, altrimenti il problema (detto chiaro) */
-function mtCheck(M,a){a=a||ME;const R=roseNow(),k=effK();if(k>NREG)return"Il mercato è chiuso fino alla prossima stagione.";
+function mtCheck(M,a){a=a||ME;const R=roseK(M.kv),k=effK();if(k>NREG)return"Il mercato è chiuso fino alla prossima stagione.";
   if(M.teams.length<3||M.teams.length>6)return"Servono da 3 a 6 squadre.";
-  {const ip=M.mv.map(x=>x[0]).find(n=>impegnato(n));if(ip)return`${ip} è già impegnato in uno scambio con clausola (${impTxt(ip).slice(3)}).`}
+  {const mo=M.mv.map(x=>clPuo(x[1],x[0],M.kv)).find(Boolean);if(mo)return mo+".";}
   for(const x of M.mv){if(!(R[x[1]]||[]).includes(x[0]))return`${x[0]} non è più dei ${TM[x[1]].nick}.`;if(x[1]===x[2]||!M.teams.includes(x[2]))return`Scegli dove va ${x[0]}.`}
   for(const t of M.teams){const gv=mtGive(M,t),gt=mtGet(M,t),nm=t===a?"Tu":`I ${TM[t].nick}`;
     if(!attivi(gv).length&&!attivi(gt).length)return`${nm} non ${t===a?"sei":"sono"} dentro lo scambio: ogni squadra deve dare e ricevere almeno un giocatore attivo.`;
@@ -3640,7 +3641,7 @@ function mtRisp(M,cambiato){const now=Date.now(),PI=[];let t=now+1500;M.r=M.r||{
   const ut="(l'utente ha proposto lo scambio a "+M.teams.length+" squadre: "+M.mv.map(([n,f,to])=>`${n} dai ${f===ME?TM[ME].nick:TM[f].nick} ai ${to===ME?TM[ME].nick:TM[to].nick}`).join("; ")+(Object.keys(M.cr||{}).length?"; crediti: "+Object.entries(M.cr).filter(([k,v])=>v).map(([k,v])=>`${k===ME?TM[ME].nick:TM[k].nick} ${v>0?"+":""}${v}`).join(", "):"")+")";
   aiPiano(M.id,ut,PI,{d0:1500,onAt:(b,t2,dec)=>{if(dec)M.at[b]=t2},fine:t2=>{M.fine=t2}})}
 /* apre la chat di gruppo con la proposta */
-function mtApri(T){const M={id:"TM"+Date.now().toString(36)+Math.floor(Math.random()*99),teams:T.teams.slice(),mv:Object.entries(T.mv).map(([n,to])=>{const from=T.teams.find(t=>(roseNow()[t]||[]).includes(n));return[n,from,to]}),cr:Object.assign({},T.cr),stato:"aperta",ts:Date.now(),kv:T.kv&&T.kv>effK()?T.kv:null};
+function mtApri(T){const M={id:"TM"+Date.now().toString(36)+Math.floor(Math.random()*99),teams:T.teams.slice(),mv:Object.entries(T.mv).map(([n,to])=>{const from=impegnato(n)&&T.teams.includes(impDove(n))?impDove(n):T.teams.find(t=>(roseNow()[t]||[]).includes(n));return[n,from,to]}),cr:Object.assign({},T.cr),stato:"aperta",ts:Date.now(),kv:T.kv&&T.kv>effK()?T.kv:null};
   const e=mtCheck(M);if(e)return{ok:false,motivo:e};G.multi=(G.multi||[]).concat([M]);
   say(M.id,"sys",`${TM[ME].nick} ha creato il gruppo «${mtNome(M)}». Si chiude solo se dicono sì tutti.`);say(M.id,ME,mtF(pk(MTX.apre,"mtap",M.id),{n:M.teams.length}),{k:"mt",x:{id:M.id}});mtRisp(M,null);return{ok:true,M}}
 /* accetti il rilancio del bot b: aggiungi i crediti o il giocatore fuori per speciale, e si rivota */
@@ -3648,7 +3649,7 @@ function mtRilancio(M,b){const A=(M.ask||{})[b];if(!A||M.stato!=="aperta")return
   const e=mtCheck(M);if(e){say(M.id,"sys",`Non si può: ${e}`);return}say(M.id,ME,A.cr?`Ok ${nk(b)}, ci metto altri ${A.cr} crediti`:`Va bene, aggiungo ${H(A.add)}`,{k:"mt",x:{id:M.id}});mtRisp(M,b)}
 const mtTutti=M=>M.teams.filter(x=>x!==ME).every(b=>M.r&&M.r[b]==="ok"&&(M.at[b]||0)<=Date.now());
 /* esecuzione: crediti (anche a debito) e mosse a coppie (stesso turno). a = chi ha proposto, cr[b] = crediti di a verso b */
-function eseguiMulti(a,teams,mv,cr,id,kv){const M={teams,mv,cr:cr||{}},e=mtCheck(M,a);if(e)return{ok:false,motivo:e};const k0_=effK(),k=clK(kv),cl=k>k0_?1:0,N0=teams.length,pg=[];
+function eseguiMulti(a,teams,mv,cr,id,kv){const M={teams,mv,cr:cr||{},kv},e=mtCheck(M,a);if(e)return{ok:false,motivo:e};const k0_=effK(),k=clK(kv),cl=k>k0_?1:0,N0=teams.length,pg=[];
   teams.forEach(b=>{const v=M.cr[b]||0;if(!v||b===a)return;const p=v>0?a:b,r=v>0?b:a;pg.push(`${TM[p].nick} → ${TM[r].nick} ${Math.abs(v)} cr (${pagaCr(p,r,Math.abs(v),`Scambio a ${N0}`)})`)});
   for(let i=0;i<teams.length;i++)for(let j=i+1;j<teams.length;j++){const x=teams[i],y=teams[j],da=mv.filter(z=>z[1]===x&&z[2]===y).map(z=>z[0]),ri=mv.filter(z=>z[1]===y&&z[2]===x).map(z=>z[0]);
     if(da.length||ri.length)G.mosse.push({id:"m"+Date.now().toString(36)+i+j+Math.floor(Math.random()*99),tipo:"tr",a:x,b:y,da,ricevi:ri,comp:null,cr:0,k,ts:Date.now(),multi:id||1,...(cl?{cl:1,kf:k0_}:{})})}
@@ -3675,7 +3676,8 @@ function mtBar(M){if(!M||M.stato!=="aperta")return"";const now=Date.now(),bots=M
 function vMulti(n){const R=roseNow(),T=BDV.mt&&BDV.mt.n===n?BDV.mt:(BDV.mt={n,teams:[ME],mv:{},cr:{}});T.teams=T.teams.filter(t=>t===ME||BOT.includes(t)).slice(0,n);
   Object.keys(T.mv).forEach(p=>{const from=T.teams.find(t=>(R[t]||[]).includes(p));if(!from||!T.teams.includes(T.mv[p])||T.mv[p]===from)delete T.mv[p]});
   if(!T.teams.includes(T.open))T.open=ME;if(T.pop&&!T.teams.some(t=>(R[t]||[]).includes(T.pop)))T.pop=null;
-  const M={teams:T.teams,mv:Object.entries(T.mv).map(([p,to])=>[p,T.teams.find(t=>(R[t]||[]).includes(p)),to]),cr:T.cr},full=T.teams.length===n,err=full?mtCheck(M):`Scegli ancora ${n-T.teams.length} ${n-T.teams.length>1?"squadre":"squadra"} (tocca ＋).`,k=effK();
+  {const need=clNeed(Object.keys(T.mv));if(need>effK()&&(!T.kv||T.kv<need))T.kv=need}/* (10/12) chi arriva con una clausola si gira solo con una clausola da quel turno */
+  const M={teams:T.teams,mv:Object.entries(T.mv).map(([p,to])=>[p,(impegnato(p)&&T.teams.includes(impDove(p)))?impDove(p):T.teams.find(t=>(R[t]||[]).includes(p)),to]),cr:T.cr,kv:T.kv},full=T.teams.length===n,err=full?mtCheck(M):`Scegli ancora ${n-T.teams.length} ${n-T.teams.length>1?"squadre":"squadra"} (tocca ＋).`,k=effK();
   const nk=t=>t===ME?"Tu":TM[t].nick;
   const slots=`<div class="bdslots" style="--n:${Math.min(n,3)}">${Array.from({length:n},(_,i)=>{const t=T.teams[i];if(i===0)return`<div class="bdslot me">${lg(ME,"s")}<b>Tu</b><small>cassa ${saldo(ME)} cr</small></div>`;
     return t?`<div class="bdslot" style="--tc:${TM[t].bg}"><button class="bdslm" data-cd="tpko" data-m="m" data-i="${i}">${lg(t,"s")}<b>${TM[t].nick}</b><small>${({compra:"🏆 vince ora",meta:"⚖️ nel mezzo"})[statoB(t).f]||"🌱 rifonda"}</small></button><button class="bdslx" data-cd="mtrm" data-t="${t}" aria-label="Togli">✕</button></div>`:`<button class="bdslot add" data-cd="tpko" data-m="m"><i>＋</i><b>Squadra</b></button>`}).join("")}</div>`;
@@ -3684,10 +3686,10 @@ function vMulti(n){const R=roseNow(),T=BDV.mt&&BDV.mt.n===n?BDV.mt:(BDV.mt={n,te
     const head=`<button class="bdmthd" data-cd="mto" data-t="${t}">${lg(t,"s")}<span class="bdmtn"><b>${nk(t)}</b><small>${any?`dà ${gv.length} · riceve ${gt.length}${crT?` · ${crT}`:""}`:"nessun movimento"}</small></span>${any?`<em class="${okR?"ok":"ko"}">${okR?"✓ ruoli":"⚠ ruoli"}</em>`:""}<i>${op?"▴":"▾"}</i></button>`;
     const sum=any?`<div class="bdmtsum"><div><small>Dà</small>${gv.length?gv.map(p=>`<span>${RS[PL[p].r]} ${H(nomeB(p))} <i>→ ${nk(T.mv[p])}</i></span>`).join(""):"<span class=z>—</span>"}</div><div><small>Riceve</small>${gt.length?gt.map(p=>`<span>${RS[PL[p].r]} ${H(nomeB(p))}</span>`).join(""):"<span class=z>—</span>"}</div>${!okR?`<p>Dà ${rLab(attivi(gv))}, riceve ${rLab(attivi(gt))}: devono tornare gli stessi ruoli.</p>`:""}</div>`:"";
     if(!op)return`<div class="bdmtb" style="--tc:${TM[t].bg}">${head}${sum}</div>`;
-    const L=(R[t]||[]).slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)),oth=T.teams.filter(x=>x!==t);
+    const L=(R[t]||[]).concat(clIn(t)).slice().sort((x,y)=>"GFC".indexOf(PL[x].r)-"GFC".indexOf(PL[y].r)||val(y)-val(x)),oth=T.teams.filter(x=>x!==t);
     return`<div class="bdmtb op" style="--tc:${TM[t].bg}">${head}
-    <div class="bdmtl">${L.map(p=>{const to=T.mv[p];if(impegnato(p))return`<button class="cdpick bdimp" disabled><span>${RS[PL[p].r]}</span><b>${H(p)} <small class="bdfz">${impTxt(p)}</small></b><em>🔒</em></button>`;
-      return`<button class="cdpick${to?" on":""}${T.pop===p?" pop":""}" data-cd="mtp" data-n="${H(p)}"><span>${RS[PL[p].r]}</span><b>${H(p)}${spFuoriM(p,k)?` <small class="bdfz">fuori · aggiunta libera</small>`:""}</b><em>${to?`${lg(to,"s")}${nk(to)}`:Math.round(dv(p))}</em></button>${T.pop===p?`<div class="bddest"><small>Dove va ${H(p)}?</small><div>${oth.map(x=>`<button data-cd="mtd" data-n="${H(p)}" data-t="${x}" class="${to===x?"on":""}" style="--tc:${TM[x].bg}">${lg(x,"s")}${nk(x)}</button>`).join("")}${to?`<button class="z" data-cd="mtd" data-n="${H(p)}" data-t="">Resta</button>`:""}</div></div>`:""}`}).join("")}</div>
+    <div class="bdmtl">${L.map(p=>{const to=T.mv[p];if(impegnato(p)&&impDove(p)!==t)return`<button class="cdpick bdimp" disabled><span>${RS[PL[p].r]}</span><b>${H(p)} <small class="bdfz">${impTxt(p)}</small></b><em>🔒</em></button>`;
+      return`<button class="cdpick${to?" on":""}${T.pop===p?" pop":""}" data-cd="mtp" data-n="${H(p)}"><span>${RS[PL[p].r]}</span><b>${H(p)}${spFuoriM(p,k)?` <small class="bdfz">fuori · aggiunta libera</small>`:""}${impegnato(p)?` <small class="bdfz">🔜 arriva ${clTxt(impegnato(p).k)} · solo con clausola da quel turno</small>`:""}</b><em>${to?`${lg(to,"s")}${nk(to)}`:Math.round(dv(p))}</em></button>${T.pop===p?`<div class="bddest"><small>Dove va ${H(p)}?</small><div>${oth.map(x=>`<button data-cd="mtd" data-n="${H(p)}" data-t="${x}" class="${to===x?"on":""}" style="--tc:${TM[x].bg}">${lg(x,"s")}${nk(x)}</button>`).join("")}${to?`<button class="z" data-cd="mtd" data-n="${H(p)}" data-t="">Resta</button>`:""}</div></div>`:""}`}).join("")}</div>
     ${t!==ME?crSl(v,-capCr(t),capCr(ME),"mt",t,`cassa ${saldo(t)} · loro fino a ${capCr(t)} · tu fino a ${capCr(ME)}`):`<div class="bdmtc"><small>Puoi promettere fino a ${capCr(ME)} cr: i crediti si mettono nella scheda di ogni squadra.</small></div>`}
     ${sum}</div>`};
   return`${slots}${pqBox()}${full?`<p class="note bdmtnote">Apri una squadra e tocca un suo giocatore per scegliere dove va. Ogni squadra deve ricevere gli stessi ruoli che dà (chi è fuori per una trade speciale si aggiunge libero).</p>`:""}
@@ -6164,8 +6166,8 @@ const uffFetch=seed=>fetch("legabot/"+encodeURIComponent(seed)+".json?t="+Date.n
 /* ---- parte "ufficiale": la usa Claude per applicare i prompt nell'ordine in cui sono stati fatti (vale il primo) ---- */
 function uffApplica(op){const no=m=>({ok:false,motivo:m});KFIX=Math.max(k0(),Math.min(NT+1,+op.k||effK()));RC={};
   try{const R=roseNow(),t=op.t,asta=()=>(G.aste||[]).find(A=>A.stato==="open"&&A.n===op.n);
-    if(op.tipo==="tr"){if(!op.da.every(n=>(R[op.a]||[]).includes(n))||!op.ricevi.every(n=>(R[op.b]||[]).includes(n)))return no("le rose sono cambiate: uno dei giocatori non è più in quella squadra (affare già chiuso da un altro?)");if(KFIX>NREG)return no("mercato chiuso");return eseguiScambio(op.a,op.b,op.da,op.ricevi,op.cr||0,op.kv)}
-    if(op.tipo==="trm"){if(!op.mv.every(x=>(R[x[1]]||[]).includes(x[0])))return no("le rose sono cambiate: uno dei giocatori non è più in quella squadra");if(KFIX>NREG)return no("mercato chiuso");return eseguiMulti(op.a,op.teams,op.mv,op.cr||{},op.id,op.kv)}
+    if(op.tipo==="tr"){const Rk=roseK(op.kv);/* (10/12) con la clausola conta la rosa di quel turno: si può girare chi arriva con un'altra clausola */if(!op.da.every(n=>(Rk[op.a]||[]).includes(n))||!op.ricevi.every(n=>(Rk[op.b]||[]).includes(n)))return no("le rose sono cambiate: uno dei giocatori non è più in quella squadra (affare già chiuso da un altro?)");if(KFIX>NREG)return no("mercato chiuso");return eseguiScambio(op.a,op.b,op.da,op.ricevi,op.cr||0,op.kv)}
+    if(op.tipo==="trm"){const Rk=roseK(op.kv);if(!op.mv.every(x=>(Rk[x[1]]||[]).includes(x[0])))return no("le rose sono cambiate: uno dei giocatori non è più in quella squadra");if(KFIX>NREG)return no("mercato chiuso");return eseguiMulti(op.a,op.teams,op.mv,op.cr||{},op.id,op.kv)}
     if(op.tipo==="chiama"){if(asta())return no("c'è già un'asta aperta per questo giocatore: si può solo rilanciare");if(!liberi().some(o=>o.n===op.n))return no("il giocatore non è più libero");if(!(R[t]||[]).includes(op.cut))return no("il giocatore da svincolare non è più in rosa");if(op.bid<minBid(op.n)||saldo(t)<COMM+op.bid)return no("offerta sotto il minimo o crediti insufficienti");astaApri(op.n,t,op.cut,op.bid,true,"",op.ts);return{ok:true}}
     if(op.tipo==="rilancio"){const A=asta();if(!A)return no("asta già chiusa");if(A.x.includes(t))return no("avevi già messo X");if(op.v<=astaTop(A)[1])return no(`rilancio superato: l'offerta è già a ${astaTop(A)[1]}`);if(saldo(t)<COMM+op.v||!(R[t]||[]).includes(op.cut))return no("crediti insufficienti o svincolo non valido");
       A.cut[t]=op.cut;A.bids.push([t,op.v,op.ts]);A.x=A.x.filter(z=>z===t);BOT.forEach(b=>{if(A.max[b]==null){const m=astaMax(b,A.n);A.max[b]=m.max;if(m.out)A.cut[b]=m.out}});astaGuerra(A);astaUff(A);return{ok:true}}
