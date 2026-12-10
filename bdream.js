@@ -1846,9 +1846,12 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
     try{if(fidGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(ponteGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(clGiro(usati,d))ch=true}catch(e){console.error(e)}
+    /* scambi a 3, 4 o 5 squadre tra bot (giro "a ragnatela") tra chi oggi non ha già scambiato.
+       Un giorno su 3 si guarda prima la ragnatela, poi gli scambi a 2 (così i giri possibili non vengono sempre "mangiati" dalle coppie) */
+    const ragn=()=>{try{const cy=cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,cy.cr||{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}};
+    const ragP=rng("cyf",d)<.35;if(ragP)ragn();
     let fatti=0;try{for(const c of mercatoTutto(usati)){if(fatti>=2)break;if(usati.has(c.a)||usati.has(c.b))continue;if(rng("bt",c.a,c.b,d)>.35*(TM[c.a].P.act+TM[c.b].P.act)/2+.1)continue;bbEsegui(c.a,c.b,c.s);usati.add(c.a);usati.add(c.b);fatti++;ch=true}}catch(e){console.error(e)}
-    /* scambi a 3 o 4 squadre tra bot (giro "a ragnatela") se oggi non c'è stato altro */
-    if(fatti<2)try{const cy=cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}}
+    if(!ragP)ragn();}
   return ch}
 /* (9/12) LIVELLO DEI LIBERI: chi gioca per vincere confronta i free agent con i suoi titolari sul livello di tutta la stagione (i dati dicono che la forma di 5 partite non dura).
    Se un libero rende molto di più del suo titolare peggiore dello stesso ruolo, lo prende con una trade speciale (fuori il titolare in calo):
@@ -1893,21 +1896,41 @@ function motivoTxt0(b,gets,gives,cr,e){const pv=e&&e.pv;if(!pv)return"affare all
   if(cr>0)return`incassa ${cr} crediti`;return"giocatori più nel suo stile"}
 /* esegue uno scambio tra bot e ne scrive il perché nella mossa */
 function bbEsegui(a,b,s,why){const r=eseguiScambio(a,b,s.da,s.ricevi,s.cr||0,s.kv||null);if(r&&r.ok!==false){const m=G.mosse.slice().reverse().find(x=>x.tipo==="tr"&&x.a===a&&x.b===b);if(m){m.bb=1;m.why=why||{[a]:s.wa||"",[b]:s.wb||""};m.dn={[a]:s.dA||0,[b]:s.dB||0}}}return r}
-/* SCAMBI A 3 E A 4 SQUADRE TRA BOT ("a ragnatela"): A vuole da B, B vuole da C, C vuole da A (o un giro a 4).
-   Ogni squadra dà un giocatore e ne riceve uno dello stesso ruolo, senza crediti; ognuna deve avere il suo motivo pratico ed entro il range (±5%, ±7% tra amici) */
-function cicliBot(skip){const R=roseNow(),k=effK(),T=BOT.filter(t=>!skip.has(t)&&!gonfio(t));if(T.length<3)return null;const own={},cand={};
-  T.forEach(t=>{cand[t]=(R[t]||[]).filter(n=>PL[n]&&!spFuoriB(n,t,k)&&!mossoDaPoco(n)&&!impegnato(n));cand[t].forEach(n=>own[n]=t)});
-  const OK={};T.forEach(t=>OK[t]=[]);const tolX=(X,Y)=>amici(X).includes(Y)?.07:BBTOL;
-  for(const X of T)for(const x of cand[X]){const vx=mvT(x);if(vx<=0)continue;for(const Y of T){if(Y===X)continue;for(const y of cand[Y]){if(PL[y].r!==PL[x].r||tornaDa(y,X))continue;const q=mvT(y)/vx;if(q<.9||q>1.12)continue;
-    BBF=true;let e;try{e=tradeEval(X,[y],[x],0,null,-tolX(X,Y))}finally{BBF=false}if(e.ok&&motivoBB(X,[y],[x],0,e))OK[X].push({y,x,e})}}}
-  const has=(X,y,x)=>OK[X]&&OK[X].find(o=>o.y===y&&o.x===x);let best=null;
-  const prova=(L)=>{/* L = [[team, riceve, dà]] in giro */const sc=L.reduce((a,[X,y,x])=>a+has(X,y,x).e.gain,0);if(!best||sc>best.sc)best={sc,L}};
-  for(const X of T)for(const o1 of OK[X]){const C=own[o1.y],a=o1.x;/* X riceve y da C, dà a */
-    for(const B of T){if(B===X||B===C)continue;for(const o2 of OK[B]){if(o2.y!==a)continue;const b=o2.x;/* B riceve a, dà b */
-      if(has(C,b,o1.y))prova([[X,o1.y,a],[B,a,b],[C,b,o1.y]]);
-      for(const D of T){if(D===X||D===B||D===C)continue;for(const o3 of OK[D]){if(o3.y!==b)continue;if(has(C,o3.x,o1.y))prova([[X,o1.y,a],[B,a,b],[D,b,o3.x],[C,o3.x,o1.y]])}}}}}
-  if(!best)return null;const L=best.L,teams=L.map(z=>z[0]),mv=[];/* chi riceve z[1] lo prende da chi ce l'ha */L.forEach(([X,y,x])=>mv.push([y,own[y],X]));
-  const why={};L.forEach(([X,y,x])=>{const o=has(X,y,x);why[X]=motivoTxt(X,[y],[x],0,o.e)});return{teams,mv,why,dn:Object.fromEntries(L.map(([X,y,x])=>[X,(has(X,y,x).e.pv||{}).dn||0]))}}
+/* SCAMBI A 3, 4 E 5 SQUADRE TRA BOT ("a ragnatela"), rifatti il 10/12/2026 (Francesco), con l'idea del calcolatore IA Trade del Dreamers ma su misura per i bot.
+   1) ogni bot mette sul tavolo al massimo 5 giocatori che cederebbe (prima quelli che vuole vendere, mai il nucleo né l'incedibile);
+   2) per ognuno guarda al massimo 4 giocatori dello stesso ruolo messi sul tavolo dagli altri, quelli che gli piacciono di più (gusti, quintetto se vince, età se rifonda);
+   3) ogni coppia passa dal giudizio vero (tradeEval + motivo pratico, entro il suo range ±5%, ±7% tra amici), con i crediti che pareggiano la differenza di valore;
+   4) si cercano i giri chiusi (A riceve da B, B da C, ... fino a 5 squadre): in un giro i crediti si pareggiano da soli.
+   Così le valutazioni vere sono qualche centinaio invece di migliaia: pochi decimi di secondo. Ognuno dà uno e riceve uno dello stesso ruolo */
+let CYDBG=null;
+function cicliBot(skip,O){O=O||{};const R=roseNow(),k=effK(),T=BOT.filter(t=>!skip.has(t)&&!gonfio(t));if(T.length<3)return null;const MX=Math.min(O.max||5,T.length);
+  const own={},sel={},cpr=CRP();
+  T.forEach(t=>{let PR;try{PR=pianoR(t)}catch(e){PR={core:[],vendo:[]}}const inc=incedibile(t),L=(R[t]||[]).filter(n=>PL[n]&&!spFuoriB(n,t,k)&&!mossoDaPoco(n)&&!impegnato(n)&&n!==inc&&mvT(n)>0);
+    let f="meta";try{f=statoB(t).f}catch(e){}const nc=L.filter(n=>!PR.core.includes(n)),ag=n=>PL[n].age||27,vd=PR.vendo.filter(n=>L.includes(n));
+    /* chi vince mette sul tavolo i giovani che non gli servono ora; chi rifonda i veterani; gli altri un po' e un po' */
+    const S0=f==="compra"?[...nc.filter(n=>ag(n)<=24).sort((a,b)=>mvT(b)-mvT(a)),...vd]:f==="vende"?[...vd,...nc.filter(n=>ag(n)>=26).sort((a,b)=>mvT(b)-mvT(a))]:[...vd.slice(0,2),...nc.sort((a,b)=>mvT(b)-mvT(a))];
+    sel[t]=[...new Set(S0)].slice(0,10);sel[t].forEach(n=>own[n]=t)});
+  const tav=Object.keys(own),E={},byR={};let nev=0;
+  const valuta=(X,y,x,c)=>{BBF=true;let e;try{e=tradeEval(X,[y],[x],c,null,-tolBB(X,own[y]));nev++}finally{BBF=false}return e.ok&&motivoBB(X,[y],[x],c,e)?e:null};
+  for(const X of T){let f="meta";try{f=statoB(X).f}catch(e){}
+    for(const x of sel[X]){const vx=mvT(x),bx=bv(X,x)/Math.max(1,vx),ox=ora(x),ax=PL[x].age||27;
+      const C=tav.filter(y=>own[y]!==X&&PL[y].r===PL[x].r&&!tornaDa(y,X)).filter(y=>{const q=mvT(y)/vx;return q>=.7&&q<=1.45&&Math.abs(vx-mvT(y))/cpr<=45})
+        .map(y=>({y,h:bv(X,y)/Math.max(1,mvT(y))-bx+(f==="compra"?(ora(y)-ox)/Math.max(5,ox):f==="vende"?(ax-(PL[y].age||27))*.03:.5*(ora(y)-ox)/Math.max(5,ox))})).sort((a,b)=>b.h-a.h).slice(0,12);
+      for(const{y}of C){const c=Math.round((vx-mvT(y))/cpr),cc=Math.abs(c)<2?0:c;if(cc<0&&capB(X)<-cc)continue;const e=valuta(X,y,x,cc);if(!e)continue;
+        const o={X,y,x,c:cc,e,s:e.gain-e.th};(E[X]=E[X]||[]).push(o);(byR[y]=byR[y]||[]).push(o)}}}
+  /* giri chiusi: chi riceve il giocatore che l'altro dà */
+  let best=null;const vis=new Set();
+  const dfs=(L)=>{const last=L[L.length-1],e0=L[0];if(L.length>=3&&last.x===e0.y){let sc=L.reduce((a,o)=>a+o.s,0)*(1-.04*(L.length-3));if(!best||sc>best.sc)best={sc,L:L.slice()};return}if(L.length>=MX)return;
+    for(const o of(byR[last.x]||[])){if(vis.has(o.X))continue;if(L.length+1<3&&o.x===e0.y)continue;vis.add(o.X);L.push(o);dfs(L);L.pop();vis.delete(o.X)}};
+  for(const X of T)for(const o of(E[X]||[])){vis.clear();vis.add(X);dfs([o])}
+  CYDBG={nev,best:!!best};
+  if(!best)return null;
+  /* i crediti: in un giro chiuso si pareggiano; l'arrotondamento lo assorbe chi ne ha di più in ballo (rivalutato) */
+  const L=best.L.map(o=>({...o}));const tot=L.reduce((a,o)=>a+o.c,0);if(tot){const z=L.slice().sort((a,b)=>Math.abs(b.c)-Math.abs(a.c))[0];z.c-=tot;if(z.c<0&&capB(z.X)<-z.c)return null;const e=valuta(z.X,z.y,z.x,z.c);if(!e)return null;z.e=e}
+  const a=L.slice().sort((p,q)=>capB(q.X)-capB(p.X))[0].X,teams=[a,...L.map(o=>o.X).filter(t=>t!==a)],cr={};L.forEach(o=>{if(o.X!==a&&o.c)cr[o.X]=o.c});
+  if(capB(a)<Object.values(cr).filter(v=>v>0).reduce((s,v)=>s+v,0))return null;
+  const mv=L.map(o=>[o.y,own[o.y],o.X]),why={},dn={};L.forEach(o=>{why[o.X]=motivoTxt(o.X,[o.y],[o.x],o.c,o.e)+(o.c?` (${o.c>0?"incassa":"paga"} ${Math.abs(o.c)} cr)`:"");dn[o.X]=(o.e.pv||{}).dn||0});
+  return{teams,mv,cr,why,dn,nev}}
 function scambioBot(a,b,foc,inc,O){O=O||{};/* inc = giocatore che a vuole per forza cedere (il giocatore in più) */const R=roseK(KV),k=effK();/* con una clausola attiva (KV) si ragiona sulle rose di quel turno: si può girare chi arriverà */let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
   /* tra bot: i crediti (anche promessi sui premi futuri) pareggiano i valori, i giocatori fuori per speciale entrano come aggiunte; si chiude solo se a tutti e due arriva qualcosa più in linea col proprio progetto */
   const prova=(da,ri)=>{prova1(da,ri,null);if(attivi(da).length&&attivi(ri).length)prova1(da,ri,0)};/* con i crediti che pareggiano, oppure secco (senza crediti): lì vale la tolleranza */
