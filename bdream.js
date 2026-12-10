@@ -2081,6 +2081,10 @@ function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=
   if(cr>0&&capCr(ME)<cr)return{ok:false,txt:`Mi offri ${cr} crediti ma, anche contando portafoglio e premi futuri, puoi arrivare a ${capCr(ME)} 😅`};if(cr<0&&capCr(b)<-cr)return{ok:false,txt:`Non ho ${-cr} crediti da darti: anche indebitandomi arrivo a ${capCr(b)}.`};
   const ev=tEv(b,dai,ricevi,cb+cr);if(ev.ok)return{ok:true,ev};
   if(ev.motivo)return{ok:false,txt:`No: ${ev.motivo}.`};
+  /* (10/12/2026) INFORTUNATO + CLAUSOLA: se il problema è solo che il giocatore adesso è rotto, chi gioca per vincere propone la clausola:
+     lo scambio scatta al turno del rientro (se cade in regular season) oppure a fine stagione; fino ad allora restano tutti dove sono */
+  {const kk=effK(),inj=dai.filter(n=>injF(b,n).now>=.04);if(inj.length&&!(KV&&KV>kk)&&kk<=NREG){const I=injF(b,inj[0]),kvs=[];if(I.da){const t=TURNI.findIndex(x=>x[0]>=I.da);if(t>=0&&t+1<=NREG&&t+1>kk)kvs.push(t+1)}kvs.push(NT+1);
+    for(const kv of kvs){let e2=null;try{e2=withKV(kv,()=>tEv(b,dai,ricevi,cb+cr))}catch(e){e2=null}if(e2&&e2.ok)return{ok:false,ev,cnt:{dai,ricevi,cr,kv},txt:`${pk(["Ci sto, ma con una condizione. ","Si può fare, a modo mio. ","Ok, però ascolta. "],"kvi",b,dai.join())}<b>${H(inj[0])}</b> è ${I.txt}: adesso non posso permettermi di perderlo per strada. Mettiamo la <b>clausola ${clTxt(kv)}</b>: fino ad allora restano tutti dove sono, poi lo scambio scatta e per me si fa.`}}}}
   let PQ={L:[],br:"",why:{}};try{PQ=perche(b,dai,ricevi,cr+cb,ev)}catch(e){}
   /* controproposte: prima i crediti, poi un giocatore diverso. Se l'offerta era una rapina o gli proponi uno che non sopporta, prima ti prende in giro */
   const wst=dai.slice().sort((x,y)=>fit(b,x)-fit(b,y))[0],pre=ev.gain<ev.th-.14?pk([`${risata(b,dai.join(),ricevi.join())} Ci hai provato. `,"Mi hai preso per scemo? 😂 ","Bel tentativo, truffatore 😏 ","Questa non la commento nemmeno. ","Siccu. Questa la stampo e la appendo al muro 😂 ","Ma sei serio? ","Bella questa, la racconto agli altri 😏 ","Proposta coraggiosa, diciamo. "],"cvpre"+b,dai.join(),ricevi.join()):wst&&fit(b,wst)<=-.08?pk([`${H(wst)} non è proprio il mio tipo, lo sai 🙄 `,`Con ${H(wst)} parti male. `,`Su ${H(wst)} ti ho già detto di no. `,`${H(wst)}? Lo sai che non mi piace. `],"cvpr2"+b,wst):"";
@@ -2127,7 +2131,9 @@ function perche(b,dai,ricevi,cr,ev){const L=[],R=roseNow(),his=R[b]||[],P=TM[b].
     if(m.length){why[y]=m;L.push(`Su ${X(y)}: ${m.join("; ")}.`);if(!br)br=`${H(y)} ${m[0]}`}});
   /* i tuoi (quelli che offri) */
   dai.forEach(x=>{const o=PL[x]||{},m=[],I=injF(b,x);
-    if(I.d>=.03)m.push(`secondo l'ultimo bollettino del centro medico${typeof INFORTUNI!=="undefined"&&INFORTUNI.agg?` (${H(String(INFORTUNI.agg))})`:""} è ${I.txt}: per me oggi vale il ${Math.round(I.d*100)}% in meno${I.fs?"":I.gg>=21?", e dopo 3 settimane fuori c'è anche il rischio ricaduta":""}`);
+    const bol=`secondo l'ultimo bollettino del centro medico${typeof INFORTUNI!=="undefined"&&INFORTUNI.agg?` (${H(String(INFORTUNI.agg))})`:""}`;
+    if(I.d>=.03)m.push(`${bol} è ${I.txt}: per me oggi vale il ${Math.round(I.d*100)}% in meno, perché ${(I.perche||[]).join(" e ")||"non mi serve rotto"}${KV&&KV>effK()?"":I.now>=.04&&effK()<=NREG?" (con una clausola che lo fa arrivare quando è guarito cambierebbe)":""}`);
+    else if(injOut2(x)&&I.gg>3)m.push(`${bol} è ${I.txt}, ma a me non cambia niente: ${faseB(b)==="vende"?"ricostruisco e non mi serve subito":"con la clausola arriva quando è già guarito"}`);
     else if(I.dub)m.push("è in dubbio: mi tolgo un 2% di sicurezza");
     const sr=(ev&&ev.sur||[]).find(z=>z[0]===x);if(sr)m.push(`da me farebbe panchina: nel suo ruolo ho già ${X(sr[1])} che rientra dalla speciale, quindi lo conto poco`);
     if((ev&&ev.cutN||[]).includes(x))m.push("con un giocatore in più in rosa sarebbe lui da tagliare, quindi il suo valore non conta");
@@ -2394,7 +2400,7 @@ function contro(b){const B=baseUltima(b),R=roseNow();
   {const inc=incedibile(b);if(inc&&B.ricevi.includes(inc)){const o=offertaBot(b,true,B.dai)||offertaBot(b,true);if(o){o.pre=`<b>${H(inc)}</b> è il mio incedibile: non c'è controproposta che tenga. Però ti propongo un'alternativa: `;(G.offerte||[]).forEach(x=>{if(x.b===b&&x.stato==="aperta")x.stato="sostituita"});mandaOfferta(b,o)}else say(b,b,`<b>${H(inc)}</b> è il mio incedibile: per lui non esiste controproposta. Chiedimi chiunque altro.`);return}}
   const r=valuta(b,B.dai,B.ricevi,B.cr,B.kv);
   if(r.ok){carta(b,B.dai,B.ricevi,B.cr,pk(["Sai che c'è? Ci ho ripensato: così com'è mi va bene. Confermi? 🤝","Rifatti i conti, quella proposta per me oggi funziona. Ecco qua 👇","Ok, mi hai convinto: la chiudiamo così."],"ctok",b,Date.now()%97),B.kv);return}
-  if(r.cnt){carta(b,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,pk(["Ragioniamoci. ","Ok, ti vengo incontro. ","Vediamo di chiuderla: ","Ecco come la farei io: "],"ctc",b,Date.now()%97)+r.txt,B.kv);return}
+  if(r.cnt){carta(b,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,pk(["Ragioniamoci. ","Ok, ti vengo incontro. ","Vediamo di chiuderla: ","Ecco come la farei io: "],"ctc",b,Date.now()%97)+r.txt,r.cnt.kv||B.kv);return}
   const d=withKV(B.kv,()=>controProfondo(b,B));
   if(d){const l=d.lab,cr=d.cr,crT=cr>0?` e ci metti <b>${cr} crediti</b>`:cr<0?` e ti aggiungo io <b>${-cr} crediti</b>`:"";
     const why=l.giu?`<b>${H(l.giu)}</b> per me vale troppo: al suo posto ti do <b>${H(l.su)}</b>${crT}.`:l.via?`Con <b>${H(l.via)}</b> non ci arrivo. Se al suo posto mi dai <b>${H(l.dentro)}</b>${crT}, si fa.`:`Togliamo dal pacchetto <b>${H(l.tolgo[0])}</b> e <b>${H(l.tolgo[1])}</b>${crT}: così mi torna.`;
@@ -2551,22 +2557,47 @@ function tStudia(){try{const L=G.tlearn;if(!L||L.rec.length<N*4)return null;cons
   const old=tCal(),cal={mu:Math.round(Math.max(.85,Math.min(1.15,best.sc))*1000)/1000,sd:Math.round(Math.max(.7,Math.min(1.5,sdk))*100)/100,wf:best.wf,season:G.cfg.season,n:rec.length};G.tcal=cal;TPC={};TPW={key:null,m:{}};TTC={key:null,v:null};
   news(`📚 I bot hanno studiato la stagione ${G.cfg.season} (${rec.length} punteggi previsti e confrontati): punti ${cal.mu>=1?"+":""}${Math.round((cal.mu-1)*100)}% rispetto alle loro stime, imprevedibilità ×${String(cal.sd).replace(".",",")}, peso della forma recente ${Math.round(cal.wf*100)}% (era ${Math.round(old.wf*100)}%). L'anno prossimo partono più preparati.`,null,"fine");return cal}catch(e){console.error(e);return null}}
 const pcT=x=>(x*100<1&&x>0?"<1":Math.round(x*100))+"%";
-/* ============ SICUREZZA INFORTUNI (regola di Francesco, 10/12/2026) ============
-   Ogni bot guarda l'ultimo bollettino del centro medico prima di accettare un giocatore. Chi arriva rotto vale meno, tanto meno quanto più a lungo resta fuori
-   rispetto a quel che resta di stagione, e quanto più la squadra gioca per vincere adesso:
-   sconto = peso del progetto × (settimane fuori / settimane rimaste) + rischio ricaduta (2 sett. +3%, 3 sett. +5%, 8 sett. +8%) + rientro ignoto +5% + over 31 fuori a lungo +4%.
-   Peso: chi corre per il titolo 0,85, chi sta a metà 0,6, chi ricostruisce 0,3. Tetto: 60% / 45% / 30%. "In dubbio": 2% solo per chi corre.
-   È un coefficiente sul VALORE del giocatore che arriva (non sulla soglia), così pesa quanto il resto del calcolatore. */
+/* ============ SICUREZZA INFORTUNI (regole di Francesco, 10/12/2026) ============
+   Ogni bot legge l'ultimo bollettino del centro medico (tipo d'infortunio, commento ESPN, data di rientro) e lo pesa in due parti:
+   1) ADESSO: le partite che perde da qui al rientro, contate solo dal momento in cui il giocatore arriverebbe davvero (con la CLAUSOLA a fine
+      stagione non conta niente). Pesa per chi gioca per vincere: in regular season ×0,85 della quota di stagione persa (×0,8 se è tranquillo
+      in zona playoff, ×1,2 se è sul filo, ×1,15 nel finale), niente se è fuori 3 giorni o meno; AI PLAYOFF anche pochi giorni costano
+      carissimo (15% + 15% a settimana). Chi sta nel mezzo o fa la via di mezzo ×0,5 (niente fino a 5 giorni). Chi ricostruisce quasi zero (×0,1).
+   2) INTEGRITÀ FISICA (per tutti, ed è l'unica che conta davvero per chi ricostruisce):
+      - leggero (distorsione, stiramento, malattia, botta, motivi personali, squalifica): niente fino a 6 settimane;
+      - medio (ginocchio senza operazione, dolori, infiammazioni): 2% fino a 4 settimane, poi 5% e oltre;
+      - serio (operazione, crociato, Achille, fratture, menisco, lesioni, schiena, anca, fascite plantare): 10%, +5% oltre 2 mesi, +5% oltre 4;
+      - con 30 anni o più e un infortunio serio o lungo +4% (+3% sopra i 33).
+   Tetto: chi corre 60%, nel mezzo 45%, chi ricostruisce 30%. "In dubbio": 2% solo per chi corre (5% ai playoff). */
 const INJC={};
-function injF(b,n){const z={d:0,gg:0,da:null,dub:false,txt:""};try{if(typeof INJ==="undefined"||!INJ[n])return z;const i=INJ[n],o=oggiUS(),f=BOT.includes(b)?faseB(b):"meta",key=b+"|"+n+"|"+o+"|"+f+"|"+i.stato+"|"+(i.rientro||"");if(INJC[key])return INJC[key];
-  const W={compra:.85,meta:.6,vende:.3}[f]||.6,CAP={compra:.6,meta:.45,vende:.3}[f]||.45;
-  if(i.stato!=="out"){if(i.stato!=="ok"&&i.stato!=="prob"&&f==="compra"){z.d=.02;z.dub=true;z.txt="in dubbio"}return INJC[key]=z}
-  const fine=TURNI[TURNI.length-1][1],rem=Math.max(7,(Date.parse(fine)-Date.parse(o))/864e5),r=injRit(n),T=String((i.rientro||"")+" "+(i.tipo||"")).toLowerCase();
-  let gg,ign=false;if(r&&r.da){gg=Math.max(0,(Date.parse(r.da)-Date.parse(o))/864e5);z.da=r.da}else if(/stagione|operaz|crociat|achille|indefinit|lungo/.test(T)){gg=rem;ign=true}else{gg=28;ign=true}
-  z.gg=Math.round(gg);if(gg<3)return INJC[key]=z;
-  const sh=Math.min(1,gg/rem),risk=gg>=56?.08:gg>=21?.05:gg>=14?.03:gg>=7?.01:0,vec=(PL[n]&&PL[n].age>=31&&gg>=21)?.04:0;
-  z.d=Math.min(CAP,W*sh+risk+(ign?.05:0)+vec);z.ign=ign;z.fs=gg>=rem;
-  z.txt=z.fs?"fuori per il resto della stagione":z.da?`fuori fino al ${dIt(z.da)} (circa ${Math.max(1,Math.round(gg/7))} settiman${Math.round(gg/7)>1?"e":"a"})`:`fuori senza una data di rientro`;
+const injCls=n=>{const i=INJ[n]||{},T=(String(i.tipo||"")+" "+String(i.nota||"")+" "+String(i.rientro||"")).toLowerCase();
+  if(/suspens|squalif|personal|personali|motivi famil/.test(T))return"nessuno";
+  if(/surger|operaz|chirurg|achill|acl\b|crociat|fractur|frattur|menisc|\btorn\b|\btear\b|rottur|lesion|stress reaction|plantar|fascit|\bback\b|schiena|lombar|disc|ernia|\bhip\b|anca|season-ending|fine stagione|out for the season/.test(T))return"serio";
+  if(/sprain|distors|strain|stirament|illness|malatt|influen|contus|bruise|botta|thumb|pollice|finger|dito|\brest\b|riposo|nasal|naso|concuss|commozion|ankle|cavigl/.test(T))return"leggero";
+  return"medio"};
+function injF(b,n){const z={d:0,gg:0,now:0,int:0,da:null,dub:false,txt:"",cls:""};try{if(typeof INJ==="undefined"||!INJ[n])return z;const i=INJ[n],o=oggiUS(),k=effK(),S=BOT.includes(b)?statoB(b):{f:"meta"},f=S.f,po=k>NREG,
+    key=[b,n,o,f,S.ponte?1:0,S.p,po?1:0,KV||0,i.stato,i.rientro||"",i.tipo||""].join("|");if(INJC[key])return INJC[key];
+  const CAP={compra:.6,meta:.45,vende:.3}[f]||.45;
+  if(i.stato!=="out"){if(i.stato!=="ok"&&i.stato!=="prob"&&f==="compra"&&!(KV&&KV>k)){z.d=po?.05:.02;z.now=z.d;z.dub=true;z.txt="in dubbio"}return INJC[key]=z}
+  const fine=TURNI[TURNI.length-1][1],r=injRit(n),T=String((i.rientro||"")+" "+(i.tipo||"")+" "+(i.nota||"")).toLowerCase(),cls=injCls(n);z.cls=cls;
+  let gg,ign=false;if(r&&r.da){gg=Math.max(0,(Date.parse(r.da)-Date.parse(o))/864e5);z.da=r.da}else if(/stagione|season|operaz|surger|crociat|achill|indefinit|lungo/.test(T)){gg=Math.max(7,(Date.parse(fine)-Date.parse(o))/864e5);ign=true}else{gg=28;ign=true}
+  z.gg=Math.round(gg);
+  /* da quando il giocatore arriverebbe: subito, oppure alla clausola */
+  const d0=KV&&KV>k?(KV>NT?fine:TURNI[KV-1][0]):o,rem=Math.max(7,(Date.parse(fine)-Date.parse(d0))/864e5),ggNow=Math.max(0,gg-Math.max(0,(Date.parse(d0)-Date.parse(o))/864e5));
+  /* 1) adesso */
+  let now=0;if(ggNow>0){if(f==="compra"){if(po)now=.15+ggNow/7*.15;else if(ggNow>3){let W=.85;if(S.zona&&S.p&&S.top&&S.p<=Math.max(1,S.top-1))W*=.8;else if(S.vicino&&!S.zona)W*=1.2;if(S.mom==="finale")W*=1.15;now=W*Math.min(1,ggNow/rem)+(ggNow>=21?.03:0)+(ign?.03:0)}}
+    else if(f==="meta"){if(ggNow>5)now=.5*Math.min(1,ggNow/rem)+(ign?.02:0)}
+    else now=.1*Math.min(1,ggNow/rem)}
+  /* 2) integrità fisica */
+  let it=0;const age=(PL[n]&&PL[n].age)||26;
+  if(cls==="leggero")it=gg>42?.04+(gg-42)/30*.04:0;else if(cls==="medio")it=gg<=28?.02:.05+(gg-28)/30*.04;else if(cls==="serio")it=.1+(gg>60?.05:0)+(gg>120?.05:0);
+  if(cls!=="nessuno"&&age>=30&&(cls==="serio"||gg>42))it+=.04+(age>=33?.03:0);it=Math.min(.25,it);
+  z.now=Math.min(CAP,now);z.int=it;z.d=Math.min(CAP,z.now+it);z.ign=ign;z.fs=ign&&/stagione|season/.test(T);
+  const quando=z.fs?"fuori per il resto della stagione":z.da?`fuori fino al ${dIt(z.da)} (circa ${Math.max(1,Math.round(gg/7))} settiman${Math.round(gg/7)>1?"e":"a"})`:`fuori senza una data di rientro`;
+  const cn={leggero:"un infortunio leggero",medio:"un infortunio da tenere d'occhio",serio:"un infortunio serio",nessuno:"un'assenza che non c'entra col fisico"}[cls];
+  z.txt=`${quando}, ed è ${cn}${i.tipo?` (${String(i.tipo).toLowerCase()})`:""}`;
+  z.perche=[z.now>=.02?(po?"siamo ai playoff e ogni partita persa pesa il doppio":f==="compra"?`gioco per vincere adesso e mi perdo ${Math.round(ggNow/7*10)/10>=1?"circa "+Math.max(1,Math.round(ggNow/7))+" settiman"+(Math.round(ggNow/7)>1?"e":"a"):"qualche partita"}${S.vicino&&!S.zona?", proprio mentre sono sul filo dei playoff":""}`:"per un po' non mi aiuta"):"",
+    z.int>=.02?(cls==="serio"?"un infortunio così può lasciare il segno anche negli anni dopo":"un'assenza così lunga mi fa dubitare della tenuta fisica"):""].filter(Boolean);
   return INJC[key]=z}catch(e){return z}}
 const injD=(b,n)=>injF(b,n).d;
 
@@ -2782,7 +2813,7 @@ function gmMem(b,P){const C=CH();C.gmm=C.gmm||{};const L=C.gmm[b]=(C.gmm[b]||[])
 /* ---------- la risposta completa a una proposta che non va ---------- */
 function gmOpzSalva(b,list,B){const C=CH();C.gmo=C.gmo||{};C.gmo[b]={ts:Date.now(),L:list.map(o=>({dai:o.dai,ricevi:o.ricevi,cr:o.cr,kv:o.kv||null,d:gmDiff(B,o)}))}}
 const gmOpz=b=>{const C=CH(),o=C.gmo&&C.gmo[b];return o&&Date.now()-o.ts<2*864e5&&o.L.length?o:null};
-const gmNum=["1️⃣","2️⃣","3️⃣"];
+const gmNum=["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣"];
 /* P = {dai,ricevi,cr,kv} dal punto di vista di Francesco; r = esito di valuta. Ritorna true se ha risposto lui */
 function gmRifiuto(b,P,r,O){O=O||{};try{if(!r||r.ok||!r.ev&&!r.cnt)return false;const B={dai:P.dai.slice(),ricevi:P.ricevi.slice(),cr:P.cr||0,kv:P.kv||null},M=O.q?{pre:"",save:()=>{}}:gmMem(b,B),s=Date.now()%97;
   const c=compB(b,B.ricevi,B.dai)+B.cr,ev=r.ev||withKV(B.kv,()=>tEv(b,B.dai,B.ricevi,c)),g=ev&&ev.th!=null&&ev.gain!=null?ev.th-ev.gain:.05,lv=gmLiv(g);
@@ -2795,9 +2826,9 @@ function gmRifiuto(b,P,r,O){O=O||{};try{if(!r||r.ok||!r.ev&&!r.cnt)return false;
   const crT=e===0?"":e==null?pk(["Con i soli crediti non ci arrivi, servono giocatori diversi.","Qui i crediti non bastano: cambia i nomi.","Nemmeno con un camion di crediti 😅"],"gmc0",b,s):e<=cap-Math.max(0,B.cr)?pk([`A conti fatti ti mancano circa <b>${e} crediti</b>.`,`In crediti, la distanza è di circa <b>${e}</b>.`,`Per chiudere così com'è servirebbero <b>${e} crediti</b> in più.`],"gmc1",b,s,e):`In crediti ne servirebbero circa ${e}, più di quanto puoi mettere (${cap}).`;
   const rec=lv<=1&&rng("gmrc",b,s)<.3?gmRicordo(b):"";
   if(r.cnt&&!O.q){/* la controproposta del bot è la prima strada: va sul tavolo come scheda, le altre sotto */
-    const alt=opz.filter(o=>o.tp!=="cnt");gmOpzSalva(b,[{dai:r.cnt.dai,ricevi:r.cnt.ricevi,cr:r.cnt.cr,kv:B.kv}].concat(alt),B);
+    const alt=opz.filter(o=>o.tp!=="cnt");gmOpzSalva(b,[{dai:r.cnt.dai,ricevi:r.cnt.ricevi,cr:r.cnt.cr,kv:r.cnt.kv||B.kv}].concat(alt),B);
     const tx=gmDi(b,`${M.pre?M.pre+" ":""}${r.txt}${why&&(lv>=1||PQ&&PQ.L.length)?" "+why:""}${e!=null&&e>0&&e<=cap-Math.max(0,B.cr)?pk([` Se vuoi proprio ${lista(B.ricevi)}, ti mancano circa <b>${e} crediti</b>.`,` Per avere ${lista(B.ricevi)} così com'è servono circa <b>${e} crediti</b> in più.`],"gmce",b,s,e):""}${alt.length?`<br>Se non ti va, altre strade: ${alt.map((o,i)=>`${gmNum[i+1]} ${gmDiff(B,o)}`).join("; ")}. Scrivimi «la ${alt.length>1?"2» o «la 3":"2"}».`:""}`,lv>=2?"no2":"no");
-    carta(b,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,tx,B.kv);return true}
+    carta(b,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,tx,r.cnt.kv||B.kv);return true}
   gmOpzSalva(b,opz,B);
   const st=opz.length?`<br>${pk(["Per chiudere vedo queste strade:","Ecco come si può chiudere:","Se vuoi davvero l'affare:","Strade possibili:","Ti propongo io come sistemarla:"],"gmst",b,s)}<br>${opz.map((o,i)=>`${gmNum[i]} ${gmDiff(B,o)}`).join("<br>")}<br>${pk(["Scrivimi «la 1», «la 2» o «la 3» e te la preparo.","Dimmi il numero e ti mando la scheda.","Scegli un numero e chiudiamo 🤝","Tocca a te: quale?"],"gmsc",b,s).replace("«la 2» o «la 3»",opz.length===1?"":opz.length===2?"«la 2»":"«la 2» o «la 3»").replace("«la 1», ","«la 1»"+(opz.length>1?", ":""))}`:`<br>${r.full?"":B.ricevi.includes(incedibile(b))?pk([`Prima cosa: togli ${incedibile(b)} dalla richiesta, è incedibile. Poi ne riparliamo.`,`${incedibile(b)} non è in vendita, punto. Senza di lui possiamo ragionare.`],"gmni",b,s)+" ":""}${r.full?"":pk(["Così com'è non vedo come farla tornare: cambia giocatori.","Non vedo strade semplici, sinceramente. Prova con altri nomi.","Su questi nomi non trovo un accordo che regga. Proviamo con altri?"],"gmns",b,s)}`;
   const tx=gmDi(b,`${M.pre?M.pre+" ":""}${r.full?r.txt+(e!=null&&e>0?" "+crT:""):`${lv===3&&r.txt&&!r.cnt&&!/^No:/.test(r.txt)?r.txt+" ":""}${O.q?crT+" "+dist+" "+why:dist+" "+why+" "+crT}`}${rec?" "+rec:""}${st}`,lv>=2?"no2":"no")+(rel(b).irr>=2&&!O.q?" E basta offerte al ribasso, che mi fai solo alzare il prezzo 😤":"");
@@ -3033,7 +3064,7 @@ const JOBS={
  no(th,p){say(th,th,pk(["Peccato. Se cambi idea sai dove trovarmi","Ok, ma poi non venire a piangere 😏","Come vuoi. La porta resta aperta (ancora per poco)","Va bene. Me lo segno, eh","Niente da fare? Ok, ci riproviamo più avanti","No? Ne riparliamo alla prima serata storta 😌"],"no",p.id))},
  ok(th,p){say(th,th,pk(["Affare fatto! 🤝 Benvenuto a "+p.n,"Grande! Stretta di mano virtuale 🤝","Fatto. Piacere di fare affari con te "+VE(th),"Andata! "+p.n+" adesso è roba tua","Chiuso 🤝 "+p.n+" è tuo, trattalo bene","Bene così. Stretta di mano e palla al centro "+VE(th)],"ok",p.id))},
  prop(b2,P){const r=valuta(b2,P.dai,P.ricevi,P.cr,P.kv);if(r.ok&&STDL()){uffPend({tipo:"tr",a:ME,b:b2,da:P.dai,ricevi:P.ricevi,cr:P.cr||0,...(P.kv?{kv:P.kv}:{})});say(b2,b2,"Per me va bene 🤝 Mandalo a ufficializzare: finché non è pubblicato per tutti non vale.");BDV.msg=uffMsg()}else if(r.ok){const x=eseguiScambio(ME,b2,P.dai,P.ricevi,P.cr,P.kv);if(x.ok){say(b2,b2,pk(["Affare fatto! 🤝","Ci sto. Stretta di mano 🤝","Andata, è tuo. Trattami bene "+P.ricevi[0]+".","Ok, chiudiamo qui prima che cambi idea 😅","Mi piace. Affare 🤝","Va bene, "+P.ricevi[0]+" è tuo. Non farmi pentire."],"ac",b2,P.dai.join())+" "+valeTxt(x));BDV.msg={ok:1,t:`✅ I ${TM[b2].nick} accettano: scambio fatto.`}}else say(b2,b2,"Ci starei, ma "+x.motivo)}else if(r&&!r.ok){/* (9/12/2026) CONTROPROPOSTA: se dice no, il bot propone la sua versione (giocatore diverso o crediti diversi) */try{if(gmRifiuto(b2,P,r))return;if(r.cnt){carta(b2,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,r.txt);return}if(r.txt){const u=r.ev?umore(b2,r.ev,P.dai,P.ricevi,compB(b2,P.ricevi,P.dai)+(P.cr||0)):"";say(b2,b2,r.txt+(u&&!/No:/.test(r.txt)?` (${u})`:""))}}catch(e){console.error(e)}}
-   else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:P.kv||null});else say(b2,b2,r.txt)},
+   else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:r.cnt.kv||P.kv||null});else say(b2,b2,r.txt)},
  q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
  txt(th,p){aiTxt(th,p)},
  grp(th,p){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]))}
