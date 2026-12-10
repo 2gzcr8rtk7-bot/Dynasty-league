@@ -1323,8 +1323,13 @@ const dMkt=r=>.94+.12*hx(DS.seed+"|mk|"+r);
    per un obiettivo si paga di più, e chi aspetta il suo obiettivo in quel ruolo risparmia sugli altri */
 function dCtx(t,n){const o=PL[n],g=dGu(t),rk=dRk(n),fa=DS.log.length/Math.max(1,N*NROSA);let m=dMkt(o.r),tt=1,ea=1;
   if(rk<N&&fa<.15){m*=1+.06*(1-fa/.15)*g.lancio}
-  else if(rk>=1.2*N&&fa<.55){/* costo opportunità: un GM furbo sa che giocatori così a metà draft costeranno meno, e all'inizio non li paga cari */const d=(.06+.08*Math.min(1,(rk-1.2*N)/(4*N)))*Math.max(0,Math.min(1,(.45-fa)/.35))*(.6+.8*hx(DS.seed+"|lt|"+t))*(DS.cur&&DS.cur.n===n&&!BOT.includes(DS.cur.da)?.3:1);ea=1-Math.min(.2,d);m*=ea}
-  const ob=dObi(t),pres=dPres();if(ob.includes(n)){m*=1.12;tt=1.08*g.follia}else if(ob.some(x=>x!==n&&!pres.has(x)&&PL[x]&&PL[x].r===o.r&&dHave(t,o.r)<QUOTE[o.r]))m*=.93;
+  /* (10/12, Francesco) MOMENTO DEL DRAFT: prezzi come il draft di sempre, al massimo ±5–8% secondo il momento.
+     Favorevole (−5%): un giocatore buono chiamato presto, quando tutti tengono i crediti per dopo.
+     Sfavorevole (+5–9%): quando restano gli ultimi giocatori buoni, o in giro ci sono tanti crediti per pochi posti */
+  else if(rk>=1.2*N&&fa<.4){ea=1-Math.min(.05,.05*(1-fa/.4)*(.6+.8*hx(DS.seed+"|lt|"+t)));m*=ea}
+  else if(rk>=1.2*N&&rk<4*N&&fa>=.4){/* sfavorevole: restano gli ultimi giocatori buoni e tutti li vogliono */m*=1+(.05+.04*hx(DS.seed+"|ul|"+t))*Math.min(1,(fa-.4)/.15)}
+  {const sl=ORD.reduce((a,x)=>a+dSlots(x),0),cr=ORD.reduce((a,x)=>a+DS.bud[x],0),r=sl>0?(cr/sl)/(BUDGET/NROSA):1;if(fa>.1&&r>1)m*=1+Math.min(.08,(r-1)*.35);}
+  const ob=dObi(t),pres=dPres();if(ob.includes(n)){m*=1.12;tt=1.08*g.follia}else if(ob.some(x=>x!==n&&!pres.has(x)&&PL[x]&&PL[x].r===o.r&&dHave(t,o.r)<QUOTE[o.r]))m*=.97;
   if(rk<N)tt*=g.follia;return{m,ea,tt:Math.min(1.1,tt)}}
 /* RILANCIO TATTICO: contro una persona vera (o un bot pieno di crediti) a volte il bot spinge oltre il suo valore (+5–12%) per fargli pagare caro il giocatore.
    Il rischio è vero: se l'altro si ferma, il giocatore resta a lui a quel prezzo. Mai oltre i crediti che deve tenere per completare la rosa */
@@ -1338,7 +1343,7 @@ function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const s
   const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));
   const base=dPush(t,n,Math.max(1,Math.round(pr*pv*(.9+.22*hx(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT*X.m)));
   const ES=DS.cur&&DS.cur.esca===t&&DS.cur.n===n?Math.max(1,Math.round(pr*(.3+.3*hx(DS.seed+"|es|"+t+"|"+n)))):1e9;
-  return Math.min(ES,dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hx(DS.seed+t+"tetto"))*X.tt*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round((pr*1.25+3)*X.tt*X.ea),base)}
+  return Math.min(ES,dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hx(DS.seed+t+"tetto"))*X.tt*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round((pr*1.7+4)*X.tt),base)}
 /* (9/12) PIANO PER RUOLI: in campo vanno 4 guardie, 4 ali e 2 centri (capitano ×1,5, dal 7° in poi ×0,5). Un ruolo lasciato scoperto costa partite.
    Il bot sa: quanti titolari buoni restano in ogni ruolo contro quanti posti da titolare servono ancora a tutti (urgenza), quanto ha speso per ruolo
    rispetto al mercato (le quote dei prezzi), e tiene da parte i crediti per coprire i titolari che gli mancano negli altri ruoli */
