@@ -1453,7 +1453,7 @@ function dNext(){if(DS.mode==="sn")return snNext(true);if(ORD.every(t=>dSlots(t)
 /* (10/12/2026, Francesco) DRAFT SU MISURA (area segreta degli Aliens, codice 8888, solo leghe senza altre persone vere):
    i bot chiamano i giocatori nell'ordine scelto e per quelli col prezzo scelto offrono fino a quel prezzo. Il resto va come sempre */
 const dSX=()=>{const X=G&&G.cfg&&G.cfg.sx;return X&&ME==="INV"&&!(G.cfg.hum||[]).length&&DS&&DS.mode!=="sn"?X:null};
-function dSXcall(X,av){if(!X.ord||!X.ord.length)return null;const A=new Set(av.map(o=>o.n));const n=X.ord.find(x=>A.has(x));return n?{o:PL[n],m:"sx"}:null}
+function dSXcall(X,av){if(!X.ord||!X.ord.length)return null;/* av viene già dal pool vero: chi è fuori NBA non può essere chiamato */const A=new Set(av.map(o=>o.n));const n=X.ord.find(x=>A.has(x));return n?{o:PL[n],m:"sx"}:null}
 /* prezzo tipico di un giocatore nel draft a nn squadre (quello che si vede nell'area segreta prima di cambiarlo) */
 function dPrezzoTipo(n){if(LBRon()){const R=LBRN(n)||[1,1];return Math.round((R[0]+R[1])/2)}const r=(DBND.m||{})[n],pr=prezzi()[n]||1;if(r==null)return 1;
   if(r<20)return dTopPieno(n);
@@ -5569,7 +5569,7 @@ const D0L=()=>DS.log||[];
 const sxOk=()=>!N&&BDV.nl&&BDV.nl.io==="INV"&&!(BDV.nl.hum||[]).length&&(BDV.nl.dm||"cr")==="cr";
 const sxTasto=()=>sxOk()?`<div class="bdsxw"><button class="bdseg" data-cd="sxo" aria-label="."></button></div>`:"";
 function sxConN(f){const N0=N,nn=BDV.nl&&BDV.nl.n||16;N=nn;prezzi.c=null;DBND={k:null};try{dBanda("x");return f()}finally{N=N0;prezzi.c=null;DBND={k:null}}}
-function sxLista(){const X=G.cfg.sx;let L=X&&X.ord?X.ord.slice():[];const P=dPool().slice().sort((a,b)=>(b.D||0)-(a.D||0)).map(o=>o.n),S=new Set(L);L=L.filter(n=>PL[n]);P.forEach(n=>{if(!S.has(n))L.push(n)});return L}
+function sxLista(){const X=G.cfg.sx;let L=X&&X.ord?X.ord.slice():[];const P=dPool().slice().sort((a,b)=>(b.D||0)-(a.D||0)).map(o=>o.n),S=new Set(L),IN=new Set(P);L=L.filter(n=>PL[n]&&IN.has(n));/* (10/12) solo chi è nel pool vero: niente fuori NBA (Westbrook) anche se era in un ordine salvato prima */P.forEach(n=>{if(!S.has(n))L.push(n)});return L}
 function sxSalva(o){G.cfg.sx=Object.assign({ord:null,px:{}},G.cfg.sx||{},o);gSave()}
 function vSxEd(){const X=G.cfg.sx||{},px=X.px||{},L=sxLista(),nn=BDV.nl.n,T=nn*NROSA,q=(BDV.sxq||"").toLowerCase();
   const def=sxConN(()=>{const m={};L.forEach(n=>m[n]=dPrezzoTipo(n));return m});
