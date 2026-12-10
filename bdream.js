@@ -216,10 +216,11 @@ const mval=n=>{const o=PL[n];if(!o)return 0;return tpt(o.D)};
 const injOut2=n=>{try{if(G&&!G.base&&HUM.length)return false;return injOut(n)}catch(e){return false}};
 const trend=o=>{const v=o.g.map(x=>x.v);if(v.length<6)return 1;const l=v.slice(-5).reduce((a,b)=>a+b,0)/5,m=v.reduce((a,b)=>a+b,0)/v.length;return m>0?Math.max(.6,Math.min(1.5,l/m)):1};
 /* come VALUTA un giocatore il GM bot b (il suo carattere) */
-function bv(b,n){const o=PL[n];if(!o)return 0;const P=TM[b].P,w=Math.max(.15,Math.min(.75,.42+.25*P.p));
+function bv(b,n){const o=PL[n];if(!o)return 0;const P0=TM[b].P,P={...P0,p:Pp(b)},w=Math.max(.15,Math.min(.75,.42+.25*P.p));
   let v=tpt(o.D);{const pr=(val(n)/CREF)/Math.max(.05,Math.pow(o.D/DREF,.85));v*=Math.pow(Math.max(.75,Math.min(1.25,pr)),Math.max(0,.15+.3*P.p))}
   const a=o.age;if(P.p<0){if(a<=22)v*=1+.22*-P.p;else if(a<=24)v*=1+.1*-P.p;else if(a>=30)v*=1-.3*-P.p;else if(a>=28)v*=1-.12*-P.p}
   else{if(a>=29)v*=1+.08*P.p;if(a<=21&&(o.yr||9)>2)v*=1-.12*P.p}
+  if(ygB(b))v*=a<=20?1.15:a<=22?1.08:a>=29?.9:1;/* (10/12) progetto giovane */
   v*=P.role[o.r]||1;if(P.star!==1)v=1000*Math.pow(Math.max(0,v)/1000,1+(P.star-1)*.4);
   if(P.form)v*=Math.pow(trend(o),P.form);
   if(injOut2(n))v*=1-.35*Math.max(0,P.p)+(b==="SHA"?.15:0);
@@ -1312,7 +1313,7 @@ function dGu(t){const C=DS._gu||(DS._gu={});if(C[t])return C[t];const h=k=>hx(DS
 function dGm(t,n){const o=PL[n];if(!o)return 1;const g=dGu(t),a=o.age||26;let m=1;
   if(g.giov>0)m+=g.giov*(a<=21?.18:a<=23?.12:a>=31?-.12:a>=29?-.06:0);else m+=-g.giov*(a>=29&&a<=33?.1:a<=21?-.1:a<=23?-.05:0);
   if(o.r===g.ruolo)m+=g.rk;if(g.radar){try{if(radar(n).i>=62)m+=g.radar}catch(e){}}return Math.max(.8,Math.min(1.3,m))}
-const dBv=(t,n)=>bv(t,n)*dGm(t,n);
+const dBv=(t,n)=>bv(t,n)*dGm(t,n)*(ygB(t)?ygDr(n):1);
 /* posto del giocatore nel listino del draft (0 = il più caro) */
 let DRKC={k:null};function dRk(n){const k=N+"|"+(prezzi.c?1:0);if(DRKC.k!==k){const pr=prezzi();DRKC={k,m:{}};dPool().slice().sort((a,b)=>(pr[b.n]||0)-(pr[a.n]||0)).forEach((o,i)=>DRKC.m[o.n]=i)}return DRKC.m[n]??9999}
 /* OBIETTIVI: ogni bot si innamora di 2 giocatori (secondo i suoi gusti) e mette da parte crediti per loro */
@@ -1366,8 +1367,8 @@ const dTopPieno=n=>{const pr=prezzi()[n]||1;return Math.min(Math.round(pr*1.7+4)
    se esce quando i crediti scarseggiano verso il minimo. Chi non è in tabella vale 1 credito. Somma dei medi dei 208 più cari ≈ 4800: i bot spendono tutto */
 const LBR={"Victor Wembanyama":[136,141],"Nikola Jokić":[121,126],"Cooper Flagg":[115,125],"Luka Dončić":[100,105],"Giannis Antetokounmpo":[92,99],"Cameron Boozer":[99,109],"Alperen Şengün":[99,109],"Cade Cunningham":[78,81],"Jalen Johnson":[78,81],"Josh Giddey":[76,85],"AJ Dybantsa":[88,98],"Dylan Harper":[62,77],"Shai Gilgeous-Alexander":[75,87],"Scottie Barnes":[77,87],"Darryn Peterson":[69,79],"Domantas Sabonis":[75,85],"Darius Acuff Jr.":[65,75],"Jayson Tatum":[69,77],"Stephon Castle":[62,75],"Deni Avdija":[76,81],"Donovan Clingan":[58,69],"Tyrese Haliburton":[67,73],"Franz Wagner":[65,70],"Caleb Wilson":[72,79],"Paolo Banchero":[58,70],"VJ Edgecombe":[48,54],"Karl-Anthony Towns":[54,60],"Jalen Duren":[48,58],"Tyrese Maxey":[54,64],"Anthony Edwards":[55,59],"Walker Kessler":[49,59],"Anthony Davis":[53,62],"Chet Holmgren":[38,45],"Aday Mara":[46,55],"Evan Mobley":[53,61],"Jamal Murray":[36,43],"Amen Thompson":[46,50],"Kon Knueppel":[46,50],"Joel Embiid":[40,45],"Bam Adebayo":[38,43],"Derik Queen":[46,50],"Jeremiah Fears":[33,39],"Trae Young":[36,41],"Brayden Burries":[23,30],"Keyonte George":[41,46],"Jaylen Brown":[31,38],"Khaman Maluach":[22,29],"LaMelo Ball":[29,34],"Dyson Daniels":[33,38],"Donovan Mitchell":[32,35],"Yaxel Lendeborg":[36,45],"Davion Mitchell":[29,33],"Cedric Coward":[29,33],"Jalen Brunson":[29,33],"Kel'el Ware":[32,36],"Ivica Zubac":[29,35],"Matas Buzelis":[24,28],"Trey Murphy III":[18,25],"LeBron James":[24,29],"Austin Reaves":[22,24],"Jaden McDaniels":[23,28],"Zion Williamson":[26,30],"Jarrett Allen":[24,30],"Stephen Curry":[24,29],"Kyshawn George":[29,33],"Ace Bailey":[24,29],"Michael Porter Jr.":[25,29],"Keaton Wagler":[18,23],"Julius Randle":[25,29],"Ausar Thompson":[30,36],"Kevin Durant":[25,29],"Pascal Siakam":[26,31],"Brandin Podziemski":[9,12],"James Harden":[21,27],"Ja Morant":[19,25],"Darius Garland":[21,25],"Kingston Flemings":[16,22],"Collin Murray-Boyles":[28,33],"Alex Sarr":[30,35],"Day'Ron Sharpe":[23,28],"Mikel Brown Jr.":[18,23],"Ty Jerome":[11,15],"Miles Bridges":[16,19],"Anthony Black":[11,17],"Devin Booker":[17,25],"Isaiah Hartenstein":[18,25],"Kyrie Irving":[16,24],"Meleek Thomas":[12,19],"Andrew Nembhard":[9,15],"Jalen Smith":[5,5],"Tyler Herro":[12,16],"Lauri Markkanen":[10,15],"Brandon Miller":[21,24],"Onyeka Okongwu":[13,20],"Ayo Dosunmu":[8,12],"Joan Beringer":[6,9],"Jabari Smith Jr.":[24,27],"Javon Small":[4,5],"Immanuel Quickley":[16,21],"Desmond Bane":[14,20],"Wendell Carter Jr.":[4,8],"Christian Braun":[6,9],"Mark Williams":[3,4],"Nickeil Alexander-Walker":[3,3],"Kevin Porter Jr.":[3,3],"Jusuf Nurkic":[10,17],"Rudy Gobert":[18,23],"Kawhi Leonard":[9,13],"Kasparas Jakucionis":[6,9],"RJ Barrett":[17,21],"OG Anunoby":[9,13],"Allen Graves":[9,18],"Paul George":[9,13],"Cam Spencer":[8,12],"Daniss Jenkins":[2,3],"Jakob Poeltl":[2,3],"Ajay Mitchell":[4,6],"Daniel Gafford":[2,3],"Neemias Queta":[2,3],"Coby White":[2,3],"Jaime Jaquez Jr.":[7,11],"Devin Vassell":[2,2],"Sergio De Larrea":[4,9],"Isaiah Joe":[2,2],"Jaxson Hayes":[2,2],"Tristan da Silva":[2,2],"Damian Lillard":[12,18],"Saddiq Bey":[2,2],"De'Aaron Fox":[12,19],"Moussa Diabaté":[16,23],"Fred VanVleet":[6,9],"Derrick White":[2,2],"Jaren Jackson Jr.":[2,2],"Danny Wolf":[7,12],"Josh Hart":[2,2],"Zach Edey":[8,12],"P.J. Washington":[2,2],"Payton Pritchard":[2,2],"Ryan Kalkbrenner":[2,2],"Maxime Raynaud":[9,13],"Norchad Omier":[2,2],"Jalen Slawson":[2,2],"Naz Reid":[4,12],"Zach LaVine":[1,1],"Tre Jones":[1,1],"Dejounte Murray":[8,15],"Ryan Rollins":[6,10],"Julian Champagnie":[1,1],"Dominick Barlow":[1,1],"Toumani Camara":[1,1],"Dylan Cardwell":[1,1],"Egor Dëmin":[5,9],"Morez Johnson Jr.":[4,9],"Tobias Harris":[1,1],"Zuby Ejiofor":[1,1],"Yves Missi":[8,14],"Paul Reed":[1,1],"Peyton Watson":[1,1],"Nolan Traore":[1,1],"Charles Bassey":[1,1],"Tari Eason":[1,1],"Hannes Steinbach":[5,9],"Norman Powell":[1,1],"Brandon Ingram":[10,18],"Cam Thomas":[1,1],"John Collins":[1,1],"Christian Anderson":[6,9],"Baba Miller":[1,1],"Koa Peat":[1,1],"Justin Champagnie":[1,1],"Myles Turner":[1,1],"Jalen Suggs":[8,13],"Dereck Lively II":[1,1],"Julian Reese":[1,1],"Duncan Robinson":[1,1],"Aaron Wiggins":[1,1],"Collin Gillespie":[1,1],"Terrence Shannon Jr.":[1,1],"Aaron Gordon":[1,1],"Jaylen Wells":[1,1],"Bones Hyland":[1,1],"Keegan Murray":[1,1],"Myron Gardner":[1,1],"Jonathan Kuminga":[1,1],"Jimmy Butler III":[1,1],"Shaedon Sharpe":[1,1],"Jared McCain":[1,1],"Tyrese Proctor":[1,1],"Jrue Holiday":[1,1],"Grayson Allen":[1,1],"Jalen Williams":[1,1],"Quentin Grimes":[1,1],"Tre Johnson":[1,1],"Mo Bamba":[1,1],"Noa Essengue":[1,1],"Cameron Johnson":[1,1],"Rui Hachimura":[1,1],"Walter Clayton Jr.":[1,1],"Jalen Green":[1,1],"CJ McCollum":[1,1],"Robert Williams III":[1,1],"Ja'Kobe Walter":[1,1],"Malachi Smith":[1,1],"David Jones Garcia":[1,1],"Zaccharie Risacher":[1,1],"Reed Sheppard":[1,1],"Nate Ament":[1,1],"Isaiah Jackson":[1,1],"Precious Achiuwa":[1,1],"Ziaire Williams":[1,1],"Brice Sensabaugh":[1,1],"Sidy Cissoko":[1,1],"Ryan Nembhard":[1,1],"Dillon Brooks":[1,1],"Kelly Oubre Jr.":[1,1],"Brook Lopez":[1,1],"Jordan Poole":[1,1],"Isaiah Stewart":[1,1],"Jamal Shead":[1,1],"Kyle Kuzma":[1,1],"Naji Marshall":[1,1],"Alex Caruso":[1,1],"Pelle Larsson":[1,1],"Keldon Johnson":[1,1],"Ryan Conwell":[1,1],"Chaney Johnson":[1,1],"Will Riley":[1,1],"Moussa Cisse":[1,1],"De'Andre Hunter":[1,1],"De'Anthony Melton":[1,1],"Cason Wallace":[1,1],"Hugo Gonzalez":[1,1],"Derrick Jones Jr.":[1,1],"Cormac Ryan":[1,1],"Mitchell Robinson":[1,1],"Scoot Henderson":[1,1],"Carter Bryant":[1,1],"Klay Thompson":[1,1],"Mikal Bridges":[1,1],"Quenton Jackson":[1,1],"Jake LaRavia":[1,1],"Sandro Mamukelashvili":[1,1],"Sion James":[1,1],"LJ Cryer":[1,1],"Asa Newell":[1,1],"Caleb Martin":[1,1],"Jordan Goodwin":[1,1],"Landry Shamet":[1,1],"Aaron Nesmith":[1,1],"Bilal Coulibaly":[1,1],"Noah Clowney":[1,1],"Yang Hansen":[1,1],"Nikola Topic":[1,1],"Buddy Hield":[1,1],"Nic Claxton":[1,1],"Will Richard":[1,1],"Yanic Konan Niederhauser":[1,1],"Ron Holland":[1,1],"Max Strus":[1,1],"Obi Toppin":[1,1]};
 const LBRon=()=>N===16||N===14||N===12||N===10||N===8;/* (10/12) range di Francesco a 16. Per 8-10-12-14 (Francesco): meno si è, più contano i fortissimi. Curva convessa sul valore oltre il "rimpiazzo" (il medio del giocatore N*13): prezzo = 1 + k*(medio^a - rimpiazzo^a), con a tale che Wembanyama stia a 115 (8), 121 (10), 127 (12), 133 (14) e k tale che i primi N*13 facciano N*300. Chi oltre il N*13esimo va a 1 */const LBRX={};function LBRN(n){if(N===16||!LBRon())return LBR[n];if(!LBRX[N]){const P=Object.keys(LBR).sort((a,b)=>(LBR[b][0]+LBR[b][1])-(LBR[a][0]+LBR[a][1])),M=P.map(k=>(LBR[k][0]+LBR[k][1])/2),c=N*13,rp=M[Math.min(c,M.length-1)],TG=115+3*(N-8);const calc=a=>{const s=M.slice(0,c).map(m=>Math.max(0,m**a-rp**a)),sm=s.reduce((x,y)=>x+y,0),k=sm>0?(N*BUDGET-c)/sm:0;return s.map(x=>1+x*k)};let lo=.5,hi=3,p=null;for(let g=0;g<40;g++){const a=(lo+hi)/2;p=calc(a);if(p[0]<TG)lo=a;else hi=a}const T={};P.forEach((k,i)=>{if(i>=c||!p){T[k]=[1,1];return}const r=p[i]/M[i],l=Math.max(1,Math.round(LBR[k][0]*r));T[k]=[l,Math.max(l,Math.round(LBR[k][1]*r))]});LBRX[N]=T}return LBRX[N][n]}let DRGC={k:"",v:.5};function dRgT(sl,cr){const k=DS.seed+"|"+DS.log.length;if(DRGC.k===k)return DRGC.v;const pres=dPres(),R=dPool().filter(o=>!pres.has(o.n)).map(o=>LBRN(o.n)||[1,1]).sort((a,b)=>(b[0]+b[1])-(a[0]+a[1])).slice(0,sl);const mn=R.reduce((a,x)=>a+x[0],0),mx=R.reduce((a,x)=>a+x[1],0);const v=mx>mn?Math.max(0,Math.min(1,(cr-mn)/(mx-mn))):.5;DRGC={k,v};return v}
-function dRange(t,n){const R=LBRN(n)||[1,1];if(R[1]<=R[0])return R[0];const fa=DS.log.length/Math.max(1,N*NROSA),sl=ORD.reduce((a,x)=>a+dSlots(x),0),cr=ORD.reduce((a,x)=>a+DS.bud[x],0),r=sl>0?(cr/sl)/(BUDGET/NROSA):1;
-  const tg=dRgT(sl,cr),tr=dSlots(t)>0&&cr>0?(DS.bud[t]/dSlots(t))/(cr/sl):1,f=Math.max(0,Math.min(1,tg-.2+.4*(Math.min(1.6,tr)-1)+.55*(hx(DS.seed+"|rgp|"+n)-.5)+.1*(hx(DS.seed+"|rg|"+t+"|"+n)-.5)));return Math.round(R[0]+(R[1]-R[0])*f)}
+function dRange(t,n){const R=LBRN(n)||[1,1],ag=(PL[n]&&PL[n].age)||26,yb=ygB(t)&&ag<=22,yv=ygB(t)&&ag>=28,hi=yb?R[1]+Math.max(1,Math.round(R[1]*.06)):R[1];/* (10/12) progetto giovane: sugli extra-giovani va fino al massimo e oltre (+6%), sui veterani molla prima */if(hi<=R[0])return R[0];const fa=DS.log.length/Math.max(1,N*NROSA),sl=ORD.reduce((a,x)=>a+dSlots(x),0),cr=ORD.reduce((a,x)=>a+DS.bud[x],0),r=sl>0?(cr/sl)/(BUDGET/NROSA):1;
+  const tg=dRgT(sl,cr),tr=dSlots(t)>0&&cr>0?(DS.bud[t]/dSlots(t))/(cr/sl):1,f=Math.max(0,Math.min(1,tg-.2+.4*(Math.min(1.6,tr)-1)+.55*(hx(DS.seed+"|rgp|"+n)-.5)+.1*(hx(DS.seed+"|rg|"+t+"|"+n)-.5)));return Math.round(R[0]+(hi-R[0])*Math.max(0,Math.min(1,f+(yb?.45:0)-(yv?.3:0))))}
 /* (10/12, Francesco) FORCHETTA DI PREZZO dal valore dynasty (valore/cr): il momento di uscita sposta il prezzo solo dentro la forchetta.
    I bot sanno che un giocatore così vale tra X e Y: non lo strapagano se esce presto (devono tenere i crediti per gli altri della fascia)
    e non lo lasciano andare sotto il minimo se esce tardi. I primi 20 hanno già il loro tetto fisso; dal 101° in giù i prezzi bassi sono normali */
@@ -1466,6 +1467,7 @@ function dStrat(t,av0){if(!av0.length)return null;const P=TM[t].P,pr=prezzi(),h=
   const rS=Object.keys(scar).sort((a,b)=>scar[b]-scar[a])[0],libR=["G","F","C"].filter(r=>dNeed(t,r)&&ricchi.filter(x=>dNeed(x,r)).length<=Math.max(0,ricchi.length-2));
   const ob=dObi(t).filter(n=>!pres.has(n)&&av.some(o=>o.n===n));
   const W={voglio:.75+.7*(P.star-1)+(fase<.12?.15:0)+(P.spend>.8?.25:0)+(g.stile==="stelle"?.7:0),drena:(fase<.6?.35:.08)+.6*(1-P.spend)+(per>30?.25:0)+(g.stile==="medi"?.2:0),ruolo:.12+Math.max(0,scar[rS]-.9)*1.4+(()=>{const I=dInfo();return Math.max(0,...["G","F","C"].map(r=>QUOTE[r]>dHave(t,r)?(I[r].urg-.9)*1.3:0))})()+(g.stile==="equilibrio"?.35:0),affare:(fase<.2?.04:.12)+1.1*(1-P.spend)*Math.min(1,fase*1.6)+(per<14?.7:0)+(g.stile==="affari"?.35:0),sorpresa:.25+.3*h("carattere"),tasca:libR.length&&fase>.15?.45:0,medio:(fase<.5?.45:.15)+(g.stile==="medi"?.7:0)+(g.stile==="affari"?.2:0),obiettivo:ob.length?(fase<.1?.08:fase<.5?.3:.6):0,esca:fase<.55&&per>=12?(.08+.75*g.furbo)*(fase<.08?.6:1):0};
+  if(ygB(t))W.giovani=fase<.7?1.1:.4;/* (10/12) progetto giovane: va a cercare gli extra-giovani di valore */
   const tot=Object.values(W).reduce((a,b)=>a+b,0);let x=h("mossa")*tot,m="voglio";for(const k in W){x-=W[k];if(x<=0){m=k;break}}
   let o=null;const V=z=>dBv(t,z.n)*dFatt(t,z.n,1);
   if(m==="drena")o=best(av.filter(z=>p(z.n)>=Math.max(12,per*1.25)&&riv(z)>=2&&!ob.includes(z.n)),z=>p(z.n)*riv(z)*(1.15-.3*Math.min(1,dBv(t,z.n)/Math.max(1,mval(z.n)))));
@@ -1478,6 +1480,7 @@ function dStrat(t,av0){if(!av0.length)return null;const P=TM[t].P,pr=prezzi(),h=
   /* ESCA: un nome che a lui interessa poco (non è nei suoi gusti, non è un suo obiettivo) ma che almeno 3 rivali vogliono: lo lancia sapendo che rilanceranno gli altri.
      Lui si ferma presto; se nessuno abbocca se lo tiene, ma a poco */
   else if(m==="esca")o=best(av.filter(z=>p(z.n)>=Math.max(10,per*.9)&&riv(z)>=3&&!ob.includes(z.n)&&z.r!==g.ruolo&&dGm(t,z.n)<=1.02&&dBv(t,z.n)<=mval(z.n)*1.05),z=>p(z.n)*Math.min(6,riv(z))*(1.25-dGm(t,z.n))*(1.2-Math.min(1,dBv(t,z.n)/Math.max(1,mval(z.n)))));
+  else if(m==="giovani")o=tra(av.filter(z=>(PL[z.n].age||27)<=22&&dRk(z.n)<N*7),V,2);
   const tau=(g.stile==="stelle"?1.6:2.8)+(fase<.05?1:0);if(!o||m==="voglio"){m="voglio";o=tra(av,V,tau)}
   /* (10/12, Francesco) I TOP ESCONO PRESTO, COME SEMPRE: l'ordine tra loro cambia a ogni draft, ma dopo i primi giri si chiamano quelli rimasti
      (un top a metà draft, quando i bot hanno finito i crediti, sarebbe un regalo) */
@@ -1608,7 +1611,7 @@ function radar(n){const o=PL[n],Z={i:0,why:[],nasc:0,dMin:0,dV:0};if(!o)return Z
 const ycA=a=>a<=21?1:a<=25?.2:a<=32?-1.8:-3.5,futV=n=>{const o=PL[n];if(!o)return 0;const a=o.age||26;return mvT(n)*Math.max(.45,Math.min(1.35,1+(ycA(a)+ycA(a+1)+ycA(a+2)+ycA(a+3))/22))};/* curva dell'età dai dati, sulle prossime 4 stagioni */
 let FORZC={};
 function forzaRank(b){try{if(!G||!G.base)return Math.ceil(N/2);const key=effK()+"|"+(G.mosse||[]).length+"|"+oggiIT();if(FORZC.key!==key){const k=effK(),R=roseNow(),S=ORD.map(t=>[t,resaSq((R[t]||[]).filter(n=>!spFuoriB(n,t,k)))]).sort((x,y)=>y[1]-x[1]);FORZC={key,r:Object.fromEntries(S.map((x,i)=>[x[0],i+1]))}}return FORZC.r[b]||N}catch(e){return Math.ceil(N/2)}}
-const pianoTxt=b=>{try{const f=statoB(b).f;return f==="compra"?"vincere adesso":f==="meta"?"restare in corsa (classifica ancora aperta, niente smontaggi)":"rifondare"}catch(e){return""}};
+const pianoTxt=b=>{try{const f=statoB(b).f;return f==="compra"?"vincere adesso":f==="meta"?"restare in corsa (classifica ancora aperta, niente smontaggi)":ygB(b)?"progetto giovane (rifonda da subito)":"rifondare"}catch(e){return""}};
 /* (9/12) IL BUCO: il ruolo in cui i titolari (rendimento di oggi) sono più sotto la media della lega. Chi gioca per vincere va a cercarlo
    (scambi con chi in quel ruolo è ricco, aste dei liberi in quel ruolo); chi rifonda non se ne cura */
 let BISC={};
@@ -1620,7 +1623,7 @@ const vuoleVincere=b=>{try{return faseB(b)!=="vende"}catch(e){return false}};
 const ricchezza=(t,r)=>{try{bisogno(t);return BISC.S[t][r]/BISC.avg[r]}catch(e){return 1}};
 /* CHI PUNTA AL FONDO: in regular season i premi in crediti crescono scendendo in classifica. Chi è fuori dalla corsa e rifonda
    cede volentieri il rendimento di oggi (purché il futuro non ci perda): così perde più partite e incassa di più */
-function tankB(b){try{const S=statoB(b);return S.f==="vende"&&S.mom!=="inizio"&&S.p>S.top+1&&effK()<=NREG}catch(e){return false}}
+function tankB(b){try{const S=statoB(b),y=ygB(b);return S.f==="vende"&&(y||S.mom!=="inizio")&&(y?S.p>S.top:S.p>S.top+1)&&effK()<=NREG}catch(e){return false}}
 let BBF=false;
 /* (Francesco, 9/12/2026) tra bot conta la decisione PRATICA (carattere, ruolo da coprire, progetto): sui numeri ognuno può anche perderci
    fino al 5% del valore, se lo scambio per lui ha senso. Con gli umani resta il margine di guadagno che i bot chiedono già */
@@ -1663,12 +1666,15 @@ function scout(b,n){const o=PL[n],P=TM[b].P,k=effK(),L0=roseNow()[b]||[],L=L0.fi
   if(giorniDa(dDraft())<14&&!novita(n)&&!injOut2(out))return{max:0,out,no:"draft",u};
   let tipo=null;if(!injOut2(n)){
     if(best.tv>0&&u>=.05&&ora(n)>=ora(out)*1.12+1&&(mval(n)>=mval(out)*.75||fs==="compra")&&!(fs==="vende"&&age>=29))tipo="utile";
-    else if(BET&&u>=-.01&&val(out)<=ora(n)*1.1+3&&bv(b,n)*(1+(rd.i-50)/60)>bv(b,out)&&(rd.dMin>=2.5||rd.dV>=4))tipo="radar"}
+    else if(BET&&u>=-.01&&val(out)<=ora(n)*1.1+3&&bv(b,n)*(1+(rd.i-50)/60)>bv(b,out)&&(rd.dMin>=2.5||rd.dV>=4))tipo="radar";
+    /* (10/12) E · VIVAIO: chi ricostruisce prende a poco il giovane di valore che oggi gioca poco, al posto di chi non è nel suo nucleo */
+    else if((fs==="vende"||ygB(b))&&age<=23&&prV(n,2)>=prV(out,2)*1.25+1&&!pianoR(b).core.includes(out)&&u>=(ygB(b)||tankB(b)?-.12:-.04))tipo="vivaio"}
   if(!tipo)return{max:0,out,no:u<.05?"non mi migliora":"non conviene",u};
   /* i crediti GIUSTI: il guadagno di valore (col suo metro) tradotto in crediti + i punti in più a turno per la stagione che resta */
   const resto=Math.max(0,NREG-k+1);
   let fair=Math.max(0,best.tv)/CRP()*(.45+.4*P.spend)+Math.max(0,best.du)*resto/3*(.45+.55*Math.max(0,P.p));
-  if(tipo==="radar")fair=Math.max(fair*(1+(rd.i-60)/80),COMM+minBid(n)+(rd.i-60)/4*(.6+.8*P.spend));/* scommessa: si paga poco più del listone */fair*=(fs==="compra"?1.12:fs==="vende"&&age>=28?.5:1)*(.9+.2*rng("am",b,n,curK()));
+  if(tipo==="radar")fair=Math.max(fair*(1+(rd.i-60)/80),COMM+minBid(n)+(rd.i-60)/4*(.6+.8*P.spend));
+  if(tipo==="vivaio")fair=Math.min(COMM+minBid(n)+22,Math.max(COMM+minBid(n)+2,(prV(n,2)-prV(out,2))/CRP()*.35));/* scommessa: si paga poco più del listone */fair*=(fs==="compra"?1.12:fs==="vende"&&age>=28?.5:1)*(.9+.2*rng("am",b,n,curK()));
   /* (9/12/2026) CORSA AL TITOLO: chi è in corsa vale di più ciò che porta punti nei turni di playoff (partite NBA di quelle settimane, rientri);
      a ridosso della fine della regular season va "all-in"; chi è fuori dai giochi mette via i crediti; un contender toglie volentieri un libero a un rivale scoperto in quel ruolo */
   let ct=false,allin=false,blk=null;try{ct=contT(b);const pp=ppT(b);if(ct){const g=tPOgain(b,L0.filter(z=>!spFuoriB(z,b,k)),L0.filter(z=>z!==out&&!spFuoriB(z,b,k)).concat(n));if(g>0)fair*=1+Math.min(.3,g*4);allin=k<=NREG&&NREG-k<=4;if(allin)fair*=1.25;blk=sbarra(b,n);if(blk)fair*=1.15}else if(pp!=null&&pp<.15&&fs!=="compra"&&k>NREG*.4)fair*=.8}catch(e){}
@@ -1676,7 +1682,7 @@ function scout(b,n){const o=PL[n],P=TM[b].P,k=effK(),L0=roseNow()[b]||[],L=L0.fi
   const s=saldo(b),res=allin?0:Math.max(P.sp>.5?20:P.spend<.5?25:10,MT&&MT.k==="po"&&u<.15?SP[30].cr:MT&&MT.k==="draft"?45:0),cap=allin?s-COMM:Math.min(s-COMM-res,Math.floor(s*(u>=.15||rd.i>=75?.7:.45))),mb=minBid(n);
   fair-=COMM;/* la commissione la paga comunque: il colpo deve ripagare anche quella */if(cap<mb||fair<mb)return{max:0,out,no:"costa troppo per quello che mi dà",u,tipo};
   const f1b=v=>v.toFixed(1).replace(".",",");
-  return{max:Math.max(mb,Math.min(cap,Math.round(fair))),out,tipo,u,du:best.du,rd,sc:u+(tipo==="radar"?(rd.i-50)/250:0)+(blk?.03:0)+(allin?.02:0),why:(tipo==="utile"?`mi dà circa +${f1b(best.du)} PDK a turno al posto di ${nomeB(out)}`:`radar esplosione ${rd.i}/100: ${rd.why.slice(0,2).join(", ")||"sta crescendo"}`)+(blk?` · e lo tolgo ai ${TM[blk].nick}, che per il titolo in quel ruolo sono scoperti`:"")+(allin?" · è il momento di giocarsi tutto per il titolo":"")}}
+  return{max:Math.max(mb,Math.min(cap,Math.round(fair))),out,tipo,u,du:best.du,rd,sc:u+(tipo==="radar"?(rd.i-50)/250:tipo==="vivaio"?.06:0)+(blk?.03:0)+(allin?.02:0),why:(tipo==="vivaio"?`vivaio: ${age} anni e tanto valore, oggi gioca poco: lo faccio crescere al posto di ${nomeB(out)}`:tipo==="utile"?`mi dà circa +${f1b(best.du)} PDK a turno al posto di ${nomeB(out)}`:`radar esplosione ${rd.i}/100: ${rd.why.slice(0,2).join(", ")||"sta crescendo"}`)+(blk?` · e lo tolgo ai ${TM[blk].nick}, che per il titolo in quel ruolo sono scoperti`:"")+(allin?" · è il momento di giocarsi tutto per il titolo":"")}}
 /* offerta massima del bot in un'asta: solo se il giocatore gli SERVE (o sta per esplodere), e non oltre i crediti che vale per lui */
 function astaMax(b,n){const S=scout(b,n);return S.max>0?{max:S.max,out:S.out,why:S.why,tipo:S.tipo,sc:S.sc}:{max:0,out:S.out||null,no:S.no}}
 function astaApri(n,da,cut,bid,io,why,ts){const now=ts||Date.now(),m=oraITmin(ts),oggi=oggiIT(ts),chiude=m<17*60?oggi:dAdd(oggi,1);
@@ -1769,7 +1775,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();const
   let FAL=liberi().filter(o=>o.g.length>=3);
   /* 2) aste dei bot: chi ha un buco di valore e i crediti chiama il FA che gli serve di più */
   const aperte=(G.aste||[]).filter(x=>x.stato==="open");let nuove=0;
-  for(const b of REG?BOT:[]){const P=TM[b].P,BU=vuoleVincere(b)?bisogno(b):null;if(nuove>=2||aperte.some(x=>x.da===b))continue;if(rng("fa",b,d)>.2+.35*P.act+(BU?.2:0))continue;if(saldo(b)<COMM+5)continue;
+  for(const b of REG?BOT:[]){const P=TM[b].P,BU=vuoleVincere(b)?bisogno(b):null;if(nuove>=2||aperte.some(x=>x.da===b))continue;if(rng("fa",b,d)>.2+.35*P.act+(BU?.2:0)+(faseB(b)==="vende"?.12:0)+(ygB(b)?.1:0))continue;if(saldo(b)<COMM+5)continue;
     const cand=FAL;/* (9/12/2026) tutti i liberi, non solo i primi 25 */
     let best=null;for(const o of cand){const m=astaMax(b,o.n);if(m.out&&m.max>0){const sc=m.sc*(BU&&o.r===BU.r?1.3:1);if(!best||sc>best[2])best=[o.n,m,sc]}}
     if(best){const[n,m]=best;astaApri(n,b,m.out,STDL()?Math.min(m.max,minBid(n)):Math.min(m.max,minBid(n)+Math.floor(rng("ap",b,n)*3)),false,m.why);FAL=FAL.filter(o=>o.n!==n);nuove++;ch=true}}
@@ -1788,7 +1794,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();const
   if(!REG)return ch;
   try{if(annGiorno(d))ch=true}catch(e){console.error(e)}
   if(wk===1&&ME){G.offerte=(G.offerte||[]).filter(o=>o.scade>=d&&o.stato==="aperta");
-    for(const b of BOT){if(rng("of",b,d)>.26+.36*TM[b].P.act+(bisogno(b)&&vuoleVincere(b)||tankB(b)?.2:0)+(surplus(b).length?.35:0))continue;const o=offertaBot(b);if(o){mandaOfferta(b,o,d);ch=true}}}
+    for(const b of BOT){if(rng("of",b,d)>.26+.36*TM[b].P.act+(bisogno(b)&&vuoleVincere(b)||tankB(b)?.2:0)+(surplus(b).length?.35:0)+(faseB(b)==="vende"&&cacciaB(b).some(x=>x.t===ME&&cmOk(b,x.n,ME))?.25:0))continue;const o=offertaBot(b);if(o){mandaOfferta(b,o,d);try{o.ricevi.forEach(n=>cmSet(b,n,ME))}catch(e){}ch=true}}}
   /* (9/12/2026) ANALISI DEI BOT OGNI 2 GIORNI (prima solo il lunedì): ognuno guarda se gli conviene muoversi per quello che vuole ottenere.
      Non per forza ci sono scambi: se un bot sta bene così, resta fermo. Chi vuole vincere e ha un ruolo sotto la media della lega ci prova spesso, in ogni momento dell'anno */
   {/* (9/12/2026) ogni giorno, come chiesto da Francesco */
@@ -1800,6 +1806,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();const
       if(!ok){G.svend=G.svend||{};SU.forEach(n=>{const x=G.svend[n]||{r:0};if(x.d!==d){x.r++;x.d=d}G.svend[n]=x})}});
     /* tutto il mercato: tutte le coppie di squadre, dalla trattativa più interessante. Ogni bot fa al massimo uno scambio al giorno;
        quanto spesso si mette davvero a trattare dipende dal carattere (attività) */
+    try{if(cacciaGiro(usati,d))ch=true}catch(e){console.error(e)}
     let fatti=0;try{for(const c of mercatoTutto(usati)){if(fatti>=2)break;if(usati.has(c.a)||usati.has(c.b))continue;if(rng("bt",c.a,c.b,d)>.35*(TM[c.a].P.act+TM[c.b].P.act)/2+.1)continue;bbEsegui(c.a,c.b,c.s);usati.add(c.a);usati.add(c.b);fatti++;ch=true}}catch(e){console.error(e)}
     /* scambi a 3 o 4 squadre tra bot (giro "a ragnatela") se oggi non c'è stato altro */
     if(fatti<2)try{const cy=cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}}
@@ -1862,10 +1869,10 @@ function cicliBot(skip){const R=roseNow(),k=effK(),T=BOT.filter(t=>!skip.has(t)&
       for(const D of T){if(D===X||D===B||D===C)continue;for(const o3 of OK[D]){if(o3.y!==b)continue;if(has(C,o3.x,o1.y))prova([[X,o1.y,a],[B,a,b],[D,b,o3.x],[C,o3.x,o1.y]])}}}}}
   if(!best)return null;const L=best.L,teams=L.map(z=>z[0]),mv=[];/* chi riceve z[1] lo prende da chi ce l'ha */L.forEach(([X,y,x])=>mv.push([y,own[y],X]));
   const why={};L.forEach(([X,y,x])=>{const o=has(X,y,x);why[X]=motivoTxt(X,[y],[x],0,o.e)});return{teams,mv,why,dn:Object.fromEntries(L.map(([X,y,x])=>[X,(has(X,y,x).e.pv||{}).dn||0]))}}
-function scambioBot(a,b,foc,inc){/* inc = giocatore che a vuole per forza cedere (il giocatore in più) */const R=roseNow(),k=effK();let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
+function scambioBot(a,b,foc,inc,O){O=O||{};/* inc = giocatore che a vuole per forza cedere (il giocatore in più) */const R=roseNow(),k=effK();let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
   /* tra bot: i crediti (anche promessi sui premi futuri) pareggiano i valori, i giocatori fuori per speciale entrano come aggiunte; si chiude solo se a tutti e due arriva qualcosa più in linea col proprio progetto */
   const prova=(da,ri)=>{prova1(da,ri,null);if(attivi(da).length&&attivi(ri).length)prova1(da,ri,0)};/* con i crediti che pareggiano, oppure secco (senza crediti): lì vale la tolleranza */
-  const prova1=(da,ri,cr0)=>{if(inc&&!da.includes(inc))return;if([...da,...ri].some(n=>mossoDaPoco(n)))return;if(ri.some(n=>tornaDa(n,a))||da.some(n=>tornaDa(n,b)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n),0))/CRP();if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=cr0!=null?cr0:Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;if(cr0!=null&&Math.abs(raw)<2)return;
+  const prova1=(da,ri,cr0)=>{if(inc&&!da.includes(inc))return;if(O.tgt&&!ri.includes(O.tgt))return;if(O.vend&&!da.includes(O.vend))return;if([...da,...ri].some(n=>mossoDaPoco(n)))return;if(ri.some(n=>tornaDa(n,a))||da.some(n=>tornaDa(n,b)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n),0))/CRP();if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=cr0!=null?cr0:Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;if(cr0!=null&&Math.abs(raw)<2)return;
     /* il giocatore in più in rosa (reintegro dello speciale): a ogni giro senza compratori il bot chiede meno crediti, fino a darlo per un giocatore peggiore senza conguaglio */
     if(inc&&cr0==null&&cr<0&&G.svend&&G.svend[inc]){cr=Math.round(cr*Math.max(0,1-.22*G.svend[inc].r));if(Math.abs(cr)<2)cr=0}
     /* vendita secca di chi è fuori per speciale: prezzo = valore del giocatore (Burries sotto speciale è andato a 110 cr nel Dreamers).
@@ -1877,8 +1884,12 @@ function scambioBot(a,b,foc,inc){/* inc = giocatore che a vuole per forza cedere
     if(eb.ok&&attivi(da).length){if((!inc&&!motivoBB(a,ri,da,-cr,ea))||!motivoBB(b,da,ri,cr,eb))return}if(eb.ok&&!inc&&rivBB(a,b,ea,eb))return;/* due contender non si rinforzano a vicenda in modo sbilanciato */
     if(eb.ok){const bA=bisogno(a),bB=bisogno(b),qt=(e)=>e&&e.pv&&e.pv.dT>0?Math.min(.06,e.pv.dT*3):0,vet=(sel,buy,L)=>{try{return faseB(sel)==="vende"&&contT(buy)&&L.some(n=>PL[n]&&(PL[n].age||27)>=29)?.02:0}catch(e){return 0}},s=qt(ea)+qt(eb)+vet(a,b,da)+vet(b,a,ri)+(ea.gain-ea.th)+(eb.gain-eb.th)+(da.length+ri.length>2?.01:0)+(bA&&ri.some(n=>PL[n].r===bA.r)&&ea.pv&&ea.pv.dn>0?.04+Math.min(.06,ea.pv.dn*2):0)+(bB&&da.some(n=>PL[n].r===bB.r)&&eb.pv&&eb.pv.dn>0?.04+Math.min(.06,eb.pv.dn*2):0)+(ea.pv&&ea.pv.tk&&ea.pv.dn<0?Math.min(.05,-ea.pv.dn):0)+(eb.pv&&eb.pv.tk&&eb.pv.dn<0?Math.min(.05,-eb.pv.dn):0);if(!best||s>best.s)best={s,da,ricevi:ri,cr,wa:inc?`doveva liberarsi di ${inc} (speciale in scadenza: al rientro l'avrebbe tagliato)`:motivoTxt(a,ri,da,-cr,ea),wb:motivoTxt(b,da,ri,cr,eb),dA:ea.pv?ea.pv.dn:0,dB:eb.pv?eb.pv.dn:0}}};
   /* foc = ruolo del buco di a: si cerca solo lì (analisi più veloce, ogni 2 giorni) */
-  for(const x of A)for(const y of B){if(PL[x].r!==PL[y].r||(foc&&PL[x].r!==foc))continue;prova([x],[y]);for(const o of oA)prova([x,o],[y]);for(const o of oB)prova([x],[y,o])}
-  for(const o of oA)prova([o],[]);for(const o of oB)prova([],[o]);
+  for(const x of A)for(const y of B){if(PL[x].r!==PL[y].r||(foc&&PL[x].r!==foc)||(O.tgt&&y!==O.tgt)||(O.vend&&x!==O.vend))continue;prova([x],[y]);for(const o of oA)prova([x,o],[y]);for(const o of oB)prova([x],[y,o])}
+  if(!O.tgt&&!O.vend){for(const o of oA)prova([o],[]);for(const o of oB)prova([],[o])}
+  /* (10/12) C · PACCHETTI DELLA CACCIA: veterano (o chi non è nel nucleo) + un riempitivo per il giovane + un riempitivo dello stesso ruolo */
+  if(O.tgt&&B.includes(O.tgt)){const rt=PL[O.tgt].r,PR=pianoR(a),pri=(p,q)=>(PR.vendo.includes(q)-PR.vendo.includes(p))||mvT(q)-mvT(p),xs=A.filter(n=>PL[n].r===rt&&!PR.core.includes(n)).sort(pri).slice(0,3);
+    for(const rr of["G","F","C"]){const x2s=A.filter(n=>PL[n].r===rr&&!PR.core.includes(n)).sort(pri).slice(0,3),y2s=B.filter(n=>PL[n].r===rr&&n!==O.tgt).sort((p,q)=>mvT(p)-mvT(q)).slice(0,3);
+      for(const x1 of xs)for(const x2 of x2s){if(x2===x1)continue;for(const y2 of y2s)prova([x1,x2],[O.tgt,y2])}}}
   /* (9/12/2026) scambi INCROCIATI per coprire i buchi: a ha un buco nel ruolo ra, b nel ruolo rb.
      a dà un forte di rb (+ uno debole di ra), b dà uno da 26+ di ra che può permettersi di cedere (+ uno debole di rb) */
   if(foc){const ra=foc,top=(L,r)=>L.filter(n=>PL[n].r===r).sort((p,q)=>ora(q)-ora(p)),Ara=top(A,ra),wA=Ara.length?ora(Ara[Ara.length-1]):0;
@@ -2017,6 +2028,9 @@ function offertaBot(b,forza,only,opt){const O=opt||{},EX=new Set(O.excl||[]);con
   const PU=pupilli(b),INC=incedibile(b),BU=vuoleVincere(b)?bisogno(b):null,TK=tankB(b),bu=n=>BU&&PL[n]&&PL[n].r===BU.r?1:0,want=(only?mine.filter(n=>only.includes(n)):mine.filter(n=>!pend.has(n))).sort((x,y)=>(PU.includes(y)?1:0)-(PU.includes(x)?1:0)||(bu(y)&&ora(y)>ora(x)?1:0)-(bu(x)&&ora(x)>ora(y)?1:0)||fit(b,y)-fit(b,x)).slice(0,8),give=his.filter(n=>!pend.has(n)&&n!==INC).sort((x,y)=>(TK?ora(y)-ora(x):0)||fit(b,x)-fit(b,y)).slice(0,8);
   /* chi ha un buco cerca soprattutto lì: nella lista entrano i tuoi giocatori di quel ruolo che giocherebbero titolari da lui, e i suoi dello stesso ruolo da dare in cambio */
   {const SU=surplus(b);if(SU.length&&!only)SU.filter(n=>!pend.has(n)&&!give.includes(n)).forEach(n=>give.unshift(n))}
+  /* (10/12) B · CHI RICOSTRUISCE: i tuoi giovani nel suo mirino vanno in cima, e offre per primi i suoi veterani in vendita */
+  let CZ=new Set();try{if(!only&&faseB(b)==="vende"){const C=cacciaB(b).filter(x=>x.t===ME&&!pend.has(x.n)&&cmOk(b,x.n,ME)).map(x=>x.n);CZ=new Set(C);C.slice().reverse().forEach(n=>{const i=want.indexOf(n);if(i>=0)want.splice(i,1);want.unshift(n)});want.splice(8);
+    pianoR(b).vendo.filter(n=>his.includes(n)&&!pend.has(n)&&n!==INC).slice(0,3).reverse().forEach(n=>{const i=give.indexOf(n);if(i>=0)give.splice(i,1);give.unshift(n)})}}catch(e){}
   if(BU&&!only){mine.filter(n=>!pend.has(n)&&PL[n].r===BU.r&&!want.includes(n)).sort((x,y)=>ora(y)-ora(x)).slice(0,3).forEach(n=>want.push(n));his.filter(n=>!pend.has(n)&&n!==INC&&PL[n].r===BU.r&&!give.includes(n)).sort((x,y)=>ora(x)-ora(y)).slice(0,2).forEach(n=>give.push(n))}
   let best=null;const cap=capB(b),capMe=Math.min(80,capCr(ME)),VC0=vuoleCr(b),ST=statoB(b);const oMe=(R[ME]||[]).filter(n=>spFuoriB(n,ME,k)&&!pend.has(n)),oHe=(R[b]||[]).filter(n=>spFuoriB(n,b,k)&&!pend.has(n));
   /* la proposta nasce dai VALORI: i due pacchetti devono essere vicini (entro il 25% in punti trade), i crediti servono solo a pareggiare, e al bot resta il vantaggio della sua soglia (da -5% a +10%) */
@@ -2024,7 +2038,7 @@ function offertaBot(b,forza,only,opt){const O=opt||{},EX=new Set(O.excl||[]);con
     /* il bot pensa alla SUA franchigia: parte chiedendo più della soglia (dal 2% al 5% in più), poi trattando può scendere */
     const th=soglia(b,ricevi,da,0),need=out*(1+th+.02+.03*rng("mg",b,da.join(),ricevi.join(),oggiIT()))-inn;let cr=0;if(need>0){cr=-Math.ceil(need/CRP());if(-cr>capMe)return}else cr=Math.min(cap,Math.floor(-need/CRP()));if(cr<2)cr=0;
     const ev=tEv(b,ricevi,da,-cr);if(!ev.ok)return;const pIn=ricevi.reduce((s,n)=>s+val(n),0),pOut=da.reduce((s,n)=>s+val(n),0)||1;
-    const sc=fitL(b,ricevi)-fitL(b,da)+(ricevi.some(n=>PU.includes(n))?.09:0)+.09*rng("of",b,da.join(),ricevi.join(),oggiIT())-Math.abs(cr)/400+(VC0&&cr<0?.05:0)+(ST.f==="compra"&&ST.mom!=="inizio"?Math.max(-.05,Math.min(.06,(pIn/pOut-1)*.25)):0)+(ST.f==="vende"?Math.max(-.04,Math.min(.05,(etaM(attivi(da))-etaM(attivi(ricevi)))*.012)):0)+(da.length+ricevi.length>attivi(da).length+attivi(ricevi).length?.03:0)+(cr>saldo(b)?.02:0)+(BU&&ricevi.some(n=>PL[n].r===BU.r)&&ev.pv&&ev.pv.dn>0?.05+Math.min(.07,ev.pv.dn*2.5):0)+(TK&&ev.pv&&ev.pv.dn<0?Math.min(.06,-ev.pv.dn*1.5):0);if(!best||sc>best.sc)best={sc,da,ricevi,cr,ev}};
+    const sc=fitL(b,ricevi)-fitL(b,da)+(ricevi.some(n=>PU.includes(n))?.09:0)+.09*rng("of",b,da.join(),ricevi.join(),oggiIT())-Math.abs(cr)/400+(VC0&&cr<0?.05:0)+(ST.f==="compra"&&ST.mom!=="inizio"?Math.max(-.05,Math.min(.06,(pIn/pOut-1)*.25)):0)+(ST.f==="vende"?Math.max(-.04,Math.min(.05,(etaM(attivi(da))-etaM(attivi(ricevi)))*.012)):0)+(da.length+ricevi.length>attivi(da).length+attivi(ricevi).length?.03:0)+(cr>saldo(b)?.02:0)+(BU&&ricevi.some(n=>PL[n].r===BU.r)&&ev.pv&&ev.pv.dn>0?.05+Math.min(.07,ev.pv.dn*2.5):0)+(TK&&ev.pv&&ev.pv.dn<0?Math.min(.06,-ev.pv.dn*1.5):0)+(ricevi.some(n=>CZ.has(n))?.08:0);if(!best||sc>best.sc)best={sc,da,ricevi,cr,ev}};
   /* scambio della misura chiesta: secco (1 per 1), doppio, triplo, quadruplo */
   if(O.n){const comb=(a,kk)=>{const r=[];const f=(s,cc)=>{if(cc.length===kk){r.push(cc);return}for(let i=s;i<a.length;i++)f(i+1,cc.concat([a[i]]))};f(0,[]);return r};
     const wl=want.slice(0,O.n>2?5:7),gl=give.slice(0,O.n>2?6:7),A=comb(wl,O.n),B=comb(gl,O.n);for(const r of A)for(const d of B)tryO(d,r);
@@ -2095,7 +2109,10 @@ function statoB(b){const P=TM[b].P,k=effK(),prog=Math.min(1,k/Math.max(1,NREG));
   let fuori=false;if(f==="vende"&&(G.cfg.anno||1)<=1){fuori=fuoriCorsa(b)||quota==="fuori";if(!fuori)f="meta"}
   /* (9/12/2026, Francesco) IL PIANO CAMBIA CON LE STRISCE: 7 sconfitte di fila e si rifonda (via i veterani), 7 vittorie di fila e si compra */
   let svolta="";if(ser>=7&&serT==="P"&&f!=="vende"){f="vende";svolta="crollo"}else if(ser>=7&&serT==="V"&&f!=="compra"){f="compra";svolta="volo"}
+  /* (10/12/2026, Francesco) PROGETTO GIOVANE: ricostruisce da subito, dal draft; solo se a fine anno è davvero da titolo ci prova */
+  if(ygB(b)&&!(S_tit(pt,mom))){f="vende";fuori=true;quota=quota||"giovane"}
   return{f,mom,prog,p,zona,vicino,top,fuori,ser,serT,svolta,pt,pp,fin,quota}}
+const S_tit=(pt,mom)=>pt!=null&&mom==="finale"&&pt>=Math.max(.2,2.5/Math.max(1,N));
 /* fuori dalla corsa playoff: dopo almeno un terzo della regular season, troppe vittorie dietro l'ultimo posto playoff per i turni che restano */
 function fuoriCorsa(b){try{const st=classifica(),k=effK(),i=st.findIndex(x=>x.t===b),line=NPO(N)?Math.min(8,N):Math.ceil(N/2);if(i<0||i<line)return false;
   const prog=Math.min(1,k/Math.max(1,NREG)),rem=Math.max(0,NREG-k+1),gap=st[line-1].w-st[i].w;return prog>=.33&&gap>Math.max(1.5,rem*.4)}catch(e){return false}}
@@ -2130,7 +2147,7 @@ const fitL=(b,L)=>{const w=L.reduce((a,n)=>a+mval(n),0)||1;return L.reduce((a,n)
 function metaCr(b){const P=TM[b].P,S=statoB(b),s=saldo(b),k=effK(),R=roseNow()[b]||[];if(k>NT)return null;const M=(k,t,why)=>({k,t,manca:Math.max(0,t-s),why});
   if(S.f!=="vende"&&R.some(n=>injOut2(n)&&val(n)>=CREF*.45)&&!G.mosse.some(m=>m.tipo==="sp"&&m.t===b&&!m.chiusa)&&s<SP[30].cr+5)return M("inf",SP[30].cr+5,`ho un titolare fuori e mi mancano ${SP[30].cr+5-s} crediti per una trade speciale da 30`);
   if(S.f==="compra"&&(S.mom!=="inizio"||P.sp>.6)){const tp=P.sp>.5||P.p>.75?40:30,t=SP[tp].cr+(S.mom==="finale"?5:15);if(s<t)return M("po",t,`voglio arrivare ai playoff con una trade speciale da ${tp} pronta in cassa: mi mancano ${t-s} crediti`);return M("po",t,`tengo ${SP[tp].cr} crediti fermi per una trade speciale ai playoff`)}
-  if(S.f==="vende"||P.p<=-.3){const gio=R.filter(n=>PL[n]&&(PL[n].age||27)<=23).length;try{if(!STDL()&&ltData()){const pl=ltPiano(b);if(pl){const t=Math.max(30,Math.min(CASSA0+120,pl.cr+10-(ltCassa(b)-saldo(b))));/* il premio di fine anno copre una parte: il resto va messo via */return M("draft",t,`sto mettendo via crediti per la Lottery: punto su ${pl.n} (${RN[pl.r].toLowerCase()}) e penso che servano almeno ${pl.cr} crediti`)}}}catch(e){}return M("draft",CASSA0+60,`sto mettendo via crediti per il draft dei giovani dell'anno prossimo${gio>=4?" (la mia è una squadra giovane, ragiono a due anni)":""}`)}
+  if(S.f==="vende"||Pp(b)<=-.3){const gio=R.filter(n=>PL[n]&&(PL[n].age||27)<=23).length;try{if(!STDL()&&ltData()){const pl=ltPiano(b);if(pl){const t=Math.max(30,Math.min(CASSA0+120,pl.cr+10-(ltCassa(b)-saldo(b))))+(ltDebole()?30:0);if(ltDebole())return M("draft",t,`la Lottery di quest'anno è debole: punto su ${pl.n} e metto via crediti anche per l'anno dopo`);/* il premio di fine anno copre una parte: il resto va messo via */return M("draft",t,`sto mettendo via crediti per la Lottery: punto su ${pl.n} (${RN[pl.r].toLowerCase()}) e penso che servano almeno ${pl.cr} crediti`)}}}catch(e){}return M("draft",CASSA0+60,`sto mettendo via crediti per il draft dei giovani dell'anno prossimo${gio>=4?" (la mia è una squadra giovane, ragiono a due anni)":""}`)}
   return null}
 function vuoleCr(b){const P=TM[b].P,s=saldo(b),k=effK(),R=roseNow()[b]||[];if(k>NREG)return null;{const m=metaCr(b);if(m&&(m.manca>0||m.k==="draft"))return m.why}
   if(R.some(n=>injOut2(n)&&val(n)>=CREF*.45)&&s<SP[30].cr+COMM+15)return"ho un titolare fuori e mi mancano i crediti per una trade speciale";
@@ -2147,7 +2164,7 @@ function soglia(b,dai,ricevi,crToB,det,bb){const P=TM[b].P,S=statoB(b),f=S.f,R=r
   if(f==="compra"&&S.mom!=="inizio"&&dAge>=2.5&&prod>.03)add(S.mom==="finale"?-.035:-.02,"pronto");
   /* i giovanissimi (1°-2° anno): chi non si gioca il titolo adesso li protegge e li cerca */
   if(ricevi.some(giovB)&&!(f==="compra"&&S.mom!=="inizio"))add(.02,"gioiello");
-  if(dai.some(giovB)&&P.p<.5&&!(f==="compra"&&S.mom==="finale"))add(P.p<-.2?-.03:-.015,"talento");
+  if(dai.some(giovB)&&Pp(b)<.5&&!(f==="compra"&&S.mom==="finale"))add(Pp(b)<-.2?-.03:-.015,"talento");
   if(crToB>=10&&vuoleCr(b))add(crToB>=25?-.035:-.02,"liquidi");{const mt=metaCr(b);if(mt&&crToB>=5&&crToB<10&&mt.manca>0&&mt.manca<=12)add(-.02,"liquidi");if(mt&&crToB<=-5&&(mt.k==="draft"||saldo(b)+crToB<mt.t))add(mt.k==="draft"?.03:.02,"salvadanaio")}
   if(S.mom==="inizio")add(.015,"presto");
   /* FRETTA: ultimi 3 turni di mercato, chi vince chiede meno e chi rifonda svende i veterani */
@@ -2160,7 +2177,7 @@ function soglia(b,dai,ricevi,crToB,det,bb){const P=TM[b].P,S=statoB(b),f=S.f,R=r
   /* GUSTI PERSONALI: l'incedibile non si cede (o costa carissimo), per un pallino si fa uno sconto, e ogni carattere ha i suoi no */
   const inc=incedibile(b),pu=pupilli(b),np=dai.filter(n=>pu.includes(n)).length,hitInc=!!inc&&ricevi.includes(inc);
   if(hitInc)add(np?.025:.05,"incedibile");if(np)add(np>1?-.04:-.03,"pupillo");
-  if(P.p<=-.2&&dai.some(n=>PL[n].age>=31&&val(n)>=CREF*.4))add(.03,"vecchio");
+  if(Pp(b)<=-.2&&dai.some(n=>PL[n].age>=31&&val(n)>=CREF*.4))add(.03,"vecchio");
   if(P.p>=.6&&f!=="vende"&&S.mom!=="inizio"&&dai.some(n=>(PL[n].yr||9)<=1))add(.025,"acerbo");
   {const rf=ruoloFisso(b);if(rf){const bestR=his.filter(n=>PL[n].r===rf).sort((x,y)=>val(y)-val(x))[0];if(bestR&&ricevi.includes(bestR)&&!hitInc)add(.02,"reparto");else if(dai.some(n=>PL[n].r===rf&&val(n)>=CREF*.5))add(-.015,"reparto")}}
   if(P.cash>=1.3&&crToB<=-10)add(.02,"taccagno");
@@ -3933,14 +3950,14 @@ const ltIsRook=n=>ltPros().some(z=>z.n===n);
 function ltCand(n){const x=ltPros().find(z=>z.n===n);if(x)return{n,r:x.r,rook:true,x};const o=PL[n];return o&&!o.fuori?{n,r:o.r,rook:false}:null}
 function ltObj(b){const P=TM[b].P;let f="meta",q=.5;try{f=statoB(b).f}catch(e){}try{const st=classifica();q=(st.findIndex(x=>x.t===b)+1)/Math.max(1,st.length)}catch(e){}
   /* l'obiettivo: chi compra ed è nella parte alta lotta per il titolo; chi vende ed è in basso (o è un ricostruttore di carattere) ricostruisce; gli altri sono nel mezzo */
-  if(f==="compra"&&q>.5&&P.p<.6)f="meta";else if(f==="vende"&&q<.5&&P.p>-.3)f="meta";
+  if(f==="compra"&&q>.5&&P.p<.6)f="meta";else if(f==="vende"&&q<.5&&Pp(b)>-.3)f="meta";
   if(f==="compra")return{f,w:Math.min(.85,.6+.25*Math.max(0,P.p)),cm:1.8,tempt:1+.25*Math.max(0,P.star-1),res:.35};
-  if(f==="vende"||P.p<=-.3)return{f:"vende",w:.1,cm:.45,tempt:1.08,res:.04};
+  if(f==="vende"||Pp(b)<=-.3)return{f:"vende",w:.1,cm:.45,tempt:1.08,res:ltDebole()?.3:.04};
   return{f:"meta",w:.35,cm:1,tempt:1.06+.6*Math.max(0,P.star-1),res:.15}}
 const LTU={};
 function ltU(b,n){const k=b+"|"+n;if(LTU[k]!=null)return LTU[k];const P=TM[b].P,O=ltObj(b),c=ltCand(n);let dyn=0,now=0,r=c?c.r:"F";
-  if(c&&c.rook){const x=c.x;dyn=tpt(ltRookD(x)*1.25)*(P.p<0?1+.22*-P.p:1-.06*Math.max(0,P.p));try{const bu=bisogno(b);if(bu&&bu.r===r)dyn*=1.08}catch(e){}
-    if(x.i<=6)dyn*=O.tempt;now=tpt(DREF*ltRookVal(x)/CREF)}
+  if(c&&c.rook){const x=c.x,xp={V:ltVp(b,x)},pp=Pp(b);dyn=tpt(ltRookD(xp)*1.25)*(pp<0?1+.22*-pp:1-.06*Math.max(0,pp));try{if(O.f==="vende"){const g=pianoR(b).gap;if(g[0]===r)dyn*=1.15;else if(g.includes(r))dyn*=1.07}else{const bu=bisogno(b);if(bu&&bu.r===r)dyn*=1.08}}catch(e){}
+    if(x.i<=6)dyn*=O.tempt;now=tpt(DREF*ltRookVal(xp)/CREF)}
   else if(PL[n]){dyn=bv(b,n);now=tpt(DREF*val(n)*(injOut2(n)?.6:1)/CREF)}
   return LTU[k]=((1-O.w)*dyn+O.w*now)*(P.role[r]||1)}
 /* il giocatore che il GM toglierebbe per far posto a n: quello che per lui vale meno (rispettando i ruoli); con lo slot nessuno */
@@ -4147,6 +4164,65 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 
 /* (9/12) livella e casella dei crediti: si muovono insieme */
 document.addEventListener("input",e=>{const t=e.target;if(!t||(t.id!=="ltrange"&&t.id!=="ltval"))return;const o=document.getElementById(t.id==="ltrange"?"ltval":"ltrange");if(o&&t.value!=="")o.value=t.value;try{const S=ltS();if(S&&S.cur){BDV.ltV=+t.value;BDV.ltVn=S.cur.n}}catch(_){}});
+
+/* ============ (10/12/2026, Francesco) RICOSTRUZIONE DA PROFESSIONISTI ============
+   Chi ricostruisce deve essere un GM vero, competitivo, difficile da seguire per le persone:
+   - PROGETTO GIOVANE: 1 bot (8-10 squadre), 2 (12-14), 3 (16), quelli col carattere più da futuro. Al draft puntano gli extra-giovani di valore
+     (anche se oggi fanno pochi PDK) e li rilanciano più degli altri; ricostruiscono da subito, senza aspettare la classifica;
+   - A · PIANO A 3 ANNI: la rosa proiettata fra 2 anni (curva dell'età), il ruolo che mancherà, il nucleo da tenere, chi vendere;
+   - B · CACCIA: i migliori giovani della lega nei ruoli del piano, chi li ha e chi è più disposto a cederli (chi gioca per vincere);
+   - C · PACCHETTI: 2 per 2 (veterano + riempitivo per il giovane + riempitivo) e vendita dei veterani a chi è in corsa;
+   - D · SCOUTING (Lottery): ogni GM ha il suo occhio, il ruolo conta sul piano a 3 anni, se la Lottery è debole si risparmia per l'anno dopo;
+   - E · VIVAIO: free agent giovani con tanto valore e pochi minuti, presi a poco per farli crescere;
+   - F · MEMORIA: lo stesso giocatore non si richiede per 3 settimane, a meno che cambi la situazione (fase, infortunio, classifica) */
+let YGC={k:null,s:new Set()};
+function ygB(b){try{if(!G||!G.cfg||!BOT.includes(b))return false;const key=(G.cfg.seed||"")+"|"+BOT.join()+"|"+N;if(YGC.k!==key){const n=N<=10?1:N<=14?2:3,C=BOT.filter(t=>TM[t]&&TM[t].P&&TM[t].P.p<.35).sort((x,y)=>(TM[x].P.p+.3*rng("ygb",x))-(TM[y].P.p+.3*rng("ygb",y)));YGC={k:key,s:new Set(C.slice(0,n))}}return YGC.s.has(b)}catch(e){return false}}
+/* progetto effettivo: il progetto giovane ragiona da ricostruttore puro */
+const Pp=b=>{const p=TM[b]&&TM[b].P?TM[b].P.p:0;return ygB(b)?Math.min(p,-.8):p};
+/* al draft: quanto il progetto giovane alza un giocatore per l'età */
+const ygDr=n=>{const a=(PL[n]&&PL[n].age)||26;return a<=20?1.32:a<=21?1.24:a<=22?1.15:a<=23?1.05:a>=30?.7:a>=28?.82:a>=26?.92:1};
+/* valore proiettato fra y anni (curva dell'età dei dati) */
+const prV=(n,y)=>{const o=PL[n];if(!o)return 0;const a=o.age||26;let s=0;for(let i=0;i<y;i++)s+=ycA(a+i);return mvT(n)*Math.max(.35,Math.min(1.7,1+s/16))};
+/* A · IL PIANO A 3 ANNI */
+let PRC={},PRA={k:null};
+function prForza(t,r){const R=roseNow(),k=effK();return(R[t]||[]).filter(n=>PL[n]&&PL[n].r===r&&!spFuoriB(n,t,k)).map(n=>prV(n,2)).sort((x,y)=>y-x).slice(0,QUOTE[r]).reduce((a,x)=>a+x,0)}
+function pianoR(b){const key=effK()+"|"+(G.mosse||[]).length+"|"+oggiIT();if(PRC[b]&&PRC[b].k===key)return PRC[b].v;
+  if(PRA.k!==key){const avg={};["G","F","C"].forEach(r=>avg[r]=ORD.reduce((a,t)=>a+prForza(t,r),0)/Math.max(1,ORD.length)||1);PRA={k:key,avg}}
+  const k=effK(),L=(roseNow()[b]||[]).filter(n=>PL[n]&&!spFuoriB(n,b,k)),q={};["G","F","C"].forEach(r=>q[r]=prForza(b,r)/PRA.avg[r]);
+  const gap=["G","F","C"].slice().sort((x,y)=>q[x]-q[y]).filter(r=>q[r]<1),core=L.slice().sort((x,y)=>prV(y,2)-prV(x,2)).slice(0,5);
+  const vendo=L.filter(n=>!core.includes(n)&&(PL[n].age||27)>=27&&val(n)>=CREF*.3).sort((x,y)=>mvT(y)-mvT(x));
+  const v={q,gap,core,vendo};PRC[b]={k:key,v};return v}
+/* B · LA CACCIA: i giovani migliori della lega che migliorerebbero i suoi titolari fra 2 anni */
+let CZC={};
+function cacciaB(b){const key=effK()+"|"+(G.mosse||[]).length+"|"+oggiIT();if(CZC[b]&&CZC[b].k===key)return CZC[b].v;const PR=pianoR(b),R=roseNow(),k=effK(),out=[];
+  const mio={};["G","F","C"].forEach(r=>{const v=(R[b]||[]).filter(n=>PL[n]&&PL[n].r===r).map(n=>prV(n,2)).sort((x,y)=>y-x);mio[r]=v[QUOTE[r]-1]||0});
+  /* realismo: quello che può mettere sul piatto (i due migliori fuori dal nucleo + i crediti); i 2 pilastri di ogni squadra non si chiedono */
+  const tav=(R[b]||[]).filter(n=>PL[n]&&!PR.core.includes(n)).map(n=>mvT(n)).sort((x,y)=>y-x).slice(0,2).reduce((a,x)=>a+x,0)+capB(b)*CRP();
+  ORD.forEach(t=>{if(t===b)return;let inc=null;try{inc=BOT.includes(t)?incedibile(t):null}catch(e){}let ft="u";try{ft=BOT.includes(t)?faseB(t):"u"}catch(e){}
+    const pil=(R[t]||[]).slice().sort((x,y)=>mvT(y)-mvT(x)).slice(0,2);
+    (R[t]||[]).forEach(n=>{const o=PL[n];if(!o||spFuoriB(n,t,k)||n===inc||pil.includes(n)||mvT(n)>tav*1.1||impegnato(n)||mossoDaPoco(n)||tornaDa(n,b))return;const a=o.age||27;if(a>24)return;const p2=prV(n,2);if(p2<mio[o.r]*1.05)return;
+      const sc=p2*(a<=21?1.12:a<=22?1.06:1)*(PR.gap[0]===o.r?1.3:PR.gap.includes(o.r)?1.12:1)*(ft==="compra"?1.12:1);out.push({n,t,r:o.r,sc})})});
+  out.sort((x,y)=>y.sc-x.sc);const v=out.slice(0,10);CZC[b]={k:key,v};return v}
+/* F · MEMORIA DEL MERCATO */
+function cmSit(n,t){let f="u",p="";try{f=BOT.includes(t)?faseB(t):"u"}catch(e){}try{const st=classifica(),i=st.findIndex(x=>x.t===t);p=i<st.length/2?"a":"b"}catch(e){}return f+(injOut2(n)?"i":"")+p}
+function cmOk(b,n,t){const x=(G.cacM||{})[b+"|"+n];if(!x)return true;if(giorniDa(x.d)>=21)return true;return x.s!==cmSit(n,t)}
+function cmSet(b,n,t){const M=(G.cacM=G.cacM||{});M[b+"|"+n]={d:oggiIT(),s:cmSit(n,t)};for(const z in M)if(giorniDa(M[z].d)>60)delete M[z]}
+/* B+C nel giro quotidiano tra bot: chi ricostruisce va a caccia; da metà anno (il progetto giovane sempre) vende i veterani a chi è in corsa */
+function cacciaGiro(usati,d){let fatti=0;const R=BOT.filter(b=>!usati.has(b)&&faseB(b)==="vende").sort((p,q)=>rng("cz",p,d)-rng("cz",q,d));
+  const kk=effK(),nT=t=>(G.mosse||[]).filter(m=>m.tipo==="tr"&&m.k===kk&&(m.a===t||m.b===t)).length;
+  for(const a of R){if(usati.has(a)||fatti>=2||nT(a)>=2)continue;if(rng("czb",a,d)>(ygB(a)?.7:.38)+.25*TM[a].P.act)continue;
+    for(const x of cacciaB(a).filter(x=>BOT.includes(x.t)&&!usati.has(x.t)&&cmOk(a,x.n,x.t)).slice(0,3)){cmSet(a,x.n,x.t);const s=scambioBot(a,x.t,null,null,{tgt:x.n});
+      if(s){s.wa=`caccia al giovane: ${x.n} (${PL[x.n].age} anni) è nel suo piano a 3 anni${pianoR(a).gap[0]===x.r?`, che lo vuole forte tra le ${RNP[x.r]}`:""}`;bbEsegui(a,x.t,s);usati.add(a);usati.add(x.t);fatti++;break}}}
+  for(const a of BOT.filter(b=>!usati.has(b)&&faseB(b)==="vende")){if(usati.has(a)||fatti>=3||nT(a)>=2)continue;let pr=0;try{pr=statoB(a).prog}catch(e){}if(!ygB(a)&&pr<.35)continue;if(rng("vv",a,d)>.35+.3*TM[a].P.act)continue;
+    const V=pianoR(a).vendo.slice(0,2),C=BOT.filter(t=>t!==a&&!usati.has(t)&&faseB(t)==="compra").sort((p,q)=>rng("vc",a,p,d)-rng("vc",a,q,d));let ok=false;
+    for(const v of V){for(const t of C){const s=scambioBot(a,t,null,null,{vend:v});if(s){s.wa=`rifonda: vende ${v} (${PL[v].age} anni) a chi gioca per il titolo`;bbEsegui(a,t,s);usati.add(a);usati.add(t);fatti++;ok=true;break}}if(ok)break}}
+  return fatti}
+/* D · L'OCCHIO DEL GM sui prospetti del college: chi si fida delle statistiche, chi del big board; il progetto giovane premia i più giovani */
+function ltVp(b,x){let V=x.V;const e=(rng("eye",b)-.5)*2;if(x.sP!=null&&x.sR!=null)V+=e*(x.sP-x.sR)*.15;if(ygB(b)||Pp(b)<=-.3)V+=(20-Math.min(23,x.age||20))*2;V+=(rng("eyp",b,x.n)-.5)*8;return Math.max(1,Math.min(100,V))}
+function ltDebole(){try{const L=ltPros().slice(0,8);return L.length>=4&&L.reduce((a,x)=>a+x.V,0)/L.length<70}catch(e){return false}}
+/* il piano, detto nella scheda del GM */
+function ricTxt(b){try{if(!BOT.includes(b))return"";const S=statoB(b);if(S.f!=="vende"&&!ygB(b))return"";const PR=pianoR(b),C=cacciaB(b).slice(0,3);
+  return` ${ygB(b)?"<b>Progetto giovane</b>: costruisce una squadra giovane che cresce, ricostruisce da subito. ":""}Piano a 3 anni: nucleo <b>${H(lista(PR.core.slice(0,4)))}</b>${PR.gap.length?`; fra due anni gli mancheranno ${PR.gap.map(r=>RNP[r]).join(" e ")}`:""}${PR.vendo.length?`; in vendita: ${H(lista(PR.vendo.slice(0,3)))}`:""}${C.length?`. Nel mirino: <b>${H(lista(C.map(x=>x.n)))}</b>`:""}.`}catch(e){return""}}
 
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
@@ -4616,7 +4692,7 @@ function corsaT(){let Q=null;try{Q=quoteT()}catch(e){Q=null}if(!Q)return"";const
   const PN={compra:"punta al titolo",meta:"nel mezzo",vende:"ricostruisce",neutro:"nel mezzo"},FN={ora:"finestra: adesso",futuro:"finestra: fra 1-2 anni",aperta:""};
   return`<h4 class="drplh">Corsa al titolo<span></span></h4><div class="ttbox${npo?"":" nopo"}"><p class="ttin">Ogni giorno l'app gioca il resto della stagione${npo?" e i playoff":""} 400 volte con le rose di oggi, le partite NBA di ogni turno e i rientri dagli infortuni. Sono le percentuali su cui i bot decidono le loro mosse.</p>
   <div class="tthd"><span></span>${npo?"<b>Playoff</b><b>Finale</b>":""}<b>Titolo</b></div>
-  ${L.map(t=>{let sb=null;try{sb=BOT.includes(t)?statoB(t):null}catch(e){}const fn=(()=>{try{return finT(t).f}catch(e){return""}})();return`<div class="ttr" data-cd="team" data-t="${t}" role="button">${lg(t,"s")}<div class="ttn"><b>${H(TM[t].name)}</b><small>${sb?PN[sb.f]||"":t===ME?"tu":"persona vera"}${FN[fn]?" · "+FN[fn]:""}</small><i style="width:${Math.round(Q.tit[t]/mx*100)}%;--tc:${TM[t].bg}"></i></div>${npo?`<b class="ttp">${pcT(Q.po[t])}</b><b class="ttp">${pcT(Q.fin[t])}</b>`:""}<b class="ttp tt">${pcT(Q.tit[t])}</b></div>`}).join("")}</div>`}
+  ${L.map(t=>{let sb=null;try{sb=BOT.includes(t)?statoB(t):null}catch(e){}const fn=(()=>{try{return finT(t).f}catch(e){return""}})();return`<div class="ttr" data-cd="team" data-t="${t}" role="button">${lg(t,"s")}<div class="ttn"><b>${H(TM[t].name)}</b><small>${sb?(sb.f==="vende"&&ygB(t)?"progetto giovane":PN[sb.f]||""):t===ME?"tu":"persona vera"}${FN[fn]?" · "+FN[fn]:""}</small><i style="width:${Math.round(Q.tit[t]/mx*100)}%;--tc:${TM[t].bg}"></i></div>${npo?`<b class="ttp">${pcT(Q.po[t])}</b><b class="ttp">${pcT(Q.fin[t])}</b>`:""}<b class="ttp tt">${pcT(Q.tit[t])}</b></div>`}).join("")}</div>`}
 function vCla(){const st=classifica(),ld=st[0]?st[0].w:0,P=po(),npo=Math.min(N,8);
   return`<h4 class="drplh" style="margin-top:0">Classifica<span></span></h4><div class="drcla">${st.map((x,i)=>{const f=x.f.slice(-5);return`${P.b16?"":P.bk?(i===8?`<div class="bdcut out">fuori dai playoff · percorso per i crediti</div>`:""):P.npo&&i===4?`<div class="bdcut">playoff · tabellone 5°-8° posto</div>`:P.npo&&i===8?`<div class="bdcut out">fuori dai playoff · si giocano il ${9}°-${N}° posto</div>`:""}<div class="drcr tint ${i<1?"lead":""}" style="--tc:${TM[x.t].bg};--tf:${tf(x.t)};cursor:pointer" data-cd="team" data-t="${x.t}" role="button"><span class="drpos">${i+1}</span>${lg(x.t,"l")}<div class="drci"><b>${TM[x.t].name}${x.t===ME&&DRF()?" · tu":""}</b><small>${x.n?`${x.n} turni giocati · ${f1(x.pf)} fatti`:"nessun turno giocato"}</small><span class="drfm">${f.length?f.map(r=>`<i class="${r}">${r}</i>`).join(""):'<em>forma —</em>'}</span></div><div class="drcwl"><b>${x.w}<small>V</small></b><b class="l">${x.l}</b><b class="avg">${x.avg==null?"—":f1(x.avg)}<small>MEDIA</small></b>${i>0&&ld>x.w?`<em>−${ld-x.w} V</em>`:""}</div></div>`}).join("")}</div>
   ${P.champ?`<div class="cdcta win"><b>🏆 Campione ${H(G.cfg.season)}: ${TM[P.champ].name}</b><span>${P.npo?"Ha vinto la finale playoff.":"Prima in classifica alla fine della regular season."}</span></div>`:corsaT()}
@@ -4811,7 +4887,7 @@ function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};
   ${aperto?`<h4 class="drplh" id="bdtrcomp"${of.length?"":' style="margin-top:0"'}>Proponi uno scambio<span></span></h4>
   <div class="drtabs cdsub bdtrm" style="--n:${1+[3,4,5,6].filter(n=>n<=N).length}">${[[0,"1 contro 1"],[3,"A 3"],[4,"A 4"],[5,"A 5"],[6,"A 6"]].filter(([n])=>!n||n<=N).map(([n,l])=>`<button data-cd="trmode" data-n="${n}" aria-pressed="${(BDV.trm||0)===n}">${l}</button>`).join("")}</div>
   ${BDV.trm?vMulti(BDV.trm):`<div class="bdslots" style="--n:2"><div class="bdslot me">${lg(ME,"s")}<b>Tu</b><small>cassa ${saldo(ME)} cr</small></div><button class="bdslot bdslm" data-cd="tpko" data-m="1" style="--tc:${TM[b].bg}">${lg(b,"s")}<b>${TM[b].nick}</b><small>${({compra:"🏆 vince ora",meta:"⚖️ nel mezzo"})[statoB(b).f]||"🌱 rifonda"} · cambia ▾</small></button></div>${pqBox()}
-  <details class="bdgmd"><summary>${H(TM[b].gm)} · piano <b>${pianoTxt(b)}</b> · cassa ${saldo(b)} cr</summary><p class="note cdgm">${H(TM[b].gm)} dei ${TM[b].nick}: ${H(TM[b].stile)}. Piano: <b>${pianoTxt(b)}</b>${statoB(b).f==="compra"?" (accetta solo scambi che migliorano la squadra di oggi)":statoB(b).f==="meta"?" (classifica ancora aperta: accetta solo scambi di convenienza che non peggiorano la squadra di oggi)":" (accetta solo scambi che gli portano giovani, crediti e futuro)"}. Cassa ${saldo(b)} cr. Parte dai valori Dreamers (Statistiche → Valori lega) e chiede un vantaggio che va da −5% a +12% secondo progetto, gusti, bisogni e trattativa.${(pu=>pu.length?` I suoi pallini: <b>${H(lista(pu))}</b>.`:"")(pupilli(b))}${(i=>i?` Incedibile: <b>${H(i)}</b>.`:"")(incedibile(b))}. Regola dei ruoli: guardia per guardia, ala per ala, centro per centro.</p></details>
+  <details class="bdgmd"><summary>${H(TM[b].gm)} · piano <b>${pianoTxt(b)}</b> · cassa ${saldo(b)} cr</summary><p class="note cdgm">${H(TM[b].gm)} dei ${TM[b].nick}: ${H(TM[b].stile)}. Piano: <b>${pianoTxt(b)}</b>${statoB(b).f==="compra"?" (accetta solo scambi che migliorano la squadra di oggi)":statoB(b).f==="meta"?" (classifica ancora aperta: accetta solo scambi di convenienza che non peggiorano la squadra di oggi)":" (accetta solo scambi che gli portano giovani, crediti e futuro)"}. Cassa ${saldo(b)} cr. Parte dai valori Dreamers (Statistiche → Valori lega) e chiede un vantaggio che va da −5% a +12% secondo progetto, gusti, bisogni e trattativa.${(pu=>pu.length?` I suoi pallini: <b>${H(lista(pu))}</b>.`:"")(pupilli(b))}${(i=>i?` Incedibile: <b>${H(i)}</b>.`:"")(incedibile(b))}${ricTxt(b)}. Regola dei ruoli: guardia per guardia, ala per ala, centro per centro.</p></details>
   ${(T.dai.length||T.ricevi.length)?`<div class="bdmtsum bd1sum"><div><small>Dai</small>${T.dai.map(p=>`<span>${RS[PL[p].r]} ${H(nomeB(p))}</span>`).join("")||"<span class=z>—</span>"}</div><div><small>Ricevi</small>${T.ricevi.map(p=>`<span>${RS[PL[p].r]} ${H(nomeB(p))}</span>`).join("")||"<span class=z>—</span>"}</div></div>`:""}
   <div class="cdtr"><div><h5>Dai (${TM[ME].nick})</h5>${lst(my,T.dai,"d")}</div><div><h5>Ricevi (${TM[b].nick})</h5>${lst(his,T.ricevi,"r")}</div></div>
   <div class="cdtrv">${T.dai.length||T.ricevi.length?(ok?(()=>{const A=T.dai.reduce((s,n)=>s+mval(n),0)+Math.max(0,T.cr||0)*CRP(),B=T.ricevi.reduce((s,n)=>s+mval(n),0)+Math.max(0,-(T.cr||0))*CRP(),d=Math.abs(A-B)/Math.max(A,B,1);return`Valori Dreamers: dai <b>${T.dai.reduce((s,n)=>s+Math.round(dv(n)),0)}</b> (${Math.round(A)} punti), ricevi <b>${T.ricevi.reduce((s,n)=>s+Math.round(dv(n)),0)}</b> (${Math.round(B)} punti) · squilibrio <b>${Math.round(d*100)}%</b>${d>=.02?` a favore ${A>B?"loro":"tuo"} · per pareggiare circa ${Math.round(Math.abs(A-B)/CRP()/5)*5} crediti`:""}`})():"Stesso numero di giocatori attivi dalle due parti e stessi ruoli (regola dei ruoli). Chi è fuori per una trade speciale si aggiunge libero, senza contropartita."):"Tocca i giocatori da dare e da ricevere."}</div>
