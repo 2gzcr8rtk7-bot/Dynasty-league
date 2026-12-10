@@ -1848,14 +1848,14 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
       if(!ok){G.svend=G.svend||{};SU.forEach(n=>{const x=G.svend[n]||{r:0};if(x.d!==d){x.r++;x.d=d}G.svend[n]=x})}});
     /* tutto il mercato: tutte le coppie di squadre, dalla trattativa più interessante. Ogni bot fa al massimo uno scambio al giorno;
        quanto spesso si mette davvero a trattare dipende dal carattere (attività) */
+    /* scambi a 3, 4 o 5 squadre tra bot (giro "a ragnatela") tra chi oggi non ha già scambiato.
+       Un giorno su 3 si guarda prima la ragnatela (prima anche della caccia ai giovani e degli altri giri), poi il resto (così i giri possibili non vengono sempre "mangiati" dalle coppie) */
+    const ragn=()=>{try{const cy=ragnaBot(usati)||cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,cy.cr||{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}};
+    const ragP=rng("cyf",d)<.35;if(ragP)ragn();
     try{if(cacciaGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(fidGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(ponteGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(clGiro(usati,d))ch=true}catch(e){console.error(e)}
-    /* scambi a 3, 4 o 5 squadre tra bot (giro "a ragnatela") tra chi oggi non ha già scambiato.
-       Un giorno su 3 si guarda prima la ragnatela, poi gli scambi a 2 (così i giri possibili non vengono sempre "mangiati" dalle coppie) */
-    const ragn=()=>{try{const cy=cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,cy.cr||{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}};
-    const ragP=rng("cyf",d)<.35;if(ragP)ragn();
     let fatti=0;try{for(const c of mercatoTutto(usati)){if(fatti>=2)break;if(usati.has(c.a)||usati.has(c.b))continue;if(rng("bt",c.a,c.b,d)>.35*(TM[c.a].P.act+TM[c.b].P.act)/2+.1)continue;bbEsegui(c.a,c.b,c.s);usati.add(c.a);usati.add(c.b);fatti++;ch=true}}catch(e){console.error(e)}
     if(!ragP)ragn();}
   return ch}
@@ -4551,6 +4551,76 @@ function clGiro(usati,d){let fatti=0;const k=effK();if(k>NREG)return 0;try{
 /* scheda squadra: chi arriva e chi parte con una clausola */
 function clRosaTxt(t){try{const now=roseNow()[t]||[],IN=clIn(t),OUT=now.filter(n=>impegnato(n)&&impDove(n)!==t);if(!IN.length&&!OUT.length)return"";
   return`<div class="muted" style="margin:6px 0">📅 Scambi con clausola: ${IN.map(n=>`🔜 <b>${H(n)}</b> arriva ${clTxt(impegnato(n).k)} (si può già girare con una clausola da quel turno)`).concat(OUT.map(n=>`🔒 <b>${H(n)}</b> va ai ${TM[impDove(n)].nick} ${clTxt(impegnato(n).k)} (non si può più cedere)`)).join(" · ")}</div>`}catch(e){return""}}
+
+/* ============ RAGNATELA LARGA TRA BOT (10/12/2026, Francesco) ============
+   Da 3 a 6 squadre; ogni squadra dà da 1 a 3 giocatori e ne riceve altrettanti, ruolo per ruolo (chi è fuori per speciale può entrare come aggiunta).
+   Matematica: una ragnatela così si scompone sempre in GIRI dello stesso ruolo (A→B→C→A, oppure A⇄B). Quindi:
+   1) tavolo: ogni bot mette al massimo 8 giocatori che cederebbe (mai nucleo né incedibile);
+   2) "frecce" leggere (senza giudizio vero): chi vorrebbe chi, stesso ruolo, valori vicini (gusti, quintetto se vince, età se rifonda);
+   3) giri piccoli (2-4 squadre) dentro le frecce, i più promettenti;
+   4) si parte da un giro e si aggiungono altri giri (o una speciale come aggiunta) finché OGNI squadra, guardando il suo pacchetto intero
+      con i crediti che pareggiano, ha il suo motivo pratico ed è dentro il suo range (giudizio vero: tradeEval + motivoBB).
+   Così uno che perde un filo su un pezzo può guadagnarci sull'altro. I crediti si pareggiano da soli (tutto quello che esce entra da un'altra parte).
+   Peso: tetto di tempo (~120 ms) e di valutazioni vere (~400) a ogni giorno simulato; i giudizi si ricordano (memo) */
+function ragnaBot(skip,O){O=O||{};const T0=performance.now(),TL=O.ms||RGMS,MXV=O.maxEv||RGEV,R=roseNow(),k=effK(),cpr=CRP();
+  const T=BOT.filter(t=>!skip.has(t)&&!gonfio(t));if(T.length<3)return null;
+  const own={},sel={},spx={};
+  T.forEach(t=>{let PR;try{PR=pianoR(t)}catch(e){PR={core:[],vendo:[]}}const inc=incedibile(t),L=(R[t]||[]).filter(n=>PL[n]&&!spFuoriB(n,t,k)&&!mossoDaPoco(n)&&!impegnato(n)&&n!==inc&&mvT(n)>0);
+    let f="meta";try{f=statoB(t).f}catch(e){}const nc=L.filter(n=>!PR.core.includes(n)),ag=n=>PL[n].age||27,vd=PR.vendo.filter(n=>L.includes(n));
+    const S0=f==="compra"?[...nc.filter(n=>ag(n)<=24).sort((a,b)=>mvT(b)-mvT(a)),...vd,...nc.sort((a,b)=>mvT(b)-mvT(a))]:f==="vende"?[...vd,...nc.filter(n=>ag(n)>=26).sort((a,b)=>mvT(b)-mvT(a)),...nc]:[...vd.slice(0,2),...nc.sort((a,b)=>mvT(b)-mvT(a))];
+    sel[t]=[...new Set(S0)].slice(0,8);sel[t].forEach(n=>own[n]=t);
+    spx[t]=(R[t]||[]).filter(n=>PL[n]&&spFuoriB(n,t,k)&&!impegnato(n))});
+  const tav=Object.keys(own);
+  /* 2) frecce leggere: X riceverebbe y dando x */
+  const FX={},inR={};T.forEach(X=>{let f="meta";try{f=statoB(X).f}catch(e){}FX[X]=f});
+  const arc=[];for(const X of T)for(const x of sel[X]){const vx=mvT(x),bx=bv(X,x)/Math.max(1,vx),ox=ora(x),ax=PL[x].age||27,f=FX[X];
+    tav.filter(y=>own[y]!==X&&PL[y].r===PL[x].r&&!tornaDa(y,X)).map(y=>{const q=mvT(y)/vx;if(q<.6||q>1.65)return null;const dc=(mvT(y)-vx)/cpr;if(dc>Math.max(4,capB(X)*.8)||dc<-50)return null;/* la differenza deve essere pagabile */
+      const h=bv(X,y)/Math.max(1,mvT(y))-bx+(f==="compra"?(ora(y)-ox)/Math.max(5,ox):f==="vende"?(ax-(PL[y].age||27))*.03:.5*(ora(y)-ox)/Math.max(5,ox));return{X,x,y,h}}).filter(Boolean).sort((a,b)=>b.h-a.h).slice(0,3).forEach(o=>arc.push(o))}
+  /* 3) giri dello stesso ruolo, da 2 a 4 squadre: chi dà x lo dà a chi ha la freccia che riceve x */
+  /* 4) giudizio vero sul pacchetto di ogni squadra (memo) */
+  const MEMO=new Map();let nev=0;const tempo=()=>performance.now()-T0>TL||nev>=MXV;
+  const pk=(W,X)=>{const get=[],give=[];W.mv.forEach(([n,da,a])=>{if(a===X)get.push(n);if(da===X)give.push(n)});return{get,give}};
+  const giud=(W,X,cF)=>{const{get,give}=pk(W,X),c0=cF!=null?cF:Math.round((give.reduce((s,n)=>s+mvT(n),0)-get.reduce((s,n)=>s+mvT(n),0))/cpr),c1=cF!=null?cF:Math.abs(c0)<2?0:c0,c=cF!=null?cF:c1+((W.adj||{})[X]||0),key=X+"|"+get.slice().sort().join(",")+"|"+give.slice().sort().join(",")+"|"+c;
+    if(MEMO.has(key))return MEMO.get(key);if(tempo()&&cF==null)return null;let e=null;
+    if(!(c<0&&capB(X)<-c)&&Math.abs(c)<=60){BBF=true;try{e=tradeEval(X,get,give,c,null,-tolBB(X,W.mv.find(z=>z[2]===X)[1]));nev++}finally{BBF=false}}
+    const r=e?{ok:!!(e.ok&&motivoBB(X,get,give,c,e)),m:e.gain-e.th,e,c}:{ok:false,m:-1,e:null,c};if(RGH){const b=!e?'noe':r.ok?'ok':e.ok?'nomot':r.m>-.03?'quasi':'lontano';RGH[b]=(RGH[b]||0)+1}MEMO.set(key,r);return r};
+  /* giudizio vero su ogni freccia da sola (con i crediti che pareggiano): tengo quelle accettate o quasi (entro il 6%) */
+  for(const o of arc){const g=giud({mv:[[o.y,own[o.y],o.X],[o.x,o.X,"_"]]},o.X);if(!g)break;o.m=g.m;o.ok=g.ok;if(g.m>-.06)(inR[o.y]=inR[o.y]||[]).push(o)}
+  const cyc=[],seen=new Set();
+  const dfs=(L,vis)=>{const last=L[L.length-1],e0=L[0];if(L.length>=2&&last.x===e0.y){const key=L.map(o=>o.X+o.x).sort().join("|");if(!seen.has(key)){seen.add(key);cyc.push({L:L.slice(),h:L.reduce((a,o)=>a+(o.m??-1),0),mn:Math.min(...L.map(o=>o.m??-1))})}return}
+    if(L.length>=4||cyc.length>=500)return;for(const o of(inR[last.x]||[])){if(vis.has(o.X))continue;vis.add(o.X);L.push(o);dfs(L,vis);L.pop();vis.delete(o.X)}};
+  for(const o of arc){if(cyc.length>=500)break;if(o.m==null||o.m<=-.06)continue;dfs([o],new Set([o.X]))}
+  if(!cyc.length)return null;cyc.sort((a,b)=>(b.mn+b.h/b.L.length)-(a.mn+a.h/a.L.length));
+  const teamsOf=W=>[...new Set(W.mv.flatMap(z=>[z[1],z[2]]))];
+  const nOut=(W,X)=>W.mv.filter(z=>z[1]===X).length;
+  const somma=(W,C)=>{const used=new Set(W.mv.map(z=>z[0]));if(C.L.some(o=>used.has(o.y)))return null;const mv=W.mv.concat(C.L.map(o=>[o.y,own[o.y],o.X]));const V={mv,adj:W.adj};
+    if(teamsOf(V).length>6||teamsOf(V).some(X=>nOut(V,X)>3))return null;return V};
+  let best=null;const prova=W=>{const TT=teamsOf(W);if(TT.length<3)return{ok:false,few:true,G:{}};const G={};let tot=0,ok=true;for(const X of TT){const g=giud(W,X);if(!g){return{ok:false,stop:true}}G[X]=g;if(!g.ok)ok=false;tot+=g.m}
+    if(ok){const sc=tot-.01*(W.mv.length-3);if(!best||sc>best.sc)best={sc,W,G}}return{ok,G}};
+  const semi=cyc.slice(0,120);
+  for(const C0 of semi){if(tempo())break;let W={mv:C0.L.map(o=>[o.y,own[o.y],o.X])};
+    for(let step=0;step<4;step++){const r=prova(W);if(r.stop||r.ok)break;
+      /* scambio a 2 come base: serve almeno una terza squadra, con un giro che tocchi una delle due */
+      if(r.few){const TT=teamsOf(W);let nx=null;for(const C of cyc){if(!C.L.some(o=>TT.includes(o.X)))continue;const V=somma(W,C);if(V&&teamsOf(V).length>=3){nx=V;break}}if(!nx)break;W=nx;continue}
+      /* chi non ci sta: si cerca un altro giro che lo coinvolga (o una sua speciale da piazzare, o una speciale da ricevere) */
+      const bad=Object.keys(r.G).filter(X=>!r.G[X].ok).sort((a,b)=>r.G[a].m-r.G[b].m)[0];if(!bad)break;let alt=null;
+      /* ritocco crediti: chi ci guadagna di più cede qualche credito a chi è appena sotto (la somma resta zero) */
+      if(r.G[bad].m>-.05){const don=Object.keys(r.G).filter(X=>X!==bad&&r.G[X].ok&&r.G[X].m>.015).sort((a,b)=>r.G[b].m-r.G[a].m);
+        for(const A of don.slice(0,2)){if(tempo())break;for(const dl of[3,6,10,15]){const adj={...(W.adj||{})};adj[bad]=(adj[bad]||0)+dl;adj[A]=(adj[A]||0)-dl;const V={mv:W.mv,adj},gb=giud(V,bad);if(!gb)break;if(!gb.ok)continue;const ga=giud(V,A);if(ga&&ga.ok&&(!alt||gb.m>alt.m))alt={V,m:gb.m};break}if(alt)break}}
+      for(const C of cyc){if(tempo())break;if(!C.L.some(o=>o.X===bad))continue;const V=somma(W,C);if(!V)continue;const g=giud(V,bad);if(!g)break;if(!alt||g.m>alt.m)alt={V,m:g.m};if(g.ok)break}
+      const TT=teamsOf(W);for(const A of TT){if(A===bad||tempo())continue;for(const o of(spx[A]||[]).slice(0,2)){if(W.mv.some(z=>z[0]===o))continue;const V={mv:W.mv.concat([[o,A,bad]]),adj:W.adj};const g=giud(V,bad);if(g&&(!alt||g.m>alt.m))alt={V,m:g.m}}}
+      for(const o of(spx[bad]||[]).slice(0,2)){if(W.mv.some(z=>z[0]===o))continue;for(const A of TT){if(A===bad||tempo())continue;const V={mv:W.mv.concat([[o,bad,A]]),adj:W.adj};const g=giud(V,bad);if(g&&(!alt||g.m>alt.m))alt={V,m:g.m}}}
+      if(!alt||alt.m<=r.G[bad].m)break;W=alt.V}
+    prova(W)}
+  RGDBG={nev,cyc:cyc.length,arc:arc.length,ms:Math.round(performance.now()-T0),best:!!best};
+  if(!best)return null;
+  /* crediti: tutti contro il primo (chi ha più margine di cassa); arrotondamenti assorbiti da lui */
+  const W=best.W,TT=teamsOf(W),a=TT.slice().sort((p,q)=>capB(q)-capB(p))[0],teams=[a,...TT.filter(t=>t!==a)],cr={};
+  TT.forEach(X=>{if(X!==a&&best.G[X].c)cr[X]=best.G[X].c});const pay=Object.values(cr).filter(v=>v>0).reduce((s,v)=>s+v,0);if(capB(a)<pay)return null;
+  const tA=-Object.values(cr).reduce((s,v)=>s+v,0);if(tA!==best.G[a].c){const g=giud({mv:W.mv},a,tA);if(!g||!g.ok)return null;best.G[a]=g}
+  const why={},dn={};TT.forEach(X=>{const g=best.G[X],{get,give}=pk(W,X),c=X===a?tA:g.c;why[X]=motivoTxt(X,get,give,c,g.e)+(c?` (${c>0?"incassa":"paga"} ${Math.abs(c)} cr)`:"");dn[X]=(g.e&&g.e.pv||{}).dn||0});
+  return{teams,mv:W.mv,cr,why,dn,nev}}
+let RGH=null,RGDBG=null,RGMS=250,RGEV=700;
 
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
