@@ -1345,7 +1345,22 @@ function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const s
   const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));
   /* esca: chi lancia un nome che non gli interessa si ferma presto (gli altri pagano il loro prezzo di sempre) */
   const ES=DS.cur&&DS.cur.esca===t&&DS.cur.n===n?Math.max(1,Math.round(pr*(.3+.3*hx(DS.seed+"|es|"+t+"|"+n)))):1e9;
-  return Math.min(ES,dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hash(DS.seed+t+"tetto"))*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4),Math.max(1,Math.round(pr*pv*(.9+.22*hash(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT)))}
+  const v0=Math.min(Math.round(dTetto(N)*(.93+.1*hash(DS.seed+t+"tetto"))*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round(pr*1.7+4),Math.max(1,Math.round(pr*pv*(.9+.22*hash(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT)));
+  const B=dBanda(n),v=B?Math.max(B[0],Math.min(B[1],v0)):v0;
+  /* CRESCITA DEI 1000+: il bot tiene da parte la sua quota per pagare al minimo della forchetta i giocatori da 1000+ di valore che devono ancora uscire */
+  return Math.min(ES,dCap(t),Math.max(1,RS0-dQuota(t,n)),v)}
+const dMille=o=>(o.D||0)>=1000&&(DBND.m?DBND.m[o.n]??0:0)>=20;
+let DPRV_UM=null;/* persone vere durante la previsione della stanza segreta (lì giocano tutti come bot) */
+function dQuota(t,n){const UM=DPRV_UM||ORD.filter(x=>!BOT.includes(x));if(UM.includes(t)||(DBND.m&&(DBND.m[n]??99)<20)||(PL[n]&&dMille(PL[n])))return 0;/* i primi 20 restano al loro prezzo fisso */const pres=dPres(),G=dPool().filter(o=>o.n!==n&&!pres.has(o.n)&&dMille(o)&&dNeed(t,o.r));if(!G.length)return 0;
+  const att=ORD.filter(x=>!UM.includes(x)&&dSlots(x)>0).length||1,fl=G.map(o=>dBanda(o.n)[0]).sort((a,b)=>b-a);
+  /* quota: la sua parte dei minimi ancora da pagare, al massimo per tanti giocatori quanti posti gli restano (meno questo) */
+  const k=Math.max(0,dSlots(t)-1),tot=fl.reduce((a,b)=>a+b,0);return Math.min(fl.slice(0,k).reduce((a,b)=>a+b,0),Math.round(tot*1.3/att))}
+/* (10/12, Francesco) FORCHETTA DI PREZZO dal valore dynasty (valore/cr): il momento di uscita sposta il prezzo solo dentro la forchetta.
+   I bot sanno che un giocatore così vale tra X e Y: non lo strapagano se esce presto (devono tenere i crediti per gli altri della fascia)
+   e non lo lasciano andare sotto il minimo se esce tardi. I primi 20 hanno già il loro tetto fisso; dal 101° in giù i prezzi bassi sono normali */
+let DBND={k:null};function dBanda(n){const k=N+"|"+(prezzi.c?1:0);if(DBND.k!==k){DBND={k,m:{}};dPool().slice().sort((a,b)=>(b.D||0)-(a.D||0)).forEach((o,i)=>DBND.m[o.n]=i)}
+  const r=DBND.m[n],D=PL[n]&&PL[n].D||0;if(r==null||r<20||!D)return null;
+  if(r<60||D>=1000)return[Math.round(D/30),Math.round(D/23)];if(r<100)return[Math.round(D/70),Math.round(D/48)];return[1,Math.max(2,Math.round(D/90))]}
 /* (9/12) PIANO PER RUOLI: in campo vanno 4 guardie, 4 ali e 2 centri (capitano ×1,5, dal 7° in poi ×0,5). Un ruolo lasciato scoperto costa partite.
    Il bot sa: quanti titolari buoni restano in ogni ruolo contro quanti posti da titolare servono ancora a tutti (urgenza), quanto ha speso per ruolo
    rispetto al mercato (le quote dei prezzi), e tiene da parte i crediti per coprire i titolari che gli mancano negli altri ruoli */
@@ -5013,11 +5028,11 @@ const dSegOk=()=>ME==="INV";
 const dSegTasto=()=>dSegOk()&&DS&&!DS.done&&DS.mode!=="sn"?`<div class="bdsegw"><button class="bdseg" data-cd="dseg" aria-label="."></button></div>`:"";
 function dPrevedi(){const k=DS.seed+"|"+DS.log.length+"|"+(DS.cur&&DS.cur.n?DS.cur.n+"|"+DS.cur.p+"|"+DS.cur.lead:"-");if(BDV.dsegC&&BDV.dsegC.k===k)return BDV.dsegC.r;
   const D0=DS,B0=BOT,H0=HUM,M0=dMax;let r;
-  try{DS=JSON.parse(JSON.stringify(D0,(key,v)=>key==="hist"?undefined:v));const UM=ORD.filter(t=>!B0.includes(t));BOT=ORD.slice();HUM=[];dMax=(t,n)=>UM.includes(t)?0:M0(t,n);/* le persone vere (tu compreso) non offrono: chiamano soltanto */
+  try{DS=JSON.parse(JSON.stringify(D0,(key,v)=>key==="hist"?undefined:v));const UM=ORD.filter(t=>!B0.includes(t));DPRV_UM=UM;BOT=ORD.slice();HUM=[];dMax=(t,n)=>UM.includes(t)?0:M0(t,n);/* le persone vere (tu compreso) non offrono: chiamano soltanto */
     const c=DS.cur;if(c&&c.n){if(UM.includes(c.lead))dWar();dAss()}else{if(c&&c.chiama)DS.ni--;/* tocca a te chiamare: nella previsione chiami tu "in automatico" */DS.cur=null}
     let g=0;while(!DS.done&&g++<4000)dNext();
     r={log:DS.log.slice(D0.log.length),esc:DS.esc||{}}}
-  catch(e){r={err:String(e&&e.message||e)}}finally{DS=D0;BOT=B0;HUM=H0;dMax=M0}
+  catch(e){r={err:String(e&&e.message||e)}}finally{DS=D0;BOT=B0;HUM=H0;dMax=M0;DPRV_UM=null}
   BDV.dsegC={k,r};return r}
 const dVcr=(n,p)=>(PL[n]&&PL[n].D||0)/Math.max(1,p);
 const dVcol=v=>"bdsv-"+(v>=28?"vi":v>=24?"ve":v>=20?"gi":"ro");
