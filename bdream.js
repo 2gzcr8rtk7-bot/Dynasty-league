@@ -1452,7 +1452,7 @@ function dNext(){if(DS.mode==="sn")return snNext(true);if(ORD.every(t=>dSlots(t)
   if(!pick){if((DS._g=(DS._g||0)+1)>N*2){DS.done=true;DS.cur=null;return}return dNext()}DS._g=0;DS.cur={n:pick.n,p:1,lead:t,da:t,steps:[[t,1]],st:S.m};if(S.m==="esca")DS.cur.esca=t;if(S.sc){DS.cur.sconto=S.sc;DS.trS=(DS.trS||0)+1;DS.trL=DS.log.length}else if(LBRon()){/* (10/12) col range il bot apre già al minimo, se può */const p0=Math.max(1,Math.min((LBRN(pick.n)||[1])[0],dMax(t,pick.n)));DS.cur.p=p0;DS.cur.steps=[[t,p0]]}dWar();dAuto()}
 /* (10/12/2026, Francesco) DRAFT SU MISURA (area segreta degli Aliens, codice 8888, solo leghe senza altre persone vere):
    i bot chiamano i giocatori nell'ordine scelto e per quelli col prezzo scelto offrono fino a quel prezzo. Il resto va come sempre */
-const dSX=()=>{const X=G&&G.cfg&&G.cfg.sx;return X&&ME==="INV"&&!(G.cfg.hum||[]).length&&DS&&DS.mode!=="sn"?X:null};
+const dSX=()=>{const X=G&&G.cfg&&G.cfg.sx;return X&&(G.cfg.crea||G.cfg.io)==="INV"&&DS&&DS.mode!=="sn"?X:null};
 function dSXcall(X,av){if(!X.ord||!X.ord.length)return null;/* av viene già dal pool vero: chi è fuori NBA non può essere chiamato */const A=new Set(av.map(o=>o.n));const n=X.ord.find(x=>A.has(x));return n?{o:PL[n],m:"sx"}:null}
 /* prezzo tipico di un giocatore nel draft a nn squadre (quello che si vede nell'area segreta prima di cambiarlo) */
 function dPrezzoTipo(n){if(LBRon()){const R=LBRN(n)||[1,1];return Math.round((R[0]+R[1])/2)}const r=(DBND.m||{})[n],pr=prezzi()[n]||1;if(r==null)return 1;
@@ -4670,7 +4670,7 @@ function sxCodice(){const X=G.cfg.sx||{},L=sxLista(),nn=(BDV.nl&&BDV.nl.n)||16,T
   return"DSX1."+b64e(JSON.stringify({n:nn,o:L.slice(0,T+40),p:px,s:X.sim||null}))}
 function sxCarica(c){c=String(c||"").trim().replace(/\s+/g,"");if(!c.startsWith("DSX1."))return"Il codice deve iniziare con DSX1.";let o;try{o=JSON.parse(b64d(c.slice(5)))}catch(e){return"Codice non valido (forse copiato a metà)."}
   if(!o||!Array.isArray(o.o))return"Codice non valido.";const IN=new Set(dPool().map(x=>x.n)),ord=o.o.filter(n=>IN.has(n)),px={};Object.entries(o.p||{}).forEach(([n,v])=>{if(IN.has(n))px[n]=Math.max(0,Math.min(BUDGET,Math.round(+v||0)))});
-  G.cfg.sx={ord,px,sim:o.s||null};G.cfg.sx.ord=sxLista();gSave();const via=o.o.length-ord.length;return{ok:true,t:`Codice caricato: ${ord.length} giocatori in ordine, ${Object.keys(px).length} prezzi${via?` (${via} non più nel pool, tolti)`:""}${o.n&&o.n!==((BDV.nl&&BDV.nl.n)||16)?` · era per ${o.n} squadre`:""}.`}}
+  G.cfg.sx={ord,px,sim:o.s||null};delete G.cfg.sxOff;G.cfg.sx.ord=sxLista();gSave();const via=o.o.length-ord.length;return{ok:true,t:`Codice caricato: ${ord.length} giocatori in ordine, ${Object.keys(px).length} prezzi${via?` (${via} non più nel pool, tolti)`:""}${o.n&&o.n!==((BDV.nl&&BDV.nl.n)||16)?` · era per ${o.n} squadre`:""}.`}}
 
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
@@ -5616,7 +5616,7 @@ const D0L=()=>DS.log||[];
    Nella schermata di creazione della lega, tasto invisibile in fondo (sotto il regolamento), solo se hai scelto i Roswell Aliens
    e la lega non ha altre persone vere; codice 8888. Si sposta l'ordine di uscita col dito (maniglia ☰ o frecce) e si cambiano i prezzi:
    i bot seguono quell'ordine quando chiamano e offrono fino a quei prezzi. Non compare da nessuna parte nel draft. */
-const sxOk=()=>!N&&BDV.nl&&BDV.nl.io==="INV"&&!(BDV.nl.hum||[]).length&&(BDV.nl.dm||"cr")==="cr";
+const sxOk=()=>!N&&BDV.nl&&BDV.nl.io==="INV"&&(BDV.nl.dm||"cr")==="cr";
 const sxTasto=()=>sxOk()?`<div class="bdsxw"><button class="bdseg" data-cd="sxo" aria-label="."></button></div>`:"";
 function sxConN(f){const N0=N,nn=BDV.nl&&BDV.nl.n||16;N=nn;prezzi.c=null;DBND={k:null};try{dBanda("x");return f()}finally{N=N0;prezzi.c=null;DBND={k:null}}}
 function sxLista(){const X=G.cfg.sx;let L=X&&X.ord?X.ord.slice():[];const P=dPool().slice().sort((a,b)=>(b.D||0)-(a.D||0)).map(o=>o.n),S=new Set(L),IN=new Set(P);L=L.filter(n=>PL[n]&&IN.has(n));/* (10/12) solo chi è nel pool vero: niente fuori NBA (Westbrook) anche se era in un ordine salvato prima */P.forEach(n=>{if(!S.has(n))L.push(n)});return L}
@@ -5629,14 +5629,16 @@ function vSxEd(){const X=G.cfg.sx||{},px=X.px||{},L=sxLista(),nn=BDV.nl.n,T=nn*N
     <input type="number" class="bdsxp${ed?" ed":""}" data-sxp="${H(n)}" value="${p}" min="0" max="300" inputmode="numeric"><span class="bdsgv ${dVcol(v)}">${v>=100?Math.round(v):v.toFixed(1)}</span></div>`};
   const vis=L.map((n,i)=>[n,i]).filter(([n,i])=>q?n.toLowerCase().includes(q):i<T+60);
   return`<div class="bdsegp"><button class="cdbtn alt bdsgx" data-cd="sxx">‹ Torna alla lega</button>
-  <h4>🛸 Draft su misura · ${nn} squadre</h4><p class="note">Trascina con ☰ (o usa ↑ ↓) per cambiare l'ordine in cui i bot chiamano i giocatori; cambia il numero per fissare il prezzo massimo dei bot (in viola i prezzi che hai cambiato). Vale solo per i draft senza altre persone vere e non si vede da nessuna parte nel draft. Sotto la riga del ${T}° sono quelli che di solito non escono.</p>
+  <h4>🛸 Draft su misura · ${nn} squadre</h4><p class="note">Trascina con ☰ (o usa ↑ ↓) per cambiare l'ordine in cui i bot chiamano i giocatori; cambia il numero per fissare il prezzo massimo dei bot (in viola i prezzi che hai cambiato). Vale anche nelle leghe con gli amici: il codice della lega che mandi loro lo porta con sé, così il loro draft è identico al tuo, ma non si vede da nessuna parte. Sotto la riga del ${T}° sono quelli che di solito non escono.</p>
   <div class="bdsgleg"><span class="bdsv-vi">28+</span><span class="bdsv-ve">24+</span><span class="bdsv-gi">20+</span><span class="bdsv-ro">sotto 20</span></div>
+  <div class="bdsxbot"><button class="cdbtn${G.cfg.sx?" alt":""}" data-cd="sxclas">📏 Draft classico (range)</button><button class="cdbtn${G.cfg.sx?"":" alt"}" data-cd="sxmis">🛸 Draft su misura</button></div>
+  <p class="note">In uso adesso: <b>${G.cfg.sx?"🛸 draft su misura (ordine e prezzi qui sotto)":"📏 draft classico con i range e l'ordine normale"}</b>.${!G.cfg.sx&&G.cfg.sxOff?" Il tuo draft su misura è messo da parte: con «Draft su misura» lo riprendi com'era.":""}</p>
   <div class="bdsxbot"><button class="cdbtn" data-cd="sxbot">🤖 Draft simulato dai bot</button><button class="cdbtn alt" data-cd="sxcopy">📋 Copia codice</button></div>
   <p class="note">🤖 I bot fanno un draft da soli, <b>senza i nostri range</b> (resa adesso, valore futuro, gusti, crediti): l'ordine delle chiamate e i prezzi vanno qui sotto e li puoi ritoccare. Ogni volta che lo premi esce un draft diverso.${X.sim?` Ultimo: simulazione n° ${H(String(X.sim.seed))}${X.sim.top?` · ${H(X.sim.top)}`:""}.`:""}</p>
   ${BDV.sxm?`<p class="note" style="font-weight:700">${H(BDV.sxm)}</p>`:""}
   ${BDV.sxcode?`<textarea class="cdin bdsxcode" id="bdsxcode" readonly rows="3" style="width:100%;font-size:12px">${H(BDV.sxcode)}</textarea>`:""}
   <div class="cdrow2"><input class="cdin" id="bdsxin" placeholder="Incolla qui un codice DSX1… per ripristinare" autocomplete="off"><button class="cdbtn alt" data-cd="sxload">Carica codice</button></div>
-  <div class="cdrow2"><input type="search" class="cdin" id="bdsxq" placeholder="Cerca un giocatore" value="${H(BDV.sxq||"")}"><button class="cdbtn alt" data-cd="sxreset">Ripristina</button></div>
+  <div class="cdrow2"><input type="search" class="cdin" id="bdsxq" placeholder="Cerca un giocatore" value="${H(BDV.sxq||"")}"><button class="cdbtn alt" data-cd="sxreset">Azzera</button></div>
   <div class="bdsgh bdsxhh"><span></span><span>#</span><span>Giocatore</span><span></span><span>Max cr</span><span>V/cr</span></div>
   <div class="bdsxl">${vis.map(([n,i])=>riga(n,i)).join("")}</div></div>`}
 /* trascinamento col dito: la maniglia ☰ prende la riga e la sposta dove la lasci */
@@ -5740,7 +5742,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="nlh"){const C=BDV.nl;C.hum=C.hum||[];const i=C.hum.indexOf(d.t);if(i>=0)C.hum.splice(i,1);else if(C.sel.filter(t=>!C.hum.includes(t)).length>1)C.hum.push(d.t);else BDV.msg={ok:0,t:"Serve almeno una squadra guidata da un bot."};top=false}
   else if(a==="nlio"){const C=BDV.nl;if(C.sel.includes(d.t))C.auto=true;C.io=d.t;C.sel=C.sel.filter(t=>t!==d.t);top=false}
   else if(a==="nlt"){const C=BDV.nl,i=C.sel.indexOf(d.t);if(i>=0)C.sel.splice(i,1);else{C.sel.push(d.t);if(C.sel.length>C.n-1)C.sel.shift()}top=false}
-  else if(a==="nlgo"){const C=BDV.nl;if(!C||!C.io||C.sel.length!==C.n-1||C.n%2)return;const T=[C.io,...C.sel].sort((x,y)=>hash(G.cfg.seed+"o"+x)-hash(G.cfg.seed+"o"+y));G.cfg.teams=T;G.cfg.io=C.io;G.cfg.n=T.length;G.cfg.dm=C.dm==="sn"?"sn":"cr";G.cfg.hum=(C.hum||[]).filter(t=>C.sel.includes(t));G.cfg.crea=C.io;G.cfg.dz=dzOggi();if(G.cfg.hum.length||C.io!=="INV"||G.cfg.dm!=="cr")delete G.cfg.sx;else if(G.cfg.sx)G.cfg.sx.nn=T.length;setOrd();rebuild();G.cfg.df=datiFP();prezzi.c=null;SC=null;RC={};POC=null;gSave();BDV.nl=null;BDV.tab="draft";BDV.tr={b:BOT[0],dai:[],ricevi:[]};BDV.msg={ok:1,t:HUM.length?`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Copia il codice qui sotto e mandalo ai tuoi amici prima di iniziare il draft.`:`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Ora il draft.`}}
+  else if(a==="nlgo"){const C=BDV.nl;if(!C||!C.io||C.sel.length!==C.n-1||C.n%2)return;const T=[C.io,...C.sel].sort((x,y)=>hash(G.cfg.seed+"o"+x)-hash(G.cfg.seed+"o"+y));G.cfg.teams=T;G.cfg.io=C.io;G.cfg.n=T.length;G.cfg.dm=C.dm==="sn"?"sn":"cr";G.cfg.hum=(C.hum||[]).filter(t=>C.sel.includes(t));G.cfg.crea=C.io;G.cfg.dz=dzOggi();if(C.io!=="INV"||G.cfg.dm!=="cr")delete G.cfg.sx;else if(G.cfg.sx){G.cfg.sx.nn=T.length;G.cfg.sx.ord=(G.cfg.sx.ord||[]).slice(0,T.length*NROSA+80);delete G.cfg.sx.sim}setOrd();rebuild();G.cfg.df=datiFP();prezzi.c=null;SC=null;RC={};POC=null;gSave();BDV.nl=null;BDV.tab="draft";BDV.tr={b:BOT[0],dai:[],ricevi:[]};BDV.msg={ok:1,t:HUM.length?`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Copia il codice qui sotto e mandalo ai tuoi amici prima di iniziare il draft.`:`Lega creata: ${N} franchigie, tu sei i <b>${TM[ME].name}</b>. Ora il draft.`}}
   else if(a==="wk"){BDV.k=Math.max(k0(),Math.min(NT,(BDV.k||kNow())+ +d.d));top=false}
   else if(a==="go"){BDV.k=+d.k;BDV.tab="turno"}
   else if(a==="open"){BDV.opTv=BDV.tab==="tv";BDV.open=[+d.k,d.a,d.b];BDV.pl=null;BDV.sq=null}
@@ -5825,10 +5827,12 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   /* draft */
   else if(a==="sxo"){if(!sxOk())return;if(!BDV.dsegU){const c=prompt("Codice");if((c||"").trim()!=="8888")return;BDV.dsegU=true}BDV.sxo=true;BDV.sxq=""}
   else if(a==="sxx"){BDV.sxo=false;BDV.sxm="";BDV.sxcode=""}
-  else if(a==="sxbot"){const seed=1+Math.floor(Math.random()*2e9),r=sxSimula(seed);const tp=r.log.slice(0,3).map(([n,p])=>n.split(" ").pop()+" "+p).join(", ");G.cfg.sx={ord:r.ord,px:r.px,sim:{seed,top:tp}};G.cfg.sx.ord=sxLista();gSave();BDV.sxcode="";BDV.sxm=`🤖 Nuovo draft dei bot: ${r.log.length} chiamate, prime ${tp}.`;top=false}
+  else if(a==="sxbot"){const seed=1+Math.floor(Math.random()*2e9),r=sxSimula(seed);const tp=r.log.slice(0,3).map(([n,p])=>n.split(" ").pop()+" "+p).join(", ");G.cfg.sx={ord:r.ord,px:r.px,sim:{seed,top:tp}};delete G.cfg.sxOff;G.cfg.sx.ord=sxLista();gSave();BDV.sxcode="";BDV.sxm=`🤖 Nuovo draft dei bot: ${r.log.length} chiamate, prime ${tp}.`;top=false}
   else if(a==="sxcopy"){const c=sxCodice();BDV.sxcode=c;BDV.sxm="📋 Codice pronto qui sotto (copiato negli appunti se il telefono lo permette): incollalo dove vuoi per salvarlo.";try{navigator.clipboard&&navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}top=false}
   else if(a==="sxload"){const i=document.getElementById("bdsxin"),r=sxCarica(i&&i.value);BDV.sxcode="";BDV.sxm=r&&r.ok?"✅ "+r.t:"⚠️ "+r;top=false}
-  else if(a==="sxreset"){if(!confirm("Tornare all'ordine e ai prezzi normali del draft?"))return;delete G.cfg.sx;gSave();top=false}
+  else if(a==="sxreset"){if(!confirm("Cancellare il draft su misura e tornare all'ordine e ai prezzi normali?"))return;delete G.cfg.sx;delete G.cfg.sxOff;BDV.sxm="";BDV.sxcode="";gSave();top=false}
+  else if(a==="sxclas"){if(G.cfg.sx){G.cfg.sxOff=G.cfg.sx;delete G.cfg.sx}BDV.sxcode="";BDV.sxm="📏 Draft classico: ordine normale e prezzi dentro i range. Il su misura resta da parte.";gSave();top=false}
+  else if(a==="sxmis"){if(!G.cfg.sx){if(G.cfg.sxOff){G.cfg.sx=G.cfg.sxOff;delete G.cfg.sxOff;G.cfg.sx.ord=sxLista();BDV.sxm="🛸 Ripreso il tuo draft su misura."}else{const seed=1+Math.floor(Math.random()*2e9),r=sxSimula(seed),tp=r.log.slice(0,3).map(([n,p])=>n.split(" ").pop()+" "+p).join(", ");G.cfg.sx={ord:r.ord,px:r.px,sim:{seed,top:tp}};G.cfg.sx.ord=sxLista();BDV.sxm=`🛸 Draft su misura creato dai bot: prime ${tp}.`}}BDV.sxcode="";gSave();top=false}
   else if(a==="sxmv"){const L=sxLista(),i=L.indexOf(d.n),j=Math.max(0,Math.min(L.length-1,i+(+d.v)));if(i<0)return;L.splice(i,1);L.splice(j,0,d.n);sxSalva({ord:L});top=false}
   else if(a==="dseg"){if(!dSegOk())return;if(!BDV.dsegU){const c=prompt("Codice");if((c||"").trim()!=="8888")return;BDV.dsegU=true}BDV.dseg=true;BDV.dsegF=BDV.dsegF||"tutti"}
   else if(a==="dsegx"){BDV.dseg=false}
@@ -6381,7 +6385,7 @@ function uffCopy(txt){const fb=()=>{const ta=document.createElement("textarea");
 const datiFP=()=>{let x=7;LIST.forEach(o=>{x=(Math.imul(x,31)+Math.round(o.D||0)+o.g.length*7+Math.round((o.avg||0)*10))>>>0});return x.toString(36).toUpperCase().slice(-4)};
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
-function invCodice(){const c=G.cfg;return"LB1-"+b64e(JSON.stringify({s:c.seed,nm:SAVE?SAVE.nome:"",t:c.teams,h:[c.crea||c.io,...[c.io,...(c.hum||[])].filter(t=>t!==(c.crea||c.io))],c:c.crea||c.io,dm:c.dm||"cr",se:c.season,an:c.anno||1,dz:c.dz||null,df:c.df||datiFP()}))}
+function invCodice(){const c=G.cfg;return"LB1-"+b64e(JSON.stringify({s:c.seed,nm:SAVE?SAVE.nome:"",t:c.teams,h:[c.crea||c.io,...[c.io,...(c.hum||[])].filter(t=>t!==(c.crea||c.io))],c:c.crea||c.io,dm:c.dm||"cr",se:c.season,an:c.anno||1,dz:c.dz||null,df:c.df||datiFP(),sx:c.sx&&(c.crea||c.io)==="INV"?{ord:c.sx.ord,px:c.sx.px}:undefined}))}
 function invLeggi(txt){const m=String(txt||"").match(/LB1-[A-Za-z0-9_-]+/);if(!m)return null;try{const j=JSON.parse(b64d(m[0].slice(4)));if(!j||!Array.isArray(j.t)||!Array.isArray(j.h)||!j.t.every(t=>TM[t]))return null;return j}catch(e){return null}}
 const dsCtrl=()=>{if(!DS)return"";const c=DS.cur||{};return Math.floor(hash(JSON.stringify([DS.log,DS.bud,c.n||c.chiama||c.scegli||"",c.p||0,c.lead||""]))*1679616).toString(36).toUpperCase().padStart(4,"0")};
 function invCard(){if(!HUM.length||G.base||!G.cfg.teams)return"";if(!G.cfg.dz&&!(DS&&DS.log.length)){G.cfg.dz=dzOggi();rebuild();G.cfg.df=datiFP();gSave()}const cod=invCodice(),io=G.cfg.io,cr=G.cfg.crea||io,fp=datiFP(),df=G.cfg.df||fp;
@@ -6390,13 +6394,13 @@ function invCard(){if(!HUM.length||G.base||!G.cfg.teams)return"";if(!G.cfg.dz&&!
   ${io===cr&&!(DS&&DS.log.length)?`<p class="note">Manda questo codice ai tuoi amici: lo incollano in <b>Salvataggi › Entra in una lega con altre persone</b> e scelgono chi sono (i ${H(TM[cr].nick)} sono già tuoi).</p>${lbBox()}`:`<details><summary class="note">Codice della lega (aggiornato a ogni mossa)</summary>${lbBox()}</details>`}
   ${df!==fp?`<p class="note"><b style="color:#fca5a5">⚠️ I dati dei giocatori su questo telefono (${fp}) sono diversi da quelli di chi ha creato la lega (${df}): chiudi e riapri l'app per aggiornarla prima del draft.</b></p>`:""}</div>`}
 function invEntra(j,t){svNuovo();const x=SV(),y=x.list.find(z=>z.id===SAVE.id);if(y&&j.nm){y.nome=j.nm;ls(LD_SAVES,x);SAVE=y}
-  G.cfg=Object.assign({},G.cfg,{seed:j.s,teams:j.t.slice(),n:j.t.length,io:t,hum:j.h.filter(z=>z!==t&&j.t.includes(z)),dm:j.dm==="sn"?"sn":"cr",season:j.se||G.cfg.season,anno:j.an||1,crea:j.c,df:j.df,dz:j.dz||dzOggi()});G.ds=null;
+  G.cfg=Object.assign({},G.cfg,{seed:j.s,teams:j.t.slice(),n:j.t.length,io:t,hum:j.h.filter(z=>z!==t&&j.t.includes(z)),dm:j.dm==="sn"?"sn":"cr",season:j.se||G.cfg.season,anno:j.an||1,crea:j.c,df:j.df,dz:j.dz||dzOggi()});delete G.cfg.sx;delete G.cfg.sxOff;if(j.sx&&j.c==="INV"&&Array.isArray(j.sx.ord))G.cfg.sx={ord:j.sx.ord.slice(),px:Object.assign({},j.sx.px||{})};G.ds=null;
   setOrd();prezzi.c=null;SC=null;RC={};POC=null;gSave();usaSalvo(SAVE.id);setOrd();BDV.inv=null}
 /* ---- CODICE DELLA LEGA "VIVO" (LB2-): tutta la lega com'è adesso su questo telefono (draft, rose, casse, mosse, aste, calendario…), compresso.
    Si aggiorna da solo a ogni mossa: lo copi e lo mandi agli amici. Incollato in «Aggiorna lega» porta la loro lega all'ultima versione,
    incollato in «Entra in una lega» la crea. Ogni volta chiede chi sei, così i bot fanno le offerte alla persona giusta. Restano tue le chat e le mosse in attesa. ---- */
 const LBK=["base","mosse","cassa","aste","news","storia","sim","chiusi","debiti","multi","uffL"];
-function lbStato(){const c=Object.assign({},G.cfg,{umani:[G.cfg.crea||ME,...[ME,...HUM].filter(t=>t&&t!==(G.cfg.crea||ME))]});delete c.io;delete c.hum;
+function lbStato(){const c=Object.assign({},G.cfg,{umani:[G.cfg.crea||ME,...[ME,...HUM].filter(t=>t&&t!==(G.cfg.crea||ME))]});delete c.io;delete c.hum;delete c.sxOff;
   const o={v:2,s:G.cfg.seed,nm:SAVE?SAVE.nome:"",cfg:c,rev:G.rev||0,ds:G.ds?Object.assign({},G.ds,{hist:undefined}):null};LBK.forEach(k=>{if(G[k]!=null)o[k]=k==="news"?G[k].slice(-120):k==="uffL"?G[k].slice(-200):G[k]});return o}
 const u8b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const b64u8=s=>{const b=atob(s.replace(/-/g,"+").replace(/_/g,"/"));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
