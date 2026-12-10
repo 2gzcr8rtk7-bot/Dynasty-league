@@ -4622,6 +4622,56 @@ function ragnaBot(skip,O){O=O||{};const T0=performance.now(),TL=O.ms||RGMS,MXV=O
   return{teams,mv:W.mv,cr,why,dn,nev}}
 let RGH=null,RGDBG=null,RGMS=250,RGEV=700;
 
+/* ============ DRAFT SIMULATO DAI BOT, SENZA RANGE (10/12/2026, Francesco · area segreta degli Aliens) ============
+   Stesso motore della pagina "Draft senza range": ogni GM si fa la sua lista dei prezzi (resa adesso + valore futuro, gusti, infortuni),
+   il valore sopra il "rimpiazzo" del ruolo viene spalmato sui crediti della lega, 65% giudizio suo e 35% mercato, inflazione durante il draft,
+   tetto per singolo giocatore, asta a un credito più del secondo. Ne escono l'ordine delle chiamate e i prezzi, che finiscono nel "draft su misura"
+   (G.cfg.sx) e si possono ritoccare a mano. Il codice (DSX1.…) salva ordine e prezzi per ripristinarli in futuro. */
+function sxSquadre(nn){const C=BDV.nl||{},L=[C.io,...(C.sel||[])].filter(t=>t&&TM[t]);Object.keys(TM).forEach(t=>{if(L.length<nn&&!L.includes(t))L.push(t)});return L.slice(0,nn)}
+function sxSimula(seed){const nn=(BDV.nl&&BDV.nl.n)||16,TT=sxSquadre(nn),ROLES=["G","F","C"],NR=NROSA,BUD=BUDGET,Q=DQ;
+  let s0=seed%2147483647;if(s0<=0)s0+=2147483646;const R=()=>(s0=s0*16807%2147483647)/2147483647,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  /* dati veri: resa da sani (chi è fermo viene scontato a parte), valore dynasty, ruolo, età */
+  const PL0=sxConN(()=>{SANI=new Set(dPool().map(o=>o.n));try{return dPool().map(o=>({n:o.n,r:o.r,age:o.age||26,ora:ora(o.n)||0,mv:mvT(o.n)||0,inj:(()=>{try{return injOut2(o.n)?1:0}catch(e){return 0}})()}))}finally{SANI=null}});
+  const P=PL0.slice().sort((a,b)=>b.mv-a.mv).slice(0,Math.round(nn*NR*1.6));
+  {const oS=P.map(p=>p.ora).sort((a,b)=>b-a);P.slice().sort((a,b)=>b.mv-a.mv).forEach((p,i)=>p.fut=oS[i])}
+  const rk={};P.slice().sort((a,b)=>b.mv-a.mv).forEach((p,i)=>rk[p.n]=i);
+  /* progetto giovane: i più "ricostruzione" tra le squadre scelte (come nell'app) */
+  const nyg=nn<=10?1:nn<=14?2:3,YG=new Set(TT.filter(t=>t!=="INV"&&TM[t].P&&TM[t].P.p<.35).sort((a,b)=>TM[a].P.p-TM[b].P.p).slice(0,nyg));
+  const T=TT.map(t=>{const Pp=TM[t].P||{},p=Pp.p||0,yg=YG.has(t);
+    const st=[["stelle",.3+1.2*Math.max(0,(Pp.star||1)-1)+.5*R()],["medi",.36+.2*(1-(Pp.spend||.5))+.5*R()],["affari",.28+.25*(1-(Pp.spend||.5))+.5*R()],["equilibrio",.4+.5*R()]].sort((a,b)=>b[1]-a[1])[0][0];
+    return{t,P:Pp,yg,st,w:yg?.15:cl(.6+.45*p+(R()-.5)*.2,.25,1),giov:cl((R()*2-1)*.9-p*.4+(yg?.8:0),-1,1),fav:ROLES[Math.floor(R()*3)],furbo:Math.pow(R(),.8),
+      a:st==="stelle"?1.9:st==="medi"?1.45:st==="affari"?1.6:1.7,ms:st==="stelle"?.5:st==="medi"?.36:.43,bud:BUD,n:0,cnt:{G:0,F:0,C:0}}});
+  T.forEach(t=>{t.U={};P.forEach(p=>{let u=t.w*p.ora+(1-t.w)*p.fut;u*=1+t.giov*cl((25-p.age)*.018,-.2,.2);if(p.r===t.fav)u*=1.04;if(rk[p.n]<20)u*=Math.pow(t.P.star||1,.5);if(t.yg&&p.age<=22)u*=1.12;if(p.inj)u*=1-.12*t.w;u*=.92+.16*R();t.U[p.n]=u});
+    const rep={};ROLES.forEach(r=>{const L=P.filter(p=>p.r===r).map(p=>t.U[p.n]).sort((a,b)=>b-a);rep[r]=L[nn*Q[r]]||0});
+    const s={};let S=0;P.forEach(p=>{const x=Math.pow(Math.max(0,t.U[p.n]-rep[p.r]),t.a);s[p.n]=x;S+=x});t.F={};const C=nn*(BUD-NR);P.forEach(p=>t.F[p.n]=1+C*s[p.n]/Math.max(1e-9,S))});
+  const MK={};P.forEach(p=>MK[p.n]=T.reduce((a,t)=>a+t.F[p.n],0)/T.length);
+  const taken=new Set(),log=[],ord=T.map((t,i)=>i).sort(()=>R()-.5);let ni=0,g=0;
+  const need=(t,r)=>t.cnt[r]<Q[r],slots=t=>NR-t.n,cap=t=>t.bud-(slots(t)-1);
+  while(T.some(t=>slots(t)>0)&&g++<3000){const t=T[ord[ni++%nn]];if(slots(t)<=0)continue;const av=P.filter(p=>!taken.has(p.n)),fase=log.length/(nn*NR);
+    const totC=T.reduce((a,x)=>a+Math.max(0,x.bud-slots(x)),0),totS=T.reduce((a,x)=>a+slots(x),0),fut=av.slice().sort((a,b)=>MK[b.n]-MK[a.n]).slice(0,totS).reduce((a,p)=>a+(MK[p.n]-1),0),infl=cl(totC/Math.max(1,fut),.4,2.2);
+    const scar=r=>{const nd=T.reduce((a,x)=>a+Math.max(0,Q[r]-x.cnt[r]),0),good=av.filter(p=>p.r===r&&MK[p.n]>=4).length;return cl(1+(nd/Math.max(1,good)-.8)*.15,1,1.15)};
+    const maxOf=(x,p)=>{if(slots(x)<=0||!need(x,p.r))return 0;const pers=Math.pow((x.bud/Math.max(1,slots(x)))/Math.max(1,totC/Math.max(1,totS)+1),.35),base=.65*x.F[p.n]+.35*MK[p.n],tet=Math.max(1,Math.floor(x.bud*Math.min(1,x.ms*(1+.6*x.n/NR))));
+      return Math.max(1,Math.min(cap(x),tet,Math.floor(1+(base-1)*infl*pers*scar(p.r)*(.94+.12*R()))))};
+    const mine=av.filter(p=>need(t,p.r));if(!mine.length)continue;
+    const W={voglio:.5+(t.st==="stelle"?.5:0)+(fase<.1?.3:0),medio:fase<.5?.35+(t.st==="medi"?.4:0):.1,drena:fase<.6?.15+.5*t.furbo:.05,affare:fase>.35?.25+(t.st==="affari"?.4:0):.05,ruolo:.12};
+    let x=R()*Object.values(W).reduce((a,b)=>a+b,0),m="voglio";for(const k in W){x-=W[k];if(x<=0){m=k;break}}
+    const soft=(L,f,tau)=>{const S2=L.map(p=>[p,f(p)*(.9+.2*R())]).sort((a,b)=>b[1]-a[1]).slice(0,10);if(!S2.length)return null;const w=S2.map((_,i)=>Math.exp(-i/tau)),tw=w.reduce((a,b)=>a+b,0);let y=R()*tw;for(let i=0;i<S2.length;i++){y-=w[i];if(y<=0)return S2[i][0]}return S2[0][0]};
+    let pick=null;
+    if(m==="drena")pick=soft(mine.filter(p=>MK[p.n]>=12&&t.F[p.n]<MK[p.n]*.92),p=>MK[p.n],2);
+    else if(m==="medio"){const L=av.slice().sort((a,b)=>MK[b.n]-MK[a.n]),ix={};L.forEach((p,i)=>ix[p.n]=i);pick=soft(mine.filter(p=>ix[p.n]>=nn*1.3&&ix[p.n]<nn*5),p=>t.U[p.n],3)}
+    else if(m==="affare")pick=soft(mine,p=>t.F[p.n]/(MK[p.n]+6),2);
+    else if(m==="ruolo"){const r=ROLES.filter(r=>need(t,r)).sort((a,b)=>scar(b)-scar(a))[0];pick=soft(mine.filter(p=>p.r===r),p=>t.U[p.n],2.5)}
+    if(!pick)pick=soft(mine,p=>t.U[p.n],t.st==="stelle"?1.6:2.6);
+    const of=T.map(x=>({x,v:maxOf(x,pick)})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v||R()-.5),win=of[0]||{x:t,v:1},pr=Math.max(1,Math.min(win.v,(of[1]?of[1].v:0)+1));
+    win.x.bud-=pr;win.x.n++;win.x.cnt[pick.r]++;taken.add(pick.n);log.push([pick.n,pr,win.x.t])}
+  const px={};log.forEach(([n,p])=>px[n]=p);return{ord:log.map(x=>x[0]),px,log,seed}}
+/* codice da copiare/incollare: ordine e prezzi del draft su misura */
+function sxCodice(){const X=G.cfg.sx||{},L=sxLista(),nn=(BDV.nl&&BDV.nl.n)||16,T=nn*NROSA,px={};L.slice(0,T+40).forEach(n=>{if(X.px&&X.px[n]!=null)px[n]=X.px[n]});
+  return"DSX1."+b64e(JSON.stringify({n:nn,o:L.slice(0,T+40),p:px,s:X.sim||null}))}
+function sxCarica(c){c=String(c||"").trim().replace(/\s+/g,"");if(!c.startsWith("DSX1."))return"Il codice deve iniziare con DSX1.";let o;try{o=JSON.parse(b64d(c.slice(5)))}catch(e){return"Codice non valido (forse copiato a metà)."}
+  if(!o||!Array.isArray(o.o))return"Codice non valido.";const IN=new Set(dPool().map(x=>x.n)),ord=o.o.filter(n=>IN.has(n)),px={};Object.entries(o.p||{}).forEach(([n,v])=>{if(IN.has(n))px[n]=Math.max(0,Math.min(BUDGET,Math.round(+v||0)))});
+  G.cfg.sx={ord,px,sim:o.s||null};G.cfg.sx.ord=sxLista();gSave();const via=o.o.length-ord.length;return{ok:true,t:`Codice caricato: ${ord.length} giocatori in ordine, ${Object.keys(px).length} prezzi${via?` (${via} non più nel pool, tolti)`:""}${o.n&&o.n!==((BDV.nl&&BDV.nl.n)||16)?` · era per ${o.n} squadre`:""}.`}}
+
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
 /* in casa la maglia chiara, in trasferta quella colorata (turno k) */
@@ -5581,6 +5631,11 @@ function vSxEd(){const X=G.cfg.sx||{},px=X.px||{},L=sxLista(),nn=BDV.nl.n,T=nn*N
   return`<div class="bdsegp"><button class="cdbtn alt bdsgx" data-cd="sxx">‹ Torna alla lega</button>
   <h4>🛸 Draft su misura · ${nn} squadre</h4><p class="note">Trascina con ☰ (o usa ↑ ↓) per cambiare l'ordine in cui i bot chiamano i giocatori; cambia il numero per fissare il prezzo massimo dei bot (in viola i prezzi che hai cambiato). Vale solo per i draft senza altre persone vere e non si vede da nessuna parte nel draft. Sotto la riga del ${T}° sono quelli che di solito non escono.</p>
   <div class="bdsgleg"><span class="bdsv-vi">28+</span><span class="bdsv-ve">24+</span><span class="bdsv-gi">20+</span><span class="bdsv-ro">sotto 20</span></div>
+  <div class="bdsxbot"><button class="cdbtn" data-cd="sxbot">🤖 Draft simulato dai bot</button><button class="cdbtn alt" data-cd="sxcopy">📋 Copia codice</button></div>
+  <p class="note">🤖 I bot fanno un draft da soli, <b>senza i nostri range</b> (resa adesso, valore futuro, gusti, crediti): l'ordine delle chiamate e i prezzi vanno qui sotto e li puoi ritoccare. Ogni volta che lo premi esce un draft diverso.${X.sim?` Ultimo: simulazione n° ${H(String(X.sim.seed))}${X.sim.top?` · ${H(X.sim.top)}`:""}.`:""}</p>
+  ${BDV.sxm?`<p class="note" style="font-weight:700">${H(BDV.sxm)}</p>`:""}
+  ${BDV.sxcode?`<textarea class="cdin bdsxcode" id="bdsxcode" readonly rows="3" style="width:100%;font-size:12px">${H(BDV.sxcode)}</textarea>`:""}
+  <div class="cdrow2"><input class="cdin" id="bdsxin" placeholder="Incolla qui un codice DSX1… per ripristinare" autocomplete="off"><button class="cdbtn alt" data-cd="sxload">Carica codice</button></div>
   <div class="cdrow2"><input type="search" class="cdin" id="bdsxq" placeholder="Cerca un giocatore" value="${H(BDV.sxq||"")}"><button class="cdbtn alt" data-cd="sxreset">Ripristina</button></div>
   <div class="bdsgh bdsxhh"><span></span><span>#</span><span>Giocatore</span><span></span><span>Max cr</span><span>V/cr</span></div>
   <div class="bdsxl">${vis.map(([n,i])=>riga(n,i)).join("")}</div></div>`}
@@ -5769,7 +5824,10 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="ct"){BDV.ct=d.t;top=false}
   /* draft */
   else if(a==="sxo"){if(!sxOk())return;if(!BDV.dsegU){const c=prompt("Codice");if((c||"").trim()!=="8888")return;BDV.dsegU=true}BDV.sxo=true;BDV.sxq=""}
-  else if(a==="sxx"){BDV.sxo=false}
+  else if(a==="sxx"){BDV.sxo=false;BDV.sxm="";BDV.sxcode=""}
+  else if(a==="sxbot"){const seed=1+Math.floor(Math.random()*2e9),r=sxSimula(seed);const tp=r.log.slice(0,3).map(([n,p])=>n.split(" ").pop()+" "+p).join(", ");G.cfg.sx={ord:r.ord,px:r.px,sim:{seed,top:tp}};G.cfg.sx.ord=sxLista();gSave();BDV.sxcode="";BDV.sxm=`🤖 Nuovo draft dei bot: ${r.log.length} chiamate, prime ${tp}.`;top=false}
+  else if(a==="sxcopy"){const c=sxCodice();BDV.sxcode=c;BDV.sxm="📋 Codice pronto qui sotto (copiato negli appunti se il telefono lo permette): incollalo dove vuoi per salvarlo.";try{navigator.clipboard&&navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}top=false}
+  else if(a==="sxload"){const i=document.getElementById("bdsxin"),r=sxCarica(i&&i.value);BDV.sxcode="";BDV.sxm=r&&r.ok?"✅ "+r.t:"⚠️ "+r;top=false}
   else if(a==="sxreset"){if(!confirm("Tornare all'ordine e ai prezzi normali del draft?"))return;delete G.cfg.sx;gSave();top=false}
   else if(a==="sxmv"){const L=sxLista(),i=L.indexOf(d.n),j=Math.max(0,Math.min(L.length-1,i+(+d.v)));if(i<0)return;L.splice(i,1);L.splice(j,0,d.n);sxSalva({ord:L});top=false}
   else if(a==="dseg"){if(!dSegOk())return;if(!BDV.dsegU){const c=prompt("Codice");if((c||"").trim()!=="8888")return;BDV.dsegU=true}BDV.dseg=true;BDV.dsegF=BDV.dsegF||"tutti"}
