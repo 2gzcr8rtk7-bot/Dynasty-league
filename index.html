@@ -3077,7 +3077,7 @@ html.dlt-parquet:not(.notte) header .hnt.hnthd:not(.on){background:rgba(253,243,
 <style>/* (1576) Home › Seguiti: prospetti del College */.hmcolw:empty{display:none}.hmcolh{margin:8px 0 4px;font:italic 900 13px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.85}.hmcolr{display:grid;grid-template-columns:auto 30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}.hmcolr .dsini{width:30px;height:30px;font-size:12px}.hmcoln{min-width:0}.hmcoln b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmcoln small{display:block;opacity:.8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmcold{width:7px;height:7px;border-radius:50%;background:#ff4d5e;animation:lvp 1.4s infinite}.hmcolr:not(:has(.hmcold)){grid-template-columns:30px minmax(0,1fr) auto}</style>
 <style>/* (1577) College: segnalibro piccolo accanto al nome nelle schede della lista; nome un po più staccato dalla capsula dell età */.dsrk .dsrkt{display:flex;align-items:center;gap:6px;min-width:0}.dsrk .dsrkt b{min-width:0}.dsrk .dsrkt .segi{flex:none;transform:scale(.85);transform-origin:left center}.dsrk .dsrki small{margin-top:5px}</style>
 <style>/* (2/12) logo Ducks nella pagina squadra: sui telefoni sotto i 420px era più piccolo (66px); ora grande come sugli schermi larghi */@media (max-width:420px){html body[data-v="roster"] .teamhead .hlogo[data-t="DUC"]:not(#za):not(#zb):not(#zc){width:84px!important;height:84px!important;margin:-12px -8px -12px -8px!important}}</style>
-<style>/* (8/12) pagina Giochi: Lega Bot in evidenza (oro), All-Star in azzurro, sezioni Simulazione e Arcade */
+<style>/* (8/12) pagina Giochi: Bleepers in evidenza (oro), All-Star in azzurro, sezioni Simulazione e Arcade */
 .sgz .hoftile.sgvip{position:relative;overflow:hidden;min-height:112px;padding:20px 16px;border:2px solid #ffd75e;background:linear-gradient(135deg,#4a3206 0%,#2a1a04 45%,#160c02 100%);box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 26px rgba(245,180,0,.35),inset 0 1px 0 rgba(255,236,170,.45)}
 .sgz .hoftile.sgvip::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,230,140,.22) 45%,transparent 60%);background-size:250% 100%;animation:sgshine 4.5s ease-in-out infinite;pointer-events:none}
 @keyframes sgshine{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
@@ -5240,7 +5240,7 @@ function eta(n){const d=NASCITA[n];if(!d)return 25;const b=new Date(d+"T00:00:00
 const RTR=n=>{const r=ruoloDi(n);return`<i class="rtr ${r}" title="${{G:"Guardia",F:"Ala",C:"Centro"}[r]}"></i>`};
 /* (9/12/2026) RUOLI: in tutta l'app valgono i NOSTRI ruoli (regola di Francesco; li cambia lui a inizio anno dalla lista Dunkest):
    1) ruolo nella rosa della squadra (ROSTER), 2) ruolo nei nostri VALORI, 3) solo per chi non è in nessuna delle due, il ruolo della lista FA.
-   La lista FA viene allineata a questi ruoli all'avvio (vedi sotto FA), così anche le viste FA e la Lega Bot leggono i nostri. */
+   La lista FA viene allineata a questi ruoli all'avvio (vedi sotto FA), così anche le viste FA e la lega Bleepers leggono i nostri. */
 const RUOLO_MAP={PG:"G",SG:"G",G:"G",SF:"F",PF:"F",F:"F",C:"C"};
 function ruoloDi(n){for(const a of Object.values(ROSTER)){const p=a.find(x=>x[0]===n);if(p)return p[2]}const v=VALMAP[vnz(n)];if(v)return RUOLO_MAP[v[0]]||"F";
   try{const x=FA.find(r=>r[0]===n);if(x&&RUOLO_MAP[x[2]])return RUOLO_MAP[x[2]]}catch(e){}return"F"}
@@ -5366,7 +5366,7 @@ const FA_VAL={};let FA_VK=null;const FA_VN={};
 function faValK(){if(FA_VK!=null)return FA_VK;const cut=Date.parse(VAL_ORIGINE+"T00:00:00Z"),rs=[];
   for(const n in VAL_MAN){if(isRookie(n))continue;const r=valPdkRif(n,cut);if(!r||r.nuovo)continue;const e=valEta(n,cut);if(e<24)continue;const B=VAL_BASE[n]||[VAL_ORIGINE,INF_STELLE[n]??3];rs.push(VAL_MAN[n]/valF(r.p,e,B[1]))}
   rs.sort((a,b)=>a-b);return FA_VK=rs.length?rs[rs.length>>1]:3.4}
-/* (9/12/2026) VALORE DEI FREE AGENT, AGGIORNAMENTO AUTOMATICO (regola di Francesco: tutti i FA, come nella Lega Bot).
+/* (9/12/2026) VALORE DEI FREE AGENT, AGGIORNAMENTO AUTOMATICO (regola di Francesco: tutti i FA, come nella lega Bleepers).
    - Partite di quest'anno: dai TABELLINI veri dell'app (tv-data.js, caricati ogni notte dal report), non dalle medie della scheda FA
      (che arrivano dal report Dunkest e a volte mancano). Se i tabellini non ci sono si usano le medie della scheda come prima.
    - Una volta a settimana, come i VALORI: contano le partite fino alla domenica (data USA) dell'ultimo aggiornamento.
@@ -14862,7 +14862,7 @@ function drmLaunch(t,op){try{const AC=window.AudioContext||window.webkitAudioCon
  const go=()=>{try{window.dreamOpen(t,op||{})}catch(er){console.error(er)}};if(window.dreamOpen)return go();const s=document.createElement("script");s.src="dream.js?v=1441";s.onload=go;s.onerror=()=>alert("Modalità Dream non disponibile: controlla la connessione.");document.head.appendChild(s)}
 function vSGiochi(){const T=Object.keys(TEAMS).filter(k=>!DRM_NO.includes(k));
  return`<div class="hof sgz"><div class="hofhd"><div style="grid-column:1/3"><small>Dreamers</small><b>Giochi</b><em>Gioca con i giocatori della lega</em></div></div>
- <button class="hoftile sgvip" data-hof="bdream"><span class="hi">🤖</span><span><em class="sgtag">Modalità principale</em><b>Lega Bot</b><small>Il Dreamers da solo o con gli amici contro 3-15 GM bot · draft, aste, scambi in chat, playoff e dinastia</small></span><i>›</i></button>
+ <button class="hoftile sgvip" data-hof="bdream"><span class="hi">🤖</span><span><em class="sgtag">Modalità principale</em><b>Bleepers</b><small>Il Dreamers da solo o con gli amici contro 3-15 GM bot · draft, aste, scambi in chat, playoff e dinastia</small></span><i>›</i></button>
  <button class="hoftile sgasgt" data-sgasg="1"><span class="hi">🌟</span><span><b>All-Star Game</b><small>Coppa a coppie · eliminazione diretta secca prima dell'All-Star NBA</small></span><i>›</i></button>
  <h4 class="sgsec">Simulazione</h4>
  <button class="hoftile" data-sgtempo="1"><span class="hi">⏳</span><span><b>Macchina del tempo</b><small>La stagione di oggi con le rose del 1° e del 2° anno</small></span><i>›</i></button>
@@ -17340,10 +17340,10 @@ let q=0;new MutationObserver(()=>{if(q||R.every(r=>B[r[0]]))return;q=setTimeout(
 (function(){let st=0;const add=(src,ok)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{st=-1;if(cur==="cdream")render()};document.head.appendChild(e)};
 VIEWS.cdream=()=>{if(st===0){st=1;add("cdream-data.js",()=>add("cdream.js",()=>{st=2}))}
  return st===-1?`<div class="cempty">College Dreamers non si è caricato: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Area segreta</button>`:`<div class="cempty" style="margin-top:40px">Carico College Dreamers…</div>`}})();
-/* (8/12) GIOCHI › LEGA BOT: il gioco è in bdream.js (usa i dati NBA già caricati: tv-data.js, ROSTER, FA, VALORI), caricato solo quando si entra */
+/* (8/12) GIOCHI › BLEEPERS: il gioco è in bdream.js (usa i dati NBA già caricati: tv-data.js, ROSTER, FA, VALORI), caricato solo quando si entra */
 (function(){let st=0;VIEWS.bdream=()=>{if(st===0){st=1;const e=document.createElement("script");e.src="bdream.js";e.onload=()=>{st=2};e.onerror=()=>{st=-1;if(cur==="bdream")render()};document.head.appendChild(e)}
- return st===-1?`<div class="cempty">Lega Bot non si è caricata: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Giochi</button>`:`<div class="cempty" style="margin-top:40px">Carico la Lega Bot…</div>`};
- /* aggiorna dal logo della Lega Bot (o nuova versione): dopo il ricarico si torna DENTRO la Lega Bot, sulla stessa schermata (lo stato lo ripristina bdream.js) */
+ return st===-1?`<div class="cempty">Bleepers non si è caricata: controlla la connessione e riprova.</div><button class="gback" id="hofback">‹ Giochi</button>`:`<div class="cempty" style="margin-top:40px">Carico la lega Bleepers…</div>`};
+ /* aggiorna dal logo della lega Bleepers (o nuova versione): dopo il ricarico si torna DENTRO la lega Bleepers, sulla stessa schermata (lo stato lo ripristina bdream.js) */
  try{const r=JSON.parse(sessionStorage.getItem("bd_reload")||"null");if(r&&Date.now()-r.t<30000){cur="bdream";render()}}catch(e){}})();
 </script>
 <script>/* (5/12) AREA SEGRETA DAX › CLASSIFICA DREAMERS

@@ -9,7 +9,7 @@ let chromium;try{({chromium}=await import('playwright'))}catch(e){({chromium}=cr
 const txt=await readFile(process.argv[2],'utf8');
 // ogni prompt: riga "… codice <seed> …" e riga "Dati: {json}"
 // (10/12/2026) anche il prompt unico "N MOSSE INSIEME": ogni "— MOSSA i di N —" prende il codice dall'intestazione
-const blocchi=txt.split(/(?=LEGA BOT · |— MOSSA \d+ di )/);const leghe={},ops={};let seed0=null;
+const blocchi=txt.split(/(?=LEGA BOT · |BLEEPERS · |— MOSSA \d+ di )/);const leghe={},ops={};let seed0=null;
 for(const b of blocchi){const sd=(b.match(/codice (\d+)/)||[])[1];if(sd)seed0=sd;if(!b.includes('Dati:'))continue;const seed=sd||seed0,i=b.indexOf('Dati:');let j=null;try{j=JSON.parse(b.slice(i+5).trim().split('\n')[0])}catch(e){console.log('⚠️ prompt illeggibile (JSON tagliato?):',b.slice(0,120).replace(/\n/g,' | '));continue}
   if(!seed){console.log('⚠️ prompt senza codice lega');continue}if(j.cfg&&j.base)leghe[seed]=j;else (ops[seed]=ops[seed]||[]).push(j)}
 await mkdir(join(ROOT,'legabot'),{recursive:true});const file=s=>join(ROOT,'legabot',s+'.json');

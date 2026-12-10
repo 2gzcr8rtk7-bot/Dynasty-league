@@ -1,4 +1,4 @@
-/* LEGA BOT (8/12/2026) – GIOCHI › Lega Bot.
+/* BLEEPERS (8/12/2026) – GIOCHI › Bleepers.
    Dreamers giocato da soli contro 7-15 GM bot (da 8 a 16 franchigie), con i giocatori NBA veri e le stesse regole del Dreamers originale:
    draft a crediti (300 crediti per 13 posti, 5 G · 5 A · 3 C; i crediti che avanzano si perdono), poi 80 crediti in cassa per ogni franchigia;
    turni del Dreamers (DR_TURNI, PDK ufficiali Dunkest dai tabellini di Dynasty TV), 10 titolari 4-4-2 con capitano ×1,5, dal 2° al 6° pieni, dal 7° al 10° metà, 3 in tribuna;
@@ -97,7 +97,7 @@ const lumH=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&25
 const KIT={};ALL.forEach(t=>{const x=T16[t];KIT[t]={C:{bg:"#f8fafc",fg:x.bg,trim:x.trim},T:{bg:x.bg,fg:lumH(x.bg)>.68?"#0b1220":"#ffffff",trim:x.trim}}});
 /* maglie disegnate apposta (casa C / trasferta T) */
 Object.assign(KIT,{GAT:{C:{bg:"#f8fafc",fg:"#14532d",trim:"#fbbf24"},T:{bg:"#14532d",fg:"#ffffff",trim:"#16a34a"}}});
-/* squadre del Dreamers VERO (modalità "copia Dreamers"): stessi nomi, colori e loghi; se le guida un bot prende il carattere di un GM della lega bot */
+/* squadre del Dreamers VERO (modalità "copia Dreamers"): stessi nomi, colori e loghi; se le guida un bot prende il carattere di un GM della lega Bleepers */
 const DRK=[],DRH={};try{Object.keys(TEAMS).forEach((t,i)=>{if(T16[t]||!TEAMS[t]||!TEAMS[t].name)return;const h=ALL[(i*5+2)%38],x=T16[h],d=TEAMS[t];DRK.push(t);DRH[t]=h;const y=T16[t]=Object.assign({},x,{name:d.name,city:d.city,nick:d.nick,bg:d.bg,fg:d.fg||"#ffffff",trim:d.trim||"#0b0b0b",dr:1});y.acc=lumH(y.trim)<.3?y.bg:y.trim;KIT[t]={C:{bg:"#f8fafc",fg:y.bg,trim:y.trim},T:{bg:y.bg,fg:lumH(y.bg)>.68?"#0b1220":"#ffffff",trim:y.trim}}})}catch(e){}
 
 /* ============ SALVATAGGI E STATO DELLA PARTITA ============ */
@@ -114,7 +114,7 @@ function svNuovo(){const x=SV();let i=x.list.length+1;while(x.list.some(y=>y.nom
 
 /* ============ GIOCATORI NBA (tutta la NBA: rose della lega + listone FA) ============ */
 const PL={},LIST=[],BYNZ={};let DAYS=[],SIG="";
-/* anno NBA (1 = rookie) e coefficiente GIOVANI della lega bot: in una dinastia chi è al 1°-2° anno e già produce vale più del valore Dreamers.
+/* anno NBA (1 = rookie) e coefficiente GIOVANI della lega Bleepers: in una dinastia chi è al 1°-2° anno e già produce vale più del valore Dreamers.
    Bonus: 1° anno 22% + fino al 40% secondo il PDK medio (da 10 a 25) + età; 2° anno 8% + fino al 20%; si riduce se il valore è già alto e dai 23 anni in su. */
 function annoN(n){try{if(NBA_ANNO[n]){const y=NBA_STAG-NBA_ANNO[n];if(y>=1)return y}}catch(e){}try{if(isRookie(n))return 1}catch(e){}return null}
 function gioV(p){const y=p.yr;if(y!==1&&y!==2)return 1;const a=p.age,g=p.g.length,av=p.avg||0,cl=x=>Math.max(0,Math.min(1,x));
@@ -125,7 +125,7 @@ function gioV(p){const y=p.yr;if(y!==1&&y!==2)return 1;const a=p.age,g=p.g.lengt
    Chi non gioca più in NBA non va nei draft, nelle aste e tra i liberi. Lista a mano (NBA_FUORI) + controllo automatico:
    nessuna partita in questa stagione E non è in nessuna rosa NBA di ESPN (GMNBA.ruoli, aggiornate ogni giorno da GitHub).
    Il controllo automatico vale solo se le rose ESPN sono caricate e complete (almeno 400 giocatori), così un dato mancante non toglie nessuno.
-   Chi è in una rosa del Dreamers vero (ROSTER) non viene toccato dal controllo automatico. Se uno "fuori NBA" è già in una rosa della Lega Bot
+   Chi è in una rosa del Dreamers vero (ROSTER) non viene toccato dal controllo automatico. Se uno "fuori NBA" è già in una rosa della lega Bleepers
    ci resta finché la squadra non lo svincola, ma vale 0 (i bot lo tagliano per primo). */
 const NBA_FUORI=new Set(["Russell Westbrook"]);
 let NBAR=null;function nbaRose(){if(NBAR)return NBAR;try{const R=GMNBA&&GMNBA.ruoli;if(R&&Object.keys(R).length>=400){NBAR=new Set(Object.keys(R).map(nz));return NBAR}}catch(e){}return null}
@@ -145,7 +145,7 @@ function faStima(n){const o=PL[n];if(!o)return null;try{if(ROSTER_HAS(n))return 
   let v;try{v=faValK()*valF(p,valEta(n,Date.now()),(typeof INF_STELLE!=="undefined"&&INF_STELLE[n])??2.5)}catch(e){return null}
   const SG=FAVK.sg;if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;
   try{return Math.max(5,valRound(v))}catch(e){return Math.max(5,Math.round(v/5)*5)}}
-/* (9/12/2026) VALORI DELLA LEGA BOT RIFATTI SUL PDK DI QUEST'ANNO (decisione di Francesco: solo Lega Bot, il Dreamers vero non cambia;
+/* (9/12/2026) VALORI DELLA BLEEPERS RIFATTI SUL PDK DI QUEST'ANNO (decisione di Francesco: solo Bleepers, il Dreamers vero non cambia;
    via la regola dei "rimpiazzabili", es. George 240 e Ingram 290 con 24 e 21 PDK di media).
    Formula ricavata dai valori del Dreamers (91 giocatori non rookie con almeno 5 partite quest'anno, errore medio 27%), con l = ln(PDK/20):
      valore ≈ e^(6,4227 + 1,6645·l + 0,3492·l² − 0,0412·(età − 25))   → 20 PDK a 25 anni ≈ 615, 30 ≈ 1280, 40 ≈ 2310, 50 a 23 anni ≈ 4120
@@ -1399,7 +1399,7 @@ function dInfo(){const key=DS.seed+"|"+DS.log.length+"|"+(DS.pk||0)+"|"+N;if(DPC
     v[r]={thr,good,dem,urg:dem/Math.max(1,good),res:left[Math.max(0,Math.min(left.length-1,Math.round(dem*.5)))]||1,mk,mvA,vA}});
   ["G","F","C"].forEach(r=>v[r].sh=v[r].mk/Math.max(1,tot));DPC={k:key,v};return v}
 const dHave=(t,r)=>DS.rose[t].filter(x=>PL[x[0]].r===r).length;
-/* (9/12/2026) STUDIO SUI DATI (12 turni chiusi della stagione, 3000 rose casuali giocate col punteggio vero della Lega Bot):
+/* (9/12/2026) STUDIO SUI DATI (12 turni chiusi della stagione, 3000 rose casuali giocate col punteggio vero della lega Bleepers):
    - le regole di ruolo (4G-4A-2C titolari, almeno uno per ruolo tra i primi 6) costano in media 3,6 punti su ~247 a turno, e lo stesso
      sia con un centro da 15 sia con uno da 40: il "buco di ruolo" NON conta. Conta la forza totale della rosa, pesata per posto;
    - 1 PDK in più vale, dal 1° al 13° della rosa: 1,17 0,99 0,92 0,85 0,79 0,73 0,68 0,64 0,60 0,56 0,52 0,48 0,36 (anche il 13° conta:
@@ -1561,7 +1561,7 @@ function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot r
   let riv=null;if(!BBF&&pv&&pv.f==="compra"&&dai.length)try{const P=ORD.find(t=>t!==b&&((R[t]||[]).includes(dai[0])));if(P&&!BOT.includes(P)&&(ptT(P)||0)>=.06){const kk=effK(),Lh=(R[P]||[]).filter(n=>!spFuoriB(n,P,kk)),Lh2=Lh.filter(n=>!dai.includes(n)).concat(attivi(ricevi)),hT=tDelta(P,Lh,Lh2);if(hT>Math.max(.005,(pv.dT||0)+.005)){th+=.02;riv={t:P,hT}}}}catch(e){}
   return{ok:gain>=th&&(!pv||pv.ok),gain,th,piano:pv&&!pv.ok?pv.why:null,pv,riv,inj:dai.filter(n=>injD(b,n)>=.03),sur:dai.filter(n=>SUA.some(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))).map(n=>[n,SUA.find(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))]),cutN:CUTN}}
 /* regola del listone (art. 3): differenza fino a 3 cr ok; oltre, chi risparmia paga 10 volte l'eccedenza a chi ci perde */
-/* nella Lega Bot gli scambi si pesano con i valori Dreamers del calcolatore: nessuna compensazione automatica di listone */
+/* nella lega Bleepers gli scambi si pesano con i valori Dreamers del calcolatore: nessuna compensazione automatica di listone */
 function compens(a,b,da,ricevi){return null}
 /* ============ DEBITI (come nel Dreamers) ============
    Negli scambi si possono promettere crediti oltre la cassa:
@@ -3313,7 +3313,7 @@ const AI_VOCE=`- Ogni squadra ha la sua personalità: falla percepire quando c'e
 - Gergo della lega usato ogni tanto: "frate", "cucì", "Mossi", "Crollai", "Siccu". Mai volgare.`;
 function aiSistema(b){const t=TM[b],R=roseNow(),me=TM[ME],S=(()=>{try{return statoB(b)}catch(e){return{f:"compra",p:0}}})(),mood=(()=>{try{return cvMood(b).n}catch(e){return 0}})(),r=(()=>{try{return rel(b)}catch(e){return{irr:0}}})();
   const ros=L=>(L||[]).slice().sort((x,y)=>mval(y)-mval(x)).map(n=>`${n} (${RS[PL[n]?PL[n].r:"F"]}, ${f1(val(n))})`).join(", ");let pos="?";try{pos=classifica().findIndex(x=>x.t===b)+1}catch(e){}
-  return`Sei il GM dei ${t.city?t.city+" ":""}${t.nick} (${t.name}) in "Lega Bot", una lega fantasy dinastia di basket NBA tra amici. Ti chiamano "${t.gm||"il GM"}".
+  return`Sei il GM dei ${t.city?t.city+" ":""}${t.nick} (${t.name}) in "Bleepers", una lega fantasy dinastia di basket NBA tra amici. Ti chiamano "${t.gm||"il GM"}".
 Situazione: sei ${pos}° in classifica, ${S.f==="vende"?"stai pensando al futuro (giovani, crediti, draft)":"ti giochi il titolo adesso"}, hai ${saldo(b)} crediti in cassa.${(()=>{try{const x=S.f!=="vende"?bisogno(b):null;return x?` Il tuo punto debole: ${x.r==="C"?"i centri":x.r==="G"?"le guardie":"le ali"} (i titolari rendono il ${Math.round(x.q*100)}% della media della lega), quindi cerchi rinforzi soprattutto lì.`:tankB(b)?" Sei fuori dalla corsa: ti conviene arrivare in fondo (i premi in crediti crescono scendendo in classifica), quindi cedi volentieri chi rende oggi in cambio di giovani e crediti. Non dirlo mai apertamente, al massimo «guardo al futuro».":""}catch(e){return""}})()}${mood>=2?" Con l'utente oggi sei arrabbiato: ti ha insultato.":r.irr>=2?" L'utente ti ha fatto offerte ridicole e sei irritato.":""}
 La tua rosa (ruolo G/A/C, valore): ${ros(R[b])}.
 Rosa dell'utente, i ${me.nick}: ${ros(R[ME])}.
@@ -3365,7 +3365,7 @@ const aiGap=()=>1800+Math.floor(Math.random()*1600);
 function aiNumOk(t,base){const ok=new Set(String(base).match(/\d+(?:[.,]\d+)?/g)||[]);return(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).every(n=>n.length<2||ok.has(n)||ok.has(n.replace(",",".")))}
 function aiStoriaG(th){const L=(CH().th[th]||[]).filter(m=>m.f===ME||BOT.includes(m.f)).slice(-12);return L.map(m=>`${m.f===ME?"UTENTE ("+TM[ME].nick+")":TM[m.f].nick+" ["+m.f+"]"}: ${aiTesto(m.txt).slice(0,220)}`).filter(x=>!/: $/.test(x)).join("\n")}
 function aiSistemaG(th,chi,dec){const me=TM[ME],grp=th==="GRP";
-  return`Scrivi i messaggi di alcuni GM nella ${grp?"chat di gruppo":"chat di una trattativa a più squadre"} di "Lega Bot", una lega fantasy dinastia di basket NBA tra amici. L'utente gestisce i ${me.nick}.
+  return`Scrivi i messaggi di alcuni GM nella ${grp?"chat di gruppo":"chat di una trattativa a più squadre"} di "Bleepers", una lega fantasy dinastia di basket NBA tra amici. L'utente gestisce i ${me.nick}.
 I GM che devi far parlare:
 ${chi.map(b=>"- "+aiPers(b)).join("\n")}
 COME SCRIVI:
@@ -4216,7 +4216,7 @@ function ltAvanti(S){let g=0;while(!S.done&&g++<500){
    "Torna indietro" riporta alla decisione precedente (le mosse dei bot nel mezzo si rifanno uguali). Nella ufficiale vale fino alla conferma finale. */
 const ltSnap=S=>{const{hist,...z}=S,j=JSON.stringify(z),H0=S.hist||[];if(H0[H0.length-1]!==j)S.hist=H0.concat([j]).slice(-80)};
 function ltUndo(S){const H0=S.hist||[];if(!H0.length)return false;const z=JSON.parse(H0.pop());for(const k of Object.keys(S))if(k!=="hist")delete S[k];Object.assign(S,z,{hist:H0});for(const k in LTU)delete LTU[k];return true}
-/* conferma dell'ufficiale: crediti, svincoli, rookie; poi la nuova stagione della Lega Bot */
+/* conferma dell'ufficiale: crediti, svincoli, rookie; poi la nuova stagione della lega Bleepers */
 const ltInviata=()=>((G&&G.prompts)||[]).some(p=>p.op&&p.op.tipo==="lot"&&p.op.season===G.cfg.season&&p.ok!==3);
 const ltUffOk=()=>ltFinita()&&!(G.lot&&G.lot[G.cfg.season])&&!ltInviata();
 function ltConferma(S){if(S.prova||S.fatto||!S.done)return;
@@ -4237,7 +4237,7 @@ function vLot(){if(!ltLoad())return`<div class="cempty">Carico il big board di T
   let h=`<div class="ltwrap"><div class="lthero"><div><b>🎰 Lottery · Draft ${D.draft}</b><small>Big board Tankathon (primi ${L.length}) · aggiornato ${H(D.upd||"")} · si aggiorna da solo ogni mattina</small></div></div>`;
   /* lottery in corso o finita */
   if(S&&S.season===G.cfg.season)h+=ltPannello(S);
-  else{const uok=ltUffOk(),inv=ltInviata();h+=`<div class="ltbox">${ltMulti()?`<p class="ltnote">👥 <b>Lega con più persone vere</b>: la Lottery si fa tutti insieme su questo telefono, come il draft. Quando tocca a una persona vera chiama lei; all'asta scegli chi offre. All\'asta i bot mettono subito la loro puntata massima, poi scegli chi offre e chi se lo aggiudica (come al draft). Alla fine la confermi e mandi a Claude il prompt della lega da Salvataggi.</p>`:""}<p class="ltnote">Due modi:<br>🏆 <b>Lottery ufficiale</b>: vale davvero (crediti dalla cassa, svincoli e rookie nella rosa della stagione dopo). Puoi <b>tornare alla mossa precedente</b> quante volte vuoi, come nel draft; alla fine la confermi tu e parte la nuova stagione della Lega Bot.<br>🧪 <b>Simula</b>: stessa Lottery con le stesse regole, ma non cambia niente. Serve a provarla e a migliorarla.</p>
+  else{const uok=ltUffOk(),inv=ltInviata();h+=`<div class="ltbox">${ltMulti()?`<p class="ltnote">👥 <b>Lega con più persone vere</b>: la Lottery si fa tutti insieme su questo telefono, come il draft. Quando tocca a una persona vera chiama lei; all'asta scegli chi offre. All\'asta i bot mettono subito la loro puntata massima, poi scegli chi offre e chi se lo aggiudica (come al draft). Alla fine la confermi e mandi a Claude il prompt della lega da Salvataggi.</p>`:""}<p class="ltnote">Due modi:<br>🏆 <b>Lottery ufficiale</b>: vale davvero (crediti dalla cassa, svincoli e rookie nella rosa della stagione dopo). Puoi <b>tornare alla mossa precedente</b> quante volte vuoi, come nel draft; alla fine la confermi tu e parte la nuova stagione della lega Bleepers.<br>🧪 <b>Simula</b>: stessa Lottery con le stesse regole, ma non cambia niente. Serve a provarla e a migliorarla.</p>
     ${uok?"":`<p class="ltnote ltwarn">${inv?"La Lottery di questa stagione è già nei prompt da ufficializzare (Trade live).":G.lot&&G.lot[G.cfg.season]?"La Lottery ufficiale di questa stagione è già stata fatta.":"La Lottery ufficiale si apre a stagione finita (dopo i playoff): adesso puoi solo simularla."}</p>`}
     <div class="ltcod"><input id="ltcode" type="password" inputmode="numeric" maxlength="6" placeholder="Codice" autocomplete="off"></div>
     <div class="ltbtns"><button class="cdbtn ltgold" data-lt="uff"${uok?"":" disabled"}>🏆 Lottery ufficiale</button><button class="cdbtn alt" data-lt="sim">🧪 Simula la Lottery</button></div></div>`}
@@ -4309,7 +4309,7 @@ function ltPannello(S){const fin=S.done,c=S.cur,U=ltUm(S);let h=`${ltTicker(S)}<
     ${RUN?rlWait(ltKey(S,c)):""}<div class="ltbtns">${RUN?"":`<button class="cdbtn alt" data-lt="nobid">Passo${W===ME?"":" ("+H(TM[W].nick)+")"}</button>`}<button class="cdbtn alt" data-lt="fuori">${W===ME?"Ho finito":`I ${H(TM[W].nick)} hanno finito`}</button></div>`}
   if(!fin&&c)h+=rlTog('data-lt="rlv"');
   else if(fin&&S.prova){h+=`<p class="ltnote">Simulazione finita: ${S.picks.length} scelte. Non è cambiato niente.</p><div class="ltbtns"><button class="cdbtn alt" data-lt="chiudi">Chiudi la simulazione</button><button class="cdbtn alt" data-lt="sim">🧪 Rifalla da capo</button></div>`}
-  else if(fin&&!S.fatto){h+=`<p class="ltnote">Lottery finita: ${S.picks.length} scelte. <b>Controlla bene</b>: puoi ancora tornare alla mossa precedente. ${S.multi?"Quando confermi vale su questo telefono (crediti, svincoli, rookie e nuova stagione); poi, come dopo il draft, mandi a Claude il <b>prompt della lega</b> da Salvataggi e vale per tutti.":`Quando confermi, i crediti escono dalle casse, gli svincoli e i rookie valgono e parte la stagione ${H(ltProssima())} della Lega Bot.`}</p><div class="ltbtns"><button class="cdbtn ltgold" data-lt="conf">🏆 Conferma la Lottery e avvia la nuova stagione</button></div>`}
+  else if(fin&&!S.fatto){h+=`<p class="ltnote">Lottery finita: ${S.picks.length} scelte. <b>Controlla bene</b>: puoi ancora tornare alla mossa precedente. ${S.multi?"Quando confermi vale su questo telefono (crediti, svincoli, rookie e nuova stagione); poi, come dopo il draft, mandi a Claude il <b>prompt della lega</b> da Salvataggi e vale per tutti.":`Quando confermi, i crediti escono dalle casse, gli svincoli e i rookie valgono e parte la stagione ${H(ltProssima())} della lega Bleepers.`}</p><div class="ltbtns"><button class="cdbtn ltgold" data-lt="conf">🏆 Conferma la Lottery e avvia la nuova stagione</button></div>`}
   else if(fin&&S.inviata){h+=`<p class="ltnote">Lottery confermata: ${S.picks.length} scelte. È nei prompt <b>da ufficializzare</b> (Trade live): copialo e mandalo a Claude. Finché non viene pubblicata per tutti, nell'app non cambia nulla.</p>`}
   else if(fin){h+=`<p class="ltnote">Lottery ufficiale confermata: ${S.picks.length} scelte. Crediti tolti dalle casse, svincoli e rookie validi per la stagione nuova.${S.multi?" <b>Ora vai in Salvataggi e manda a Claude il prompt della lega (📦)</b>, come dopo il draft: così la Lottery vale per tutti.":""}${G.cfg.season===S.season?" La nuova stagione parte da sola con la prima giornata NBA: le rose sono già pronte.":""}</p>`}
   if(!S.fatto){const hs=(S.hist||[]).length;h+=`<div class="ltbtns ltundo">${hs?`<button class="cdbtn alt" data-lt="undo">↩︎ Torna alla mossa precedente</button>`:""}<button class="cdbtn alt" data-lt="${S.prova?"chiudi":"annulla"}">${S.prova?"Chiudi la simulazione":"Annulla la Lottery ufficiale"}</button></div>`}
@@ -4676,7 +4676,7 @@ const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
 /* in casa la maglia chiara, in trasferta quella colorata (turno k) */
 const kitK=(t,k)=>pairs(k||BDV.k||curK()).some(p=>p[1]===t)?"T":"C";
-/* ============ MAGLIE LEGA BOT (stessa qualità delle Dreamers): motivo della squadra, ombre leggere, scritte grandi con bordo scuro ============ */
+/* ============ MAGLIE BLEEPERS (stessa qualità delle Dreamers): motivo della squadra, ombre leggere, scritte grandi con bordo scuro ============ */
 const JDK=(h,q)=>shade0(h,q);
 /* motivi (disegnati dentro la sagoma, sotto le scritte): a = colore accento, b = fondo */
 const JDECO={
@@ -4944,7 +4944,7 @@ const nbaLg=c=>{try{return tvLogo(c,"bdnl")}catch(e){return`<b>${H(c)}</b>`}};
 const pdkBx=v=>typeof pdkB==="function"?pdkB(v,v==null?null:f1(v)):`<span class="pdkx ${lvl(v)}"><b>${f1(v)}</b></span>`;
 const kNow=()=>Math.max(curK(),k0());
 let LASTSIM=0;
-/* OGNI VOLTA che si entra nella Lega Bot (da fuori) si parte dalla scelta della lega: niente ingresso automatico nell'ultima partita */
+/* OGNI VOLTA che si entra nella lega Bleepers (da fuori) si parte dalla scelta della lega: niente ingresso automatico nell'ultima partita */
 let BD_OUT=1;try{if(!window.__bdRW&&typeof render==="function"){window.__bdRW=1;const R0=render;window.render=function(){try{if(cur!=="bdream")BD_OUT=1}catch(e){}return R0.apply(this,arguments)}}}catch(e){}
 function vista(){if(BD_OUT){BD_OUT=0;if(SV().list.length){BDV.tab="salvi";BDV.pl=null;BDV.sq=null;BDV.open=null;BDV.th=null;BDV.gm=null;BDV.fa=null;BDV.spn=null}}let W0=null;try{const w0=document.querySelector(".bdwa.thr .bdwbody");if(w0)W0={y:w0.scrollTop,bot:w0.scrollHeight-w0.scrollTop-w0.clientHeight<140,th:w0.dataset.th}}catch(e){}try{document.body.classList.add("dreamfs");document.documentElement.classList.add("dreamfs")}catch(e){}liveKick();try{if(qFlush())gSave()}catch(e){console.error(e)}
   try{rebuild()}catch(e){console.error(e)}
@@ -4960,16 +4960,16 @@ function vista(){if(BD_OUT){BD_OUT=0;if(SV().list.length){BDV.tab="salvi";BDV.pl
   /* la chat si sistema PRIMA che lo schermo venga ridisegnato (niente tremolio): altezza giusta e ultimo messaggio in vista nello stesso istante in cui compare */
   {const sc=BDV.scrollChat,fit=()=>{try{if(BDV.tab==="chat"&&BDV.th&&!BDV.pl&&!BDV.sq){const w=document.querySelector(".bdwbody");if(w&&!w.dataset.fit){w.dataset.fit=1;chatFit();if(BDV.chKeep!=null){w.scrollTop=w.scrollHeight-BDV.chKeep;BDV.chKeep=null}else if(sc===true||!W0||W0.bot||W0.th!==BDV.th)w.scrollTop=w.scrollHeight;else w.scrollTop=W0.y}}}catch(e){}};
    try{queueMicrotask(fit)}catch(e){}setTimeout(fit,0);BDV.thIn=BDV.tab==="chat"&&BDV.th&&!BDV.pl&&!BDV.sq&&!BDV.open?BDV.th:null}
-  return`<div class="drroom cdroom bdroom"${DTH?` data-th="${DR_BASE_TH[DTH]}"`:""}${DTH>5?` data-col="1"`:""}><div class="bdtop"><div class="bdtopb"><img class="bdrl" data-cd="reload" role="button" tabindex="0" title="Aggiorna" aria-label="Aggiorna la pagina" src="img/98cb6dfa2b36.webp" alt=""><b class="bdhome" data-cd="tab" data-k="home" role="button" tabindex="0" aria-label="Home della Lega Bot">Lega Bot</b></div><div class="bdtopr">${G&&G.base&&ME?`<button class="bdtb${["merc","fa"].includes(BDV.tab)&&!BDV.pl&&!BDV.sq&&!BDV.open?" on":""}" data-cd="tab" data-k="fa" aria-label="Trade: trade live, mercato e storico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14.5M15 4.5l4 4-4 4M20 15.5H5.5M9 11.5l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${of+ast?`<i>${of+ast}</i>`:""}</button><button class="bdtb${BDV.tab==="chat"&&!BDV.pl&&!BDV.sq&&!BDV.open?" on":""}" data-cd="tab" data-k="chat" aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5v-3.5H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 10h8M8 13.3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${chu?`<i class="g">${chu}</i>`:""}</button>`:""}<button class="bdtb bk" data-cd="exit" aria-label="Torna a Dreamers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.5L8.9 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+  return`<div class="drroom cdroom bdroom"${DTH?` data-th="${DR_BASE_TH[DTH]}"`:""}${DTH>5?` data-col="1"`:""}><div class="bdtop"><div class="bdtopb"><img class="bdrl" data-cd="reload" role="button" tabindex="0" title="Aggiorna" aria-label="Aggiorna la pagina" src="img/98cb6dfa2b36.webp" alt=""><b class="bdhome" data-cd="tab" data-k="home" role="button" tabindex="0" aria-label="Home della lega Bleepers">Bleepers</b></div><div class="bdtopr">${G&&G.base&&ME?`<button class="bdtb${["merc","fa"].includes(BDV.tab)&&!BDV.pl&&!BDV.sq&&!BDV.open?" on":""}" data-cd="tab" data-k="fa" aria-label="Trade: trade live, mercato e storico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14.5M15 4.5l4 4-4 4M20 15.5H5.5M9 11.5l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${of+ast?`<i>${of+ast}</i>`:""}</button><button class="bdtb${BDV.tab==="chat"&&!BDV.pl&&!BDV.sq&&!BDV.open?" on":""}" data-cd="tab" data-k="chat" aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5v-3.5H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 10h8M8 13.3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${chu?`<i class="g">${chu}</i>`:""}</button>`:""}<button class="bdtb bk" data-cd="exit" aria-label="Torna a Dreamers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.5L8.9 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
   <div class="cdnav" role="tablist">${NAVB.filter(x=>x[0]!=="draft"||!(G&&G.base)).map(([k,l])=>k==="gest"&&N?`<button role="tab" data-cd="gmenu" aria-haspopup="true" aria-expanded="${!!BDV.gm}" aria-pressed="${NSEL()===k||!!BDV.gm}"><span>${l}<i class="car">▾</i></span></button>`:`<button role="tab" data-cd="tab" data-k="${k==="dr"?(BDV.sub||"turno"):k}" aria-pressed="${NSEL()===k}"><span>${l}${k==="merc"&&of?` <i class="bdbub">${of}</i>`:k==="fa"&&ast?` <i class="bdbub">${ast}</i>`:k==="chat"&&chu?` <i class="bdbub g">${chu}</i>`:""}</span></button>`).join("")}</div>${BDV.gm?`<div class="bdgmw"><div class="bdgmn" role="menu">${[["roster","Roster"],["med","Centro medico"],...(canSkin()?[["sqn","Squadre"]]:[]),["reg","Regolamento"]].map(([k,l])=>`<button data-cd="gmgo" data-k="${k}" aria-selected="${BDV.tab==="gest"&&(BDV.gs||"roster")===k&&!BDV.pl&&!BDV.sq&&!BDV.open}"><span>${l}</span></button>`).join("")}</div></div>`:""}
-  ${!BDV.pl&&!BDV.open&&!BDV.sq&&SUBT[BDV.tab]?`<div class="drhd"><span class="drlogo">LEGA BOT</span><small>Dreamers contro i GM bot · stagione ${H(G?G.cfg.season:"")} · anno ${G?G.cfg.anno:1}</small></div><div class="drtabs cdsub">${Object.entries(SUBT).map(([k,l])=>`<button data-cd="tab" data-k="${k}" aria-pressed="${BDV.tab===k}">${l}</button>`).join("")}</div>`:""}
+  ${!BDV.pl&&!BDV.open&&!BDV.sq&&SUBT[BDV.tab]?`<div class="drhd"><span class="drlogo">BLEEPERS</span><small>Dreamers contro i GM bot · stagione ${H(G?G.cfg.season:"")} · anno ${G?G.cfg.anno:1}</small></div><div class="drtabs cdsub">${Object.entries(SUBT).map(([k,l])=>`<button data-cd="tab" data-k="${k}" aria-pressed="${BDV.tab===k}">${l}</button>`).join("")}</div>`:""}
   ${toast}${BDV.msg&&!(BDV.tab==="home"&&G&&G.base&&!BDV.pl&&!BDV.sq&&!BDV.open)?`<div class="cdmsg ${BDV.msg.ok?"ok":"ko"}">${BDV.msg.t}</div>`:""}${body}
   ${G&&G.base&&BDV.tab==="chat"&&!BDV.pl&&!BDV.sq&&!BDV.open?"":`<div class="drfoot"><button class="drrul drrulb" data-cd="${N?"greg":"tab"}" data-k="reg">📜 Regolamento</button></div>
   <p class="note cdnote">Partite e PDK veri della NBA (Dynasty TV, ${H(TV.upd||"")}). Turni, punteggi, mercato, aste e trade speciali come nel Dreamers originale; gli altri GM sono bot.</p>${sxTasto()}`}</div>`}
 
 /* ---------- salvataggi ---------- */
 function vSalvi(){const x=SV();
-  return`${HDR(x.list.length?"Scegli la partita":"Lega Bot",`<em>${x.list.length} ${x.list.length===1?"salvataggio":"salvataggi"}</em>`)}
+  return`${HDR(x.list.length?"Scegli la partita":"Bleepers",`<em>${x.list.length} ${x.list.length===1?"salvataggio":"salvataggi"}</em>`)}
   ${x.list.length?`<button class="cdbtn" data-cd="svnew" style="margin-bottom:10px">＋ Nuova partita</button><h4 class="drplh">Continua un salvataggio<span>${x.list.length}</span></h4>`:""}
   <p class="note cdsvn">Ogni salvataggio è una dinastia a sé, salvata su questo telefono: scegli quante squadre (da 8 a 16) e quale guidare, fai il draft a crediti contro i GM bot e la lega va avanti da sola con le partite NBA vere, anno dopo anno.</p>
   <div class="cdsvl">${x.list.slice().reverse().map(y=>{const g=ls(gKey(y.id))||{cfg:{}},io=g.cfg&&g.cfg.io,ok=io&&T16[io],on=SAVE&&SAVE.id===y.id;
@@ -5029,7 +5029,7 @@ function hTurno(){let k=BDV.hk||kNow();k=Math.max(k0(),Math.min(NT,k));const W=w
   return`${head}<div class="hmscroll">${rows||`<p class="hmvu">Nessuna sfida in questo turno.</p>`}${rp.length&&P.length?`<p class="hmvu">${isPO(k)?"Fuori dai playoff in questo turno":"Riposa"}: ${rp.map(t=>TM[t].nick).join(", ")}</p>`:""}</div>`}
 function hCla(){const st=classifica(),ld=st[0]?st[0].w:0,P=po();
   const rows=st.map((x,i)=>`<div class="hmp hmcl" data-cd="team" data-t="${x.t}" role="link" tabindex="0"><span class="hmps">${i+1}</span><i class="hmrl">${badgeT(x.t)}</i><span class="hmn">${TM[x.t].nick}${x.t===ME&&DRF()?" · tu":""}<small>${P.champ===x.t?"🏆 campione":!x.n?"stagione da iniziare":i===0?"in testa":`a ${ld-x.w} ${ld-x.w===1?"vittoria":"vittorie"} dalla vetta`}</small></span><span class="hmwl"><b>${x.w}</b><b class="l">${x.l}</b><b class="a">${x.avg==null?"—":f1(x.avg)}</b></span></div>`).join("");
-  return`<div class="hmh"><span>CLASSIFICA LEGA BOT</span><span>V · P · MEDIA</span></div><div class="hmscroll">${rows}</div>`}
+  return`<div class="hmh"><span>CLASSIFICA BLEEPERS</span><span>V · P · MEDIA</span></div><div class="hmscroll">${rows}</div>`}
 function hSfide(){const k=kNow(),W=week(k),P=pairs(k).slice(),st=classifica(),RK={};st.forEach((x,i)=>RK[x.t]=i);
   const P0=P.map(x=>x.slice());P.forEach((x,i)=>{if(RK[x[1]]<RK[x[0]])P[i]=[x[1],x[0]]});P.sort((x,y)=>Math.min(RK[x[0]],RK[x[1]])-Math.min(RK[y[0]],RK[y[1]]));
   const fin=W.closed;
@@ -5040,7 +5040,7 @@ function hSfide(){const k=kNow(),W=week(k),P=pairs(k).slice(),st=classifica(),RK
   const by=infermeria(k),op=BDV.ij&&by[BDV.ij]&&by[BDV.ij].length?BDV.ij:null;
   const chip=t=>{const L=by[t]||[],o=L.filter(x=>x.st==="out").length,n=L.length;return`<button type="button" class="ijb${op===t?" on":""}${n?"":" z"}" data-cd="ij" data-t="${t}" aria-label="Infortunati ${TM[t].nick}: ${n}"><i class="ijamb">🚑</i><span class="${o?"o":n?"q":"zz"}">${n}</span></button>`};
   const dd=op?`<div class="ijd"><div class="h"><img src="${logoUrl(op)}" alt="">${TM[op].nick.toUpperCase()} · ${by[op].length} ${by[op].length===1?"INFORTUNATO":"INFORTUNATI"}</div>${by[op].map(x=>`<div class="ijp" data-cd="pl" data-n="${H(x.n)}" role="link">${H(x.n)}<span class="s ${x.st==="out"?"o":"q"}">${x.st==="out"?"OUT":"DUB"}</span><small>${H(x.nba)}${x.x.note?" · "+H(x.x.note):x.x.tipo?" · "+H(x.x.tipo):""}</small></div>`).join("")}</div>`:"";
-  return`<div class="hsxh"><span>Lega Bot · Turno ${kL(k)} · ${fase(k)} · ${W.started?`${W.nights}/${W.len} notti`:`dal ${dIt(W.start)}`}</span>${fin?`<span class="hsxfin">Finale</span>`:""}</div>${CL.length?(()=>{const C=P.length<=4?P.length:Math.ceil(P.length/2),out=[];for(let i=0;i<P.length;i+=C){const pp=P.slice(i,i+C),pad=C-pp.length;out.push(`<div class="bdhrow" style="--hc:${C}"><div class="ijw"><div class="ijr">${pp.map(pr=>`<span class="ijpair">${pr.map(chip).join("")}</span>`).join("")}${"<span></span>".repeat(pad)}</div>${op&&pp.some(pr=>pr.includes(op))?dd:""}</div><div class="hsxg">${CL.slice(i,i+C).join("")}${'<span class="hsxc bdvuoto"></span>'.repeat(pad)}</div></div>`)}return out.join("")})():`<p class="hmvu">Nessuna sfida in questo turno.</p>`}`}
+  return`<div class="hsxh"><span>Bleepers · Turno ${kL(k)} · ${fase(k)} · ${W.started?`${W.nights}/${W.len} notti`:`dal ${dIt(W.start)}`}</span>${fin?`<span class="hsxfin">Finale</span>`:""}</div>${CL.length?(()=>{const C=P.length<=4?P.length:Math.ceil(P.length/2),out=[];for(let i=0;i<P.length;i+=C){const pp=P.slice(i,i+C),pad=C-pp.length;out.push(`<div class="bdhrow" style="--hc:${C}"><div class="ijw"><div class="ijr">${pp.map(pr=>`<span class="ijpair">${pr.map(chip).join("")}</span>`).join("")}${"<span></span>".repeat(pad)}</div>${op&&pp.some(pr=>pr.includes(op))?dd:""}</div><div class="hsxg">${CL.slice(i,i+C).join("")}${'<span class="hsxc bdvuoto"></span>'.repeat(pad)}</div></div>`)}return out.join("")})():`<p class="hmvu">Nessuna sfida in questo turno.</p>`}`}
 function hCerca(q){q=String(q||"").trim().toLowerCase();if(q.length<2)return"";const R=roseAt(kNow()),own=n=>R?ORD.find(t=>R[t].includes(n)):null;
   const L=LIST.filter(o=>o.n.toLowerCase().includes(q)||nbaN(o.nba).toLowerCase().includes(q)).sort((a,b)=>val(b.n)-val(a.n)).slice(0,8);
   return L.length?`<div class="cdlist">${L.map(o=>{const t=own(o.n);return`<button class="cdrow" data-cd="pl" data-n="${H(o.n)}"><span class="cdj">${maglia(t||"FA",o.n)}</span><span class="cdnm"><b>${H(o.n)}</b><small>${RS[o.r]} · ${H(o.nba)} · ${o.age} anni</small><small class="cdow">${t?`${lg(t,"s")} ${TM[t].nick}`:'<i class="cdfa">FREE AGENT</i>'}</small></span><span class="pdkx ${lvl(val(o.n))}"><b>${f1(val(o.n))}</b></span></button>`}).join("")}</div>`:`<div class="cempty">Nessun giocatore trovato.</div>`}
@@ -5174,7 +5174,7 @@ async function bkShare(btn){const P=po();if(!P.bk)return;const nr=P.nr,W=1920,Hh
   const g=c.createLinearGradient(0,0,W,Hh);g.addColorStop(0,"#0b1020");g.addColorStop(.5,"#151a33");g.addColorStop(1,"#0b1020");c.fillStyle=g;c.fillRect(0,0,W,Hh);
   const rg=c.createRadialGradient(W/2,Hh/2,40,W/2,Hh/2,520);rg.addColorStop(0,"rgba(250,204,21,.22)");rg.addColorStop(1,"rgba(250,204,21,0)");c.fillStyle=rg;c.fillRect(0,0,W,Hh);
   const F=(w,z,f)=>`${f?"italic ":""}${w} ${z}px "Barlow Condensed",Barlow,Impact,system-ui,sans-serif`;
-  c.textAlign="center";c.fillStyle="#fff";c.font=F(900,64,1);c.fillText(`PLAYOFF ${String(G.cfg.season||"").toUpperCase()}`,W/2,92);c.font=F(700,26);c.fillStyle="#94a3b8";c.fillText(`LEGA BOT · ${N} SQUADRE · SERIE AL MEGLIO DELLE 3`,W/2,128);
+  c.textAlign="center";c.fillStyle="#fff";c.font=F(900,64,1);c.fillText(`PLAYOFF ${String(G.cfg.season||"").toUpperCase()}`,W/2,92);c.font=F(700,26);c.fillStyle="#94a3b8";c.fillText(`BLEEPERS · ${N} SQUADRE · SERIE AL MEGLIO DELLE 3`,W/2,128);
   c.font=F(900,54,1);c.fillStyle="#60a5fa";c.textAlign="left";c.fillText("EAST",60,110);c.fillStyle="#f87171";c.textAlign="right";c.fillText("WEST",W-60,110);
   const cw=nr===4?205:250,bh=72,top=180,bot=Hh-60,mid=W/2,fw=300,gap=(mid-fw/2-40-cw*(nr-1))/(nr-1);
   const xL=r=>40+r*(cw+gap),xR=r=>W-40-cw-r*(cw+gap);
@@ -5191,8 +5191,8 @@ async function bkShare(btn){const P=po();if(!P.bk)return;const nr=P.nr,W=1920,Hh
       card(z,x,y,cw);if(r>0){const a=pos[(r-1)+"_"+(2*(side*n+i))],b=pos[(r-1)+"_"+(2*(side*n+i)+1)];[a,b].forEach(p=>line(side?p.x:p.x+cw,p.y+bh/2,side?x+cw:x,y+bh/2))}}}
   const fy=Hh/2+90,fx=mid-fw/2;if(cup)c.drawImage(cup,mid-110,fy-330,220,275);c.font=F(900,30,1);c.fillStyle="#fde68a";c.textAlign="center";c.fillText(P.champ?`🏆 ${TM[P.champ].name.toUpperCase()}`:"FINALE",mid,fy-28);card(P.br[nr-1][0],fx,fy,fw,1);
   if(nr>1){const l=pos[(nr-2)+"_0"],r=pos[(nr-2)+"_1"];if(l)line(l.x+cw,l.y+bh/2,fx,fy+bh/2);if(r)line(r.x,r.y+bh/2,fx+fw,fy+bh/2)}
-  c.font=F(600,20);c.fillStyle="#64748b";c.textAlign="center";c.fillText("Dynasty · Lega Bot",mid,Hh-24);
-  const fn=`playoff-lega-bot-${G.cfg.season||""}.png`.replace(/[^\w.-]+/g,"-");if(typeof shSend==="function")shSend(cv,fn,`Playoff Lega Bot ${G.cfg.season||""}`,btn);else cv.toBlob(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=fn;document.body.appendChild(a);a.click();a.remove()})}
+  c.font=F(600,20);c.fillStyle="#64748b";c.textAlign="center";c.fillText("Dynasty · Bleepers",mid,Hh-24);
+  const fn=`playoff-lega-bot-${G.cfg.season||""}.png`.replace(/[^\w.-]+/g,"-");if(typeof shSend==="function")shSend(cv,fn,`Playoff Bleepers ${G.cfg.season||""}`,btn);else cv.toBlob(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=fn;document.body.appendChild(a);a.click();a.remove()})}
 function vPO(){if(!roseBase())return needRose();const P=po(),st=classifica();
   const ser=s=>{const sc=x=>s.w[x]||0,cl=x=>s.done?(s.win===x?"w":"l"):"";return`<div class="bdser"><small>${H(s.lab)} · turni ${kL(s.k1)}-${kL(s.k2)}</small><div class="bdsr ${cl(s.a)}" data-cd="team" data-t="${s.a}">${lg(s.a,"s")}<b>${TM[s.a].nick}</b><em>${sc(s.a)}</em></div><div class="bdsr ${cl(s.b)}" data-cd="team" data-t="${s.b}">${lg(s.b,"s")}<b>${TM[s.b].nick}</b><em>${sc(s.b)}</em></div>${s.gare.length?`<div class="bdgare">${s.gare.map(g=>`<span class="${g.w===s.a?"a":"b"}">T${kL(g.k)} ${f1(g.A)}–${f1(g.B)}</span>`).join("")}</div>`:""}</div>`};
   if(P.bk)return vBracket(P,ser);
@@ -5455,7 +5455,7 @@ function stGioc(){if(!BDV.F)BDV.F=F0();const F=BDV.F,q=(BDV.f.q||"").toLowerCase
   <div class="fapl">Minutaggio minimo</div><div class="fapr famin"><input type="range" min="0" max="40" step="1" value="${F.min}" data-cfr="min" aria-label="Minuti minimi per partita"><b id="cdminv">${F.min?`almeno ${F.min} min${F.mav?" di media":""}`:"tutte le partite"}</b></div><div class="fapr">${ch("mav","1","Conta la media minuti del periodo (non le singole partite)",!!F.mav)}</div>
   <div class="fapl">Ruoli</div><div class="fapr">${[["G","Guardie"],["F","Ali"],["C","Centri"]].map(([x,l])=>ch("r",x,l,F.r.includes(x))).join("")}</div>
   <div class="fapl">Età</div><div class="fapr"><label class="grsel faetasel"><select data-cfs="eta" aria-label="Età"><option value="0">Tutte le età</option>${[21,22,23,24,25,27,30].map(x=>`<option value="${x}"${F.eta===x?" selected":""}>Sotto i ${x} anni</option>`).join("")}</select></label></div>
-  <div class="fapl">Squadra</div><div class="fapr two"><label class="grsel"><span>NBA</span><select data-cfs="nba"><option value="">Tutte</option>${NBA.map(x=>`<option value="${x}"${x===F.nba?" selected":""}>${H(nbaN(x))}</option>`).join("")}</select></label><label class="grsel"><span>Lega Bot</span><select data-cfs="dt"><option value="">Tutte</option>${ORD.map(t=>`<option value="${t}"${t===F.dt?" selected":""}>${TM[t].nick}</option>`).join("")}</select></label></div>
+  <div class="fapl">Squadra</div><div class="fapr two"><label class="grsel"><span>NBA</span><select data-cfs="nba"><option value="">Tutte</option>${NBA.map(x=>`<option value="${x}"${x===F.nba?" selected":""}>${H(nbaN(x))}</option>`).join("")}</select></label><label class="grsel"><span>Bleepers</span><select data-cfs="dt"><option value="">Tutte</option>${ORD.map(t=>`<option value="${t}"${t===F.dt?" selected":""}>${TM[t].nick}</option>`).join("")}</select></label></div>
   <button class="fareset" data-cd="freset">Azzera i filtri</button></div>`:""}
   <div class="fbxrow"><span class="fbxt"><button data-cd="fbx" data-k="1" aria-pressed="${BX}">Box</button><button data-cd="fbx" data-k="0" aria-pressed="${!BX}">PDK</button></span>${BX?'<span class="fbxm">Stats medie a partita</span>':""}</div>
   <div class="tbl-wrap"><table class="fatbl${BX?" fabxt":""}"><thead><tr><th>#</th><th>Giocatore</th>${cols.map(([k,l])=>`<th class="fasrt${sr.k===k?" on":""}" data-cd="srt" data-k="${k}" role="button">${l}${sr.k===k?(sr.d<0?" ▼":" ▲"):""}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+2}" class="note">Nessun giocatore con questi filtri.</td></tr>`}</tbody></table></div>
@@ -5650,7 +5650,7 @@ function vSxEd(){const X=G.cfg.sx||{},px=X.px||{},L=sxLista(),nn=BDV.nl.n,T=nn*N
   document.addEventListener("change",e=>{const t=e.target;if(cur!=="bdream"||!t.dataset||t.dataset.sxp==null)return;const n=t.dataset.sxp,v=Math.max(0,Math.min(BUDGET,Math.round(+t.value||0)));const px=Object.assign({},(G.cfg.sx||{}).px||{});px[n]=v;sxSalva({px,ord:sxLista()});render()});
   document.addEventListener("input",e=>{const t=e.target;if(cur!=="bdream"||t.id!=="bdsxq")return;BDV.sxq=t.value;clearTimeout(BDV.sxT);BDV.sxT=setTimeout(()=>{render();const i=document.getElementById("bdsxq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)})})();
 /* ============ REGOLAMENTO ============ */
-function vReg(){return`<div class="drrs cdreg"><h4>Lega Bot · regolamento</h4>${regLega()}
+function vReg(){return`<div class="drrs cdreg"><h4>Bleepers · regolamento</h4>${regLega()}
 <p><b>Cos'è</b>: il Dreamers giocato da solo contro i GM bot, con i giocatori e le partite vere della NBA. Ogni salvataggio è una dinastia: si gioca stagione dopo stagione con le stesse franchigie, i premi di fine anno e la sala trofei.</p>
 <p><b>Franchigie</b>: da 8 a 16, sempre in numero pari, scelte quando crei la lega. Tu ne guidi una, le altre i GM bot: ognuno ha il suo carattere (progetto vincente o ricostruzione, gusti di ruolo, amore per le stelle, forma del momento, età, voglia di spendere e di fare mercato, propensione alle trade speciali).</p>
 <p><b>Draft a crediti</b>: ${BUDGET} crediti a testa per ${NROSA} posti (5 guardie, 5 ali, 3 centri). A turno ogni squadra chiama un giocatore, l'asta parte da 1 credito. I crediti che avanzano a fine draft si perdono; dopo il draft ogni franchigia ha ${CASSA0} crediti in cassa. La lega parte dal turno in corso (o dal prossimo, se quello in corso è già iniziato). <b>Come chiamano i bot</b>: ognuno ha il suo stile e a ogni draft cambia umore, quindi l'ordine delle chiamate non è mai lo stesso. Ogni bot ha un prezzo massimo per giocatore e oltre non va. Se ci sono persone vere con tanti crediti, all'inizio i bot più furbi chiamano spesso giocatori medi che servono proprio a loro, per fargli spendere i crediti prima dei big: vale allo stesso modo per tutti gli umani. In 2-3 casi per draft, all'inizio, un medio-alto chiamato così è a sconto: i bot si fermano al minimo del loro range o a metà, quindi chi lo vuole lo prende a buon prezzo, ma deve decidere subito. Non è un'esca truccata: se nessuno rilancia, il bot si tiene il giocatore al suo prezzo.</p>
@@ -5913,10 +5913,10 @@ const hhmm=ts=>new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",hour:"2-d
 const dRome=ts=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome"}).format(new Date(ts));
 const dLab=ts=>{const d=dRome(ts),o=oggiIT();return d===o?"Oggi":d===dAdd(o,-1)?"Ieri":`${GGL[wd(d)]} ${dIt(d)}`};
 const plain=s=>String(s||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&quot;/g,'"');
-const thName=th=>th==="GRP"?"Lega Bot 🏀 · gruppo":isMT(th)?(M=>M?mtNome(M):"Scambio")(mtOf(th)):TM[th].name;
+const thName=th=>th==="GRP"?"Bleepers 🏀 · gruppo":isMT(th)?(M=>M?mtNome(M):"Scambio")(mtOf(th)):TM[th].name;
 const thTeams=th=>isMT(th)?((mtOf(th)||{}).teams||[]):ORD;
 function posterCard(k){const W=week(k),st=classifica(),rec={};st.forEach((x,i)=>rec[x.t]=`${x.w}-${x.l} · ${i+1}°`);const P=pairs(k);
-  return`<div class="bdpost" data-cd="go" data-k="${k}" role="button"><div class="bdposth"><small>LEGA BOT · ${H(fase(k)).toUpperCase()}</small><b>TURNO ${kL(k)}</b><em>${dIt(W.start)} – ${dIt(W.end)}</em></div>${P.map(([a,b])=>`<div class="bdpostm${a===ME||b===ME?" me":""}"><span style="--tc:${TM[a].bg}">${badgeT(a)}<b>${TM[a].nick}</b><small>${rec[a]||""}</small></span><i>VS</i><span style="--tc:${TM[b].bg}">${badgeT(b)}<b>${TM[b].nick}</b><small>${rec[b]||""}</small></span></div>`).join("")}${riposa(k).length&&P.length?`<div class="bdpostr">riposa: ${riposa(k).map(t=>TM[t].nick).join(", ")}</div>`:""}</div>`}
+  return`<div class="bdpost" data-cd="go" data-k="${k}" role="button"><div class="bdposth"><small>BLEEPERS · ${H(fase(k)).toUpperCase()}</small><b>TURNO ${kL(k)}</b><em>${dIt(W.start)} – ${dIt(W.end)}</em></div>${P.map(([a,b])=>`<div class="bdpostm${a===ME||b===ME?" me":""}"><span style="--tc:${TM[a].bg}">${badgeT(a)}<b>${TM[a].nick}</b><small>${rec[a]||""}</small></span><i>VS</i><span style="--tc:${TM[b].bg}">${badgeT(b)}<b>${TM[b].nick}</b><small>${rec[b]||""}</small></span></div>`).join("")}${riposa(k).length&&P.length?`<div class="bdpostr">riposa: ${riposa(k).map(t=>TM[t].nick).join(", ")}</div>`:""}</div>`}
 function tradeCard(dai,ricevi,cr,b,lab,kv){/* dai = di Francesco, ricevi = del bot, cr = crediti di Francesco al bot */const c=compens(ME,b,dai,ricevi);
   const side=(L,t)=>`<div class="bdtcs"><small>${t===ME?"Dai":"Ricevi"}</small>${L.map(n=>`<span data-cd="pl" data-n="${H(n)}"><i>${RS[PL[n].r]}</i>${H(n)}${spFuoriM(n,effK())?" <small class='bdfz'>fuori</small>":""}<em>valore ${Math.round(dv(n))}</em></span>`).join("")}${(t===ME?cr>0:cr<0)?`<span class="cr">💰 ${Math.abs(cr)} crediti</span>`:""}</div>`;
   return`<div class="bdtc"><div class="bdtch">🔁 ${lab}</div><div class="bdtcb">${side(dai,ME)}<b>⇄</b>${side(ricevi,b)}</div>${c?`<div class="bdtcn">Listone: ${c.da===ME?"paghi tu":"pagano loro"} ${c.v} cr di compensazione</div>`:""}${kv?`<div class="bdtcn bdtccl">📅 Clausola: valido ${kv>NT?"a fine stagione":`dal turno ${kL(kv)}`} (fino ad allora i giocatori restano dove sono)</div>`:""}</div>`}
@@ -6003,7 +6003,7 @@ function clList(){const R=roseNow(),own={};ORD.forEach(t=>(R[t]||[]).forEach(n=>
   const all=LIST.filter(o=>own[o.n]||o.g.length>=3).sort((a,b)=>b.D-a.D).filter(o=>own[o.n]||o.D>=500);
   const row=(o,i)=>{const t=own[o.n];return`<button class="bdvr" data-cd="pl" data-n="${H(o.n)}" data-q="${H(nrm(o.n+" "+(t?TM[t].nick:"free agent")))}"><span class="bdvk">${i+1}</span>${t?badgeT(t):`<span class="bdvfa">FA</span>`}<span class="bdvn"><b>${H(o.n)}</b><small>${RS[o.r]} · ${t?TM[t].nick:"free agent"} · ${o.age} anni</small></span><span class="bdvv"><b>${Math.round(o.D)}</b><small>valore${vDelta(o.n)}</small></span><span class="bdvv pt"><b>${Math.round(mval(o.n))}</b><small>punti trade</small></span></button>`};
   return`<input id="bdclq" class="bdhq" style="margin:8px 0;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font-size:15px" type="search" placeholder="🔍 Cerca giocatore o squadra" autocomplete="off" value="${H(BDV.cl.q||"")}"><div class="bdvl">${all.map(row).join("")}</div>
-  <p class="note">Valori Dreamers al ${H(valAgg())}: gli stessi dell'app originale, aggiornati da soli ogni domenica alle 18:00 (massimo ±15% a settimana). I free agent non in lista hanno il valore stimato dall'app. 🌱 = coefficiente giovani della lega bot: chi è al 1° o 2° anno NBA vale più del valore Dreamers (fino a +60% per un rookie che già produce), perché in una dinastia sono i più cercati. Punti trade = (valore/1000)<sup>${(()=>{try{return VAL_EXP}catch(e){return 1.4}})()}</sup> × 1000.</p>`}
+  <p class="note">Valori Dreamers al ${H(valAgg())}: gli stessi dell'app originale, aggiornati da soli ogni domenica alle 18:00 (massimo ±15% a settimana). I free agent non in lista hanno il valore stimato dall'app. 🌱 = coefficiente giovani della lega Bleepers: chi è al 1° o 2° anno NBA vale più del valore Dreamers (fino a +60% per un rookie che già produce), perché in una dinastia sono i più cercati. Punti trade = (valore/1000)<sup>${(()=>{try{return VAL_EXP}catch(e){return 1.4}})()}</sup> × 1000.</p>`}
 function vCalc(){if(!roseBase())return needRose();const C=clState();
   return`${msBar("calc")}<h4 class="drplh" style="margin-top:0">Calcolatore scambi<span>${H(valAgg().slice(0,5))}</span></h4>${tkBot()}
   <div class="cdbots bdclt"><button data-cl="tab" data-k="calc" aria-pressed="${C.tab==="calc"}">2 squadre</button><button data-cl="tab" data-k="list" aria-pressed="${C.tab==="list"}">Valori lega</button></div>
@@ -6018,7 +6018,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   const y=scrollY;render();scrollTo(0,y)});
 document.addEventListener("input",e=>{if(cur!=="bdream"||e.target.id!=="bdclq")return;const q=nrm(e.target.value);if(BDV.cl)BDV.cl.q=e.target.value;document.querySelectorAll(".bdvr").forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?"":"none"})});
 
-/* ============ DYNASTY TV dentro la Lega Bot: la stessa schermata dell'app (partite NBA, tabellini) e sotto gli scontri diretti della Lega Bot ============ */
+/* ============ DYNASTY TV dentro la lega Bleepers: la stessa schermata dell'app (partite NBA, tabellini) e sotto gli scontri diretti della lega Bleepers ============ */
 function botTvDr(d){try{if(!roseBase())return"";let k=TURNI.findIndex(x=>d>=x[0]&&d<=x[1])+1,nx=false;if(k<1){k=TURNI.findIndex(x=>x[0]>d)+1;nx=true}if(k>=1&&k<k0()){k=k0();nx=true}if(k<1||k>NT)return"";const W=week(k),P=pairs(k);if(!P.length)return"";
   const sur=n=>{const p=n.replace(/\s+(Jr\.?|II|III|IV)$/i,"").split(" ");return p.length>1?p.slice(1).join(" "):p[0]};
   const row=(T,t,w)=>`<div class="tvt${w?" win":""}"><span class="drtvl" style="--tc:${TM[t].bg}">${badgeT(t)}</span><span class="tvnm"><b>${TM[t].nick}</b><small>${T.played}/10 titolari${W.closed?"":" finora"}</small></span><span class="tvsc">${W.started?f1(T.score):""}</span></div>`;
@@ -6027,8 +6027,8 @@ function botTvDr(d){try{if(!roseBase())return"";let k=TURNI.findIndex(x=>d>=x[0]
     return`<button class="tvg drtvg${a===ME||b===ME?" bdme":""}" data-bdtvg="${k}|${a}|${b}" aria-label="${TM[a].nick} contro ${TM[b].nick}"><div class="tvteams">${row(A,a,wa)}${row(B,b,wb)}</div>
       <div class="tvst">${W.closed?`<b>Finale</b><small>turno ${kL(k)} · sfida ›</small>`:W.started?`<b class="pre">In corso</b><small>${W.nights}/${W.len} notti · sfida ›</small>`:`<b class="pre">Da giocare</b><small>dal ${dIt(W.start)} · sfida ›</small>`}</div>
       ${cap?`<div class="tvtop"><span>Capitani: ${cap}</span></div>`:""}</button>`}).join("");
-  return`<h4 class="drplh bdtvh">Lega Bot<span>${nx?"Prossimo turno":"Turno"} ${kL(k)} · ${nn(W)}</span></h4><div class="tvlist">${cards}</div>`}catch(e){console.error(e);return""}}
-/* (TV) sfida della Lega Bot dentro Dynasty TV: stessa schermata delle sfide Dreamers (tabellone, schede delle due squadre, PDK e statistiche della miglior partita del turno) */
+  return`<h4 class="drplh bdtvh">Bleepers<span>${nx?"Prossimo turno":"Turno"} ${kL(k)} · ${nn(W)}</span></h4><div class="tvlist">${cards}</div>`}catch(e){console.error(e);return""}}
+/* (TV) sfida della lega Bleepers dentro Dynasty TV: stessa schermata delle sfide Dreamers (tabellone, schede delle due squadre, PDK e statistiche della miglior partita del turno) */
 function botTvGame(key){try{const[ks,a,b]=key.split("|"),k=+ks,W=week(k),A=squadra(k,a,W),B=squadra(k,b,W),fin=W.closed;
   const side=BDV.tvside==="b"?"b":"a",T=side==="a"?A:B,nba=n=>(PL[n]||{}).nba||"",fp=v=>v==null?"—":pdkF(v),sc=v=>v==null?"—":f1(v);
   const NS=10,bxRow=n=>{try{const t=nba(n),nm=tvNm(n);let best=null;for(let i=0;i<(W.len||7);i++){const d=dAdd(W.start,i);for(const g of TV.days[d]||[]){if(g[0]!==t&&g[1]!==t)continue;const X=g[7]&&TV.box[g[7]];if(!X)continue;for(const r of[...(X.a||[]),...(X.h||[])])if(tvNm(r[0])===nm&&r[19]!=null&&(!best||+r[19]>+best[19]))best=r}}return best}catch(e){return null}};
@@ -6039,7 +6039,7 @@ function botTvGame(key){try{const[ks,a,b]=key.split("|"),k=+ks,W=week(k),A=squad
   const somma=T.top.reduce((s,x)=>s+(x.f||0),0),dd=tvDt(TVS.d),st=fin?"Finale":W.started?"In corso":"Da giocare";
   return`<button class="gback tvback" data-bdtvback="1">‹ Partite del ${dd.getUTCDate()+" "+TV_MM[dd.getUTCMonth()]}</button>
   <div class="tvsb" style="--ca:${TM[a].bg};--ch:${TM[b].bg}"><div class="tside"><span class="drsbl">${badgeT(a)}</span><b>${TM[a].nick}</b><small>${A.played}/10 titolari</small></div>
-   <div class="tmid"><div><span class="${fin&&A.score<B.score?"lo":""}">${sc(A.score)}</span><i>–</i><span class="${fin&&B.score<A.score?"lo":""}">${sc(B.score)}</span></div><small>${st}</small><em class="drsbn">Lega Bot</em></div>
+   <div class="tmid"><div><span class="${fin&&A.score<B.score?"lo":""}">${sc(A.score)}</span><i>–</i><span class="${fin&&B.score<A.score?"lo":""}">${sc(B.score)}</span></div><small>${st}</small><em class="drsbn">Bleepers</em></div>
    <div class="tside"><span class="drsbl">${badgeT(b)}</span><b>${TM[b].nick}</b><small>${B.played}/10 titolari</small></div></div>
   <div class="tvtabs"><button class="tvtab" data-bdtvside="a" aria-pressed="${side==="a"}"><span class="drtvl">${badgeT(a)}</span>${TM[a].nick}</button><button class="tvtab" data-bdtvside="b" aria-pressed="${side==="b"}"><span class="drtvl">${badgeT(b)}</span>${TM[b].nick}</button></div>
   <div class="tbl-wrap"><table class="ptbl tvbox drbox drbxs"><thead><tr><th>Giocatore</th><th class="pdkl">PDK</th><th>Min</th><th>Pt</th><th>RIM</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>Tiri</th><th>Da 3</th><th>Liberi</th></tr></thead>
@@ -6225,15 +6225,15 @@ function clSel(kv,key){const k=effK(),opt=[[0,"Subito (come sempre)"]];for(let t
   return`<div class="bdtrcl"><span>📅 Valido</span><label class="cdsel"><select data-bdf="${key}" aria-label="Da quando vale lo scambio">${opt.map(([v,l])=>`<option value="${v}"${(kv||0)===v?" selected":""}>${l}</option>`).join("")}</select></label></div>${kv&&kv>k?`<p class="note bdclnote">Clausola: lo scambio si firma adesso (crediti compresi), ma i giocatori passano ${kv>NT?"<b>a fine stagione</b>":`<b>dal turno ${kL(kv)}</b>`}. Fino ad allora restano alle loro squadre, giocano per loro e non si possono scambiare né svincolare.</p>`:""}`}
 
 /* ============ COME DREAMERS: profilo giocatore originale, storico trade, sala trofei, strumenti delle Statistiche ============ */
-/* il profilo ORIGINALE dell'app (grafico, confronto, segui, medie, partita per partita), con la squadra della Lega Bot al posto di quella vera */
+/* il profilo ORIGINALE dell'app (grafico, confronto, segui, medie, partita per partita), con la squadra della lega Bleepers al posto di quella vera */
 function origProf(n,t){try{let rt=null;for(const k in ROSTER)if(ROSTER[k].some(p=>p[0]===n)){rt=k;break}let h="";
     if(rt){const T=TEAMS[rt],sv={nick:T.nick,name:T.name,city:T.city,bg:T.bg,fg:T.fg,trim:T.trim},c=t?TM[t]:null;
-      Object.assign(T,c?{nick:c.nick,name:c.name,city:c.city,bg:c.bg,fg:c.fg||"#fff",trim:c.trim}:{nick:"Free agent",name:"Free agent · Lega Bot",city:"Free agent",bg:"#334155",fg:"#fff",trim:"#94a3b8"});
+      Object.assign(T,c?{nick:c.nick,name:c.name,city:c.city,bg:c.bg,fg:c.fg||"#fff",trim:c.trim}:{nick:"Free agent",name:"Free agent · Bleepers",city:"Free agent",bg:"#334155",fg:"#fff",trim:"#94a3b8"});
       try{curTeam=rt;curPlayer=n;gFrom="bdream";h=vGiocatore()}finally{Object.assign(T,sv)}}
     else if(typeof FA!=="undefined"&&FA.some(y=>y[0]===n)){faP=n;faFrom="bdream";h=vFAP()}
     if(!h||/Giocatore non trovato/.test(h))return"";
     h=h.replace(/<button class="gback"[^>]*>[\s\S]*?<\/button>/,"");
-    /* la maglia è quella della franchigia della Lega Bot */
+    /* la maglia è quella della franchigia della lega Bleepers */
     h=h.replace(/<div class="gjer">[\s\S]*?<\/div>\s*<div class="gtit">/,`<div class="gjer bdgjer">${maglia(t||"FA",n)}</div><div class="gtit">`).replace(/<div class="rookie">Slot Rookie<\/div>/,"");return h}catch(e){console.error(e);return""}}
 /* ---- STORICO TRADE (stessa grafica di «Storico trade» dell'originale): scambi, aste free agent, trade speciali, svincoli ---- */
 function vStorico(){const s=BDV.trs||"tutte",M=(G.mosse||[]).slice().sort((a,b)=>b.ts-a.ts).filter(m=>s==="tutte"?true:s==="rel"?(m.tipo==="rel"||m.tipo==="fa"):m.tipo===s);
@@ -6265,13 +6265,13 @@ function vTrofei2(){const S=G.storia||[],P=roseBase()?po():null,pts=p=>N-p+1,med
   <div class="tbl-wrap"><table class="gmh"><thead><tr><th>#</th><th>Squadra</th>${yrs}<th class="c" title="Titoli">🏆</th><th class="c" title="Coppe regular season">RS</th><th>Pt</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note">A1, A2… = punti in ogni anno (sotto il piazzamento). 🏆 = titoli vinti${NPO(N)?" (playoff)":""}. RS = primi posti in regular season (non danno punti). Ogni stagione: ${N} punti al 1°, ${N-1} al 2° e così via fino a 1 punto all'ultimo. A parità di punti conta chi ha più titoli, poi più secondi posti e così via; poi il piazzamento nella stagione più recente.${S.length?"":" Il primo anno entra in classifica alla fine di questa stagione."}</p>
   ${seasons}</div>`}
-/* ---- strumenti delle Statistiche dell'originale (College, Efficienza Cup, Trend): si aprono quelli veri e «indietro» riporta nella Lega Bot ---- */
+/* ---- strumenti delle Statistiche dell'originale (College, Efficienza Cup, Trend): si aprono quelli veri e «indietro» riporta nella lega Bleepers ---- */
 function statTools(){return`<button class="effbig col" data-cd="otool" data-k="college"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5L12 5l9.5 4.5L12 14z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 11.5v4.2c0 1.4 2.5 2.8 5.5 2.8s5.5-1.4 5.5-2.8v-4.2M21.5 9.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>College</span><i>›</i></button>
   <div class="effpair2"><button class="cupbtn" data-cd="otool" data-k="cup"><svg class="cupt" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Efficienza Cup</span><i>›</i></button><button class="trbtn" data-cd="otool" data-k="trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Calcola il trend</span><i>›</i></button></div>`}
 try{if(!VIEWS.__bdEff){const E0=VIEWS.efficienza;VIEWS.__bdEff=1;VIEWS.efficienza=function(){if(window.BD_RET&&Date.now()-window.BD_RET<36e5){window.BD_RET=0;cur="bdream";return VIEWS.bdream()}window.BD_RET=0;return E0.apply(this,arguments)}}}catch(e){}
 
 /* (8/12) PREVISIONE UNICA: la previsione del Dreamers (partita per partita, avversari, infortuni, miglior partita attesa tra quelle che restano)
-   applicata al turno della Lega Bot (le sue date, anche il turno ridotto, e i punti già fatti solo da quando parte la lega).
+   applicata al turno della lega Bleepers (le sue date, anche il turno ridotto, e i punti già fatti solo da quando parte la lega).
    La usano sia Statistiche · Squadra sia lo scontro diretto, la percentuale di vittoria e la pagina squadra: stesso numero ovunque. */
 function lbPrevOv(tk,t){const W=window,pm=W.pdkMed;return{drWeek:k=>week(k),drCurWeek:()=>kNow(),drForm:k=>({[tk]:{t:((roseAt(k||kNow())||{})[t]||[]).slice(),r:[]}}),spFuori:(n,k)=>spFuoriB(n,t,k||kNow()),
   pdkMed:n=>{const v=pm(n);if(v!=null)return v;const o=PL[n];return o&&o.g.length?o.g.reduce((a,x)=>a+x.v,0)/o.g.length:null}}}
@@ -6280,7 +6280,7 @@ let PVLB={key:"",m:{}};
 function prevLB(t,k){const key=[G&&G.cfg.seed,G&&G.rev,(G&&G.mosse||[]).length,TV.upd||"",Object.keys(TV.box||{}).length,Math.floor(Date.now()/12e4),kNow()].join("|");if(PVLB.key!==key)PVLB={key,m:{}};const c=t+"|"+k;if(c in PVLB.m)return PVLB.m[c];
   let r=null;try{if(typeof drPrevisione==="function"){const O=Object.assign(lbPrevOv(t,t),{drStand:()=>[],drPO:()=>null,segInfo:n=>({t:null,own:"",nba:PL[n]?PL[n].nba:"",kind:"T"}),ruoloDi:n=>PL[n]?PL[n].r:"F"});r=lbConOv(O,()=>drPrevisione(t,k))}}catch(e){console.error(e);r=null}
   return PVLB.m[c]=r&&r.score!=null&&isFinite(r.score)?r:null}
-/* ---- STATISTICHE · SQUADRA: la pagina «effsquadra» dell'originale (previsione con dettaglio, valore squadra con le percentuali, periodo, filtri, statistiche avanzate) con la rosa della Lega Bot ---- */
+/* ---- STATISTICHE · SQUADRA: la pagina «effsquadra» dell'originale (previsione con dettaglio, valore squadra con le percentuali, periodo, filtri, statistiche avanzate) con la rosa della lega Bleepers ---- */
 function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.drTeamData,badge:W.badge,valAt:W.valAt,spFuori:W.spFuori};let h="";
   try{const R=(roseNow()[t]||[]).filter(n=>PL[n]),st=classifica().find(x=>x.t===t)||{n:0,pf:0};let rec=null;
     for(let j=k0();j<=NT;j++){const Wj=week(j);if(!Wj.closed)continue;const p=pairs(j).find(x=>x.includes(t));if(!p)continue;const v=squadra(j,t,Wj).score,o=p[0]===t?p[1]:p[0];if(!rec||v>rec.v)rec={v,j,o}}
@@ -6289,7 +6289,7 @@ function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.d
     {const O=lbPrevOv(K(t),t);for(const x of["drWeek","drCurWeek","pdkMed"])sv[x]=W[x];Object.assign(W,O)}
     W.drTeamData=()=>({S:{n:st.n,pf:st.pf,w:st.w,l:st.l},recG:rec?{pf:rec.v,g:kL(rec.j),opp:K(rec.o)}:null});
     W.badge=(k,cls)=>String(k).startsWith("bd")&&T16[String(k).slice(2)]?badgeT(String(k).slice(2)):sv.badge(k,cls);
-    /* (9/12/2026) valore squadra con TUTTI i giocatori della rosa: chi ha il valore di Francesco segue la sua storia; gli altri (e le correzioni a mano) usano il valore della Lega Bot */
+    /* (9/12/2026) valore squadra con TUTTI i giocatori della rosa: chi ha il valore di Francesco segue la sua storia; gli altri (e le correzioni a mano) usano il valore della lega Bleepers */
     W.valAt=(n,ts)=>{const o=PL[n];if(!o)return sv.valAt(n,ts);const gv=o.gv||1;let v=null;if(LB_MAN[n]==null&&lbMio(n))v=sv.valAt(n,ts);return v==null?(o.D0!=null?o.D0*gv:null):v*gv};
     effSq=K(t);effSqPick=false;h=vEffSquadra()}
   catch(e){console.error(e);h=""}
@@ -6312,7 +6312,7 @@ const STDL=()=>!!(G&&HUM.length>=1);
 const uffOra=ts=>{try{const d=new Date(ts),f=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).formatToParts(d),g=k=>(f.find(x=>x.type===k)||{}).value;return`${g("day")}/${g("month")}/${g("year")} alle ${g("hour")}:${g("minute")}:${g("second")}`}catch(e){return new Date(ts).toISOString()}};
 const uffChi=t=>`${TM[t].name}${t===ME?" (io)":BOT.includes(t)?" (bot)":" (persona vera)"}`;
 const UFFN={tr:"SCAMBIO",chiama:"CHIAMATA ALL'ASTA",rilancio:"RILANCIO ALL'ASTA",x:"X ALL'ASTA (mi ritiro)",sp:"TRADE SPECIALE",rel:"SVINCOLO",rin:"RIENTRO DA SPECIALE",trm:"SCAMBIO A PIÙ SQUADRE",lot:"LOTTERY"};
-function uffTxt(m){const L=[`LEGA BOT · DA UFFICIALIZZARE`,`Lega: ${SAVE?SAVE.nome:""} · codice ${G.cfg.seed} · versione ${G.rev||0}`,`Operazione: ${UFFN[m.tipo]||m.tipo}${m.tipo==="sp"?" "+m.sp:""}`,`Fatta il ${uffOra(m.ts)} (ora italiana)`];
+function uffTxt(m){const L=[`BLEEPERS · DA UFFICIALIZZARE`,`Lega: ${SAVE?SAVE.nome:""} · codice ${G.cfg.seed} · versione ${G.rev||0}`,`Operazione: ${UFFN[m.tipo]||m.tipo}${m.tipo==="sp"?" "+m.sp:""}`,`Fatta il ${uffOra(m.ts)} (ora italiana)`];
   if(m.tipo==="tr"){const cr=m.cr||0;L.push(`${uffChi(m.a)} dà: ${m.da.join(", ")}${cr>0?` + ${cr} crediti`:""}`,`${uffChi(m.b)} dà: ${m.ricevi.join(", ")}${cr<0?` + ${-cr} crediti`:""}`)}
   else if(m.tipo==="trm"){m.teams.forEach(t=>{const gv=m.mv.filter(x=>x[1]===t),v=t===m.a?0:(m.cr||{})[t]||0;L.push(`${uffChi(t)} dà: ${gv.map(x=>`${x[0]} → ${TM[x[2]].nick}`).join(", ")||"nessuno"}${v<0?` + ${-v} crediti a ${TM[m.a].nick}`:""}`)});Object.entries(m.cr||{}).forEach(([t,v])=>{if(v>0)L.push(`${uffChi(m.a)} dà ${v} crediti a ${TM[t].nick}`)})}
   else if(m.tipo==="chiama")L.push(`${uffChi(m.t)} chiama ${m.n} offrendo ${m.bid} crediti (+${COMM} di commissione)`,`Se vince svincola: ${m.cut}`);
@@ -6328,12 +6328,12 @@ const uffMsg=()=>({ok:1,t:"📝 Segnato come <b>da ufficializzare</b>: copia il 
 /* mossa di una persona vera: resta in attesa, non tocca rose e crediti */
 function uffPend(op){op.ts=Date.now();op.k=effK();op.id="p"+op.ts.toString(36)+Math.floor(hash(JSON.stringify(op))*1296).toString(36);op.chi=ME;G.prompts=G.prompts||[];G.prompts.push({id:op.id,ts:op.ts,op,txt:uffTxt(op),ok:0});gSave();return op}
 function uffStato(){return{v:1,rev:G.rev||0,nome:SAVE?SAVE.nome:"",cfg:Object.assign({},G.cfg,{umani:[ME,...HUM].filter(Boolean)}),base:G.base,cassa:G.cassa,mosse:G.mosse,aste:G.aste||[],sim:G.sim,news:(G.news||[]).slice(-120),storia:G.storia||[],chiusi:G.chiusi||{},debiti:G.debiti||[],lot:G.lot||{},slotR:G.slotR||{},rookP:G.rookP||{},uff:(G.uffL||[]).slice(-200)}}
-function uffLega(){const o=uffStato();return`LEGA BOT · PUBBLICA QUESTA LEGA PER TUTTI\nLega: ${o.nome} · codice ${G.cfg.seed} · ${N} squadre · versione ${o.rev}\nPersone vere: ${[ME,...HUM].map(t=>TM[t].name).join(", ")}\nBot: ${BOT.map(t=>TM[t].name).join(", ")}\nStato al ${uffOra(Date.now())} (ora italiana)\nDati: ${JSON.stringify(o)}${uffAttesa().length?`\n\n`+uffAttesa().map(p=>p.txt).join(`\n\n`):""}`}
+function uffLega(){const o=uffStato();return`BLEEPERS · PUBBLICA QUESTA LEGA PER TUTTI\nLega: ${o.nome} · codice ${G.cfg.seed} · ${N} squadre · versione ${o.rev}\nPersone vere: ${[ME,...HUM].map(t=>TM[t].name).join(", ")}\nBot: ${BOT.map(t=>TM[t].name).join(", ")}\nStato al ${uffOra(Date.now())} (ora italiana)\nDati: ${JSON.stringify(o)}${uffAttesa().length?`\n\n`+uffAttesa().map(p=>p.txt).join(`\n\n`):""}`}
 /* (9/12/2026) le mosse delle persone vere ancora in attesa viaggiano DENTRO il prompt della lega: un solo copia-incolla basta (prima restavano fuori e lo scambio non si ufficializzava) */
 const uffAttesa=()=>(G&&G.prompts||[]).filter(p=>!p.ok&&p.txt)
 /* (10/12/2026, Francesco) UN SOLO PROMPT con tutte le mosse in attesa, in ordine di ora: a ogni mossa nuova si aggiorna da solo */
 function uffTutti(){const L=uffAttesa().slice().sort((a,b)=>a.ts-b.ts);if(!L.length)return"";if(L.length===1)return L[0].txt;
-  return[`LEGA BOT · DA UFFICIALIZZARE · ${L.length} MOSSE INSIEME`,`Lega: ${SAVE?SAVE.nome:""} · codice ${G.cfg.seed} · versione ${G.rev||0}`].concat(L.map((p,i)=>`\n— MOSSA ${i+1} di ${L.length} —\n`+p.txt.split("\n").slice(2).join("\n"))).join("\n")}
+  return[`BLEEPERS · DA UFFICIALIZZARE · ${L.length} MOSSE INSIEME`,`Lega: ${SAVE?SAVE.nome:""} · codice ${G.cfg.seed} · versione ${G.rev||0}`].concat(L.map((p,i)=>`\n— MOSSA ${i+1} di ${L.length} —\n`+p.txt.split("\n").slice(2).join("\n"))).join("\n")}
 const uffScan=()=>STDL()&&G.base?(G.prompts=G.prompts||[]):[];
 /* carica la lega ufficiale pubblicata: sostituisce rose, casse, mosse e aste; restano mie la squadra che guido e le chat */
 function uffCarica(j){const io=G.cfg.io,um=(j.cfg.umani||[]);G.cfg=Object.assign({},j.cfg,{io,hum:um.filter(t=>t!==io)});delete G.cfg.umani;
