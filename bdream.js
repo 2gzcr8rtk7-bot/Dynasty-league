@@ -1338,7 +1338,7 @@ function dPush(t,n,b){const c=DS.cur;if(!c||c.n!==n||!c.lead||c.lead===t)return 
   const caps=ORD.filter(x=>dSlots(x)>0).map(dCap),avg=caps.reduce((a,x)=>a+x,0)/Math.max(1,caps.length);if(!um&&dCap(L)<avg*1.2)return b;
   if(b<(c.p||0)*.8)return b;if(hx(DS.seed+"|push|"+t+"|"+n)>.3+.35*(TM[t].P.act??.5))return b;return Math.round(b*(1.05+.07*hx(DS.seed+"|pu2|"+t+"|"+n)))}
 /* offerta massima (segreta) del bot: valore per il suo carattere e i suoi gusti, ritmo dei crediti, scarsità del ruolo, momento del draft, obiettivi e voglia di non lasciare crediti */
-function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;{const SX=dSX();if(SX&&SX.px&&SX.px[n]!=null)return Math.max(0,Math.min(dCap(t),dSXp(t,SX.px[n])))}const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
+function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;{const SX=dSX();if(SX&&SX.px&&SX.px[n]!=null)return Math.max(0,Math.min(dCap(t),Math.max(dSXp(t,SX.px[n]),dPianoSX(t,n,SX))))}const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
   /* (10/12, Francesco) PREZZI COME IL DRAFT DI SEMPRE (prima delle modifiche del 9/12): i top hanno un tetto fisso (Wembanyama ~141), così i bot non bruciano crediti
      e non nascono troppe occasioni dopo. Cambia solo l'ordine in cui escono i giocatori (stili, gusti, esche) */
   const pv=bv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
@@ -1476,6 +1476,14 @@ const dSX=()=>{const X=G&&G.cfg&&G.cfg.sx;return X&&(G.cfg.crea||G.cfg.io)==="IN
    degli altri (perché i suoi giocatori li hanno presi altri) alza il tetto in proporzione, così non finisce il draft con 100 crediti in tasca. */
 function dSXp(t,p){const sl=dSlots(t);if(sl<=0)return p;const per=(DS.bud[t]-sl)/sl;let S=0,c=0;ORD.forEach(x=>{const s=dSlots(x);if(s>0){S+=(DS.bud[x]-s)/s;c++}});const av=c?S/c:per;
   if(per<=2||per<=av*1.6)return p;const f=Math.min(3,per/Math.max(1.5,av*1.4));return Math.round(p*f+(per-av)*(sl<=3?.8:.2))}
+/* piano adattivo anche nel draft su misura: la cassa si divide sui migliori ancora liberi che gli servono, in proporzione ai prezzi fissati;
+   se gliene rubano uno il piano si rifà (B, C, D…). Oltre il prezzo fissato al massimo +60% o +15 crediti. */
+let DPSX={k:null,m:{}};function dPianoSX(t,n,X){const k=DS.seed+"|"+DS.log.length;if(DPSX.k!==k)DPSX={k,m:{}};const W=x=>Math.pow(Math.max(1,x),1.2),pf=x=>X.px[x]!=null?X.px[x]:1;
+  if(!DPSX.m[t]){const pres=dPres(),cnt={G:0,F:0,C:0};DS.rose[t].forEach(x=>cnt[PL[x[0]].r]++);const per={};let S=0;
+    for(const r of["G","F","C"]){const q=DQ[r]-cnt[r];if(q<=0){per[r]=null;continue}const L=dPool().filter(o=>o.r===r&&!pres.has(o.n)).map(o=>[o.n,W(pf(o.n))]).sort((a,b)=>b[1]-a[1]).slice(0,q);per[r]=L;L.forEach(x=>S+=x[1])}
+    DPSX.m[t]={per,S}}
+  const P=DPSX.m[t],L=P.per[PL[n].r];if(!L||!L.length)return 0;const p=pf(n),w=W(p);let S=P.S;if(!L.some(x=>x[0]===n))S+=w-L[L.length-1][1];
+  return Math.max(0,Math.floor(Math.min(DS.bud[t]*w/Math.max(1,S),Math.max(p*1.6,p+15))))}
 function dSXcall(X,av){if(!X.ord||!X.ord.length)return null;/* av viene già dal pool vero: chi è fuori NBA non può essere chiamato */const A=new Set(av.map(o=>o.n));const n=X.ord.find(x=>A.has(x));return n?{o:PL[n],m:"sx"}:null}
 /* prezzo tipico di un giocatore nel draft a nn squadre (quello che si vede nell'area segreta prima di cambiarlo) */
 function dPrezzoTipo(n){if(LBRon()){const R=LBRN(n)||[1,1];return Math.round((R[0]+R[1])/2)}const r=(DBND.m||{})[n],pr=prezzi()[n]||1;if(r==null)return 1;
