@@ -1528,7 +1528,7 @@ function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot r
   if(!stessiRuoli(dai,ricevi))return{ok:false,gain:-1,th:.1,motivo:RUOLI_TXT};{const ip=[...dai,...ricevi].find(n=>impegnato(n));if(ip)return{ok:false,gain:-1,th:.1,motivo:`${ip} è già impegnato in uno scambio con clausola`}}const R=roseNow(),L=(R[b]||[]).slice(),L2=L.filter(n=>!ricevi.includes(n)).concat(dai);const c=cntR(attivi(L2));if(L2.length>NROSA+2)return{ok:false,gain:-1,th:.1,motivo:"avrei troppi giocatori fuori per speciale in rosa"};
   if(!rMin(c,b))return{ok:false,gain:-1,th:.1,motivo:"resterebbe sotto le 5 guardie, 5 ali e 3 centri"};
   if(TM[b].dr&&drGG(b))return drEval(b,dai,ricevi,compToB||0,mul==null&&thX!=null);/* squadra del Dreamers vero: decide il modello del suo GM vero */
-  let CUTN=[];const SU=surplus(b),SF=sellF(b),SUA=SU.filter(n=>ricevi.includes(n)&&!SF.includes(n)),inn=dai.reduce((a,n)=>a+mvT(n)*(1-injD(b,n))*(SUA.some(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))?.12:1),0),INJD=(()=>{/* (9/12/2026) chi non corre per il titolo vende un po' più volentieri chi è fuori a lungo (rientro oltre 3 settimane) */try{const p=ptT(b);return p!=null&&p<.03&&faseB(b)!=="compra"}catch(e){return false}})(),out=ricevi.reduce((a,n)=>a+(SF.includes(n)?valF(b,n):mvT(n)*(SU.includes(n)?.12:1)*(INJD&&tLungo(n)?.88:1)*Math.min(1,fidF(b,n))),0)||1,cut=(()=>{/* (9/12/2026) PACCHETTO: se arrivano più giocatori di quanti ne escono, i più deboli della rosa vanno tagliati e il loro valore non conta */const ex=attivi(dai).length-attivi(ricevi).length;if(ex<=0)return 0;CUTN=attivi(L2).sort((x,y)=>bv(b,x)-bv(b,y)).slice(0,ex);return CUTN.reduce((a,n)=>a+mvT(n),0)})(),gain=(inn-cut+(compToB||0)*CRP()-out)/out,th0=thX!=null?thX:soglia(b,dai,ricevi,compToB||0,false,true);
+  let CUTN=[];const SU=surplus(b),SF=sellF(b),SUA=SU.filter(n=>ricevi.includes(n)&&!SF.includes(n)),inn=dai.reduce((a,n)=>a+mvT(n)*trM(b,n)*(1-injD(b,n))*(SUA.some(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))?.12:1),0),INJD=(()=>{/* (9/12/2026) chi non corre per il titolo vende un po' più volentieri chi è fuori a lungo (rientro oltre 3 settimane) */try{const p=ptT(b);return p!=null&&p<.03&&faseB(b)!=="compra"}catch(e){return false}})(),out=ricevi.reduce((a,n)=>a+(SF.includes(n)?valF(b,n):mvT(n)*trM(b,n)*(SU.includes(n)?.12:1)*(INJD&&tLungo(n)?.88:1)*Math.min(1,fidF(b,n))),0)||1,cut=(()=>{/* (9/12/2026) PACCHETTO: se arrivano più giocatori di quanti ne escono, i più deboli della rosa vanno tagliati e il loro valore non conta */const ex=attivi(dai).length-attivi(ricevi).length;if(ex<=0)return 0;CUTN=attivi(L2).sort((x,y)=>bv(b,x)-bv(b,y)).slice(0,ex);return CUTN.reduce((a,n)=>a+mvT(n),0)})(),gain=(inn-cut+(compToB||0)*CRP()-out)/out,th0=thX!=null?thX:soglia(b,dai,ricevi,compToB||0,false,true);
   /* convenienza vera: il mercato deve tornare E lo scambio deve servire al piano. Chi gioca per il titolo paga un po' di più (fino al 5%) un rinforzo vero */
   let pv=null;try{pv=pianoEval(b,dai,ricevi,compToB||0)}catch(e){pv=null}let th=pv&&pv.f==="compra"&&!BBF?th0-Math.min(.08,Math.min(.05,Math.max(0,pv.dn)*2)+Math.min(.04,Math.max(0,pv.dT||0)*1.2)):th0;/* tra bot la tolleranza è quella fissa (BBTOL). Con le persone: chi gioca per il titolo paga un po' di più (fino all'8%) ciò che alza davvero le sue possibilità */
   /* (9/12/2026) RIVALE PER IL TITOLO: se lo scambio fa crescere le possibilità di titolo dell'altra squadra (persona vera in corsa) più delle sue, il bot chiede di più */
@@ -2127,6 +2127,7 @@ function perche(b,dai,ricevi,cr,ev){const L=[],R=roseNow(),his=R[b]||[],P=TM[b].
     else if(top.includes(y)&&y!==inc)m.push("è uno dei due pilastri della mia squadra");
     if(giovB(y)&&!(f==="compra"&&S.mom!=="inizio"))m.push(`è un giovane gioiello (${o.yr||1}° anno) e i ragazzi così li proteggo`);
     if(rf&&o.r===rf&&his.filter(n=>PL[n].r===rf).sort((p,q)=>val(q)-val(p))[0]===y&&y!==inc)m.push(`è il mio miglior ${RN[rf].toLowerCase()} e su quel reparto non mi scopro`);
+    {const tt=trTxt(b,y);if(tt)m.push(tt)}
     {const F=fid(b,y);if(F.st==="sorpresa")m.push(`mi sta sorprendendo (${F.why[0]}) e me lo tengo stretto`);else if(F.st==="delusione"||F.st==="dubbi")L.push(`Su ${X(y)} ti dico la verità: ${F.why.join(", ")}. ${F.st==="delusione"?"Ho cambiato idea su di lui e te lo lascio a meno":"Qualche dubbio ce l'ho, e nel prezzo l'ho già messo"}.`)}
     if(m.length){why[y]=m;L.push(`Su ${X(y)}: ${m.join("; ")}.`);if(!br)br=`${H(y)} ${m[0]}`}});
   /* i tuoi (quelli che offri) */
@@ -2138,13 +2139,14 @@ function perche(b,dai,ricevi,cr,ev){const L=[],R=roseNow(),his=R[b]||[],P=TM[b].
     const sr=(ev&&ev.sur||[]).find(z=>z[0]===x);if(sr)m.push(`da me farebbe panchina: nel suo ruolo ho già ${X(sr[1])} che rientra dalla speciale, quindi lo conto poco`);
     if((ev&&ev.cutN||[]).includes(x))m.push("con un giocatore in più in rosa sarebbe lui da tagliare, quindi il suo valore non conta");
     if(fit(b,x)<=-.08)m.push("non è il mio tipo di giocatore");
+    {const tt=trTxt(b,x);if(tt)m.push(tt)}
     if(Pp(b)<=-.2&&(o.age||0)>=31)m.push(`ha ${o.age} anni e io guardo al futuro`);
     if(P.p>=.6&&f!=="vende"&&S.mom!=="inizio"&&(o.yr||9)<=1)m.push("è troppo acerbo per chi vuole vincere subito");
     if(m.length){why[x]=m;L.push(`Su ${X(x)}: ${m.join("; ")}.`);if(!br)br=`${H(x)} ${m[0]}`}});
   (ev&&ev.cutN||[]).filter(n=>!dai.includes(n)).forEach(n=>L.push(`Con un giocatore in più dovrei tagliare ${X(n)}: il suo valore lo perdo.`));
   /* i numeri */
   if(ev&&ev.gain!=null&&ev.gain>-1){const g=Math.round(ev.gain*100),t=Math.round(ev.th*100),r=Math.round(raw*100);let W=[];try{W=soglia(b,dai,ricevi,cr||0,true).W.filter(w=>w[0]>=.012&&WTX[w[1]]).sort((p,q)=>q[0]-p[0]).slice(0,3)}catch(e){}
-    const sg=v=>(v>=0?"+":"")+v+"%";let s=`I numeri: sul calcolatore puro lo scambio per me vale ${sg(r)}`;if(Math.abs(r-g)>=3)s+=`, ma contando ${[ev.inj&&ev.inj.length?"gli infortuni":"",ev.sur&&ev.sur.length?"i doppioni":"",ev.cutN&&ev.cutN.length?"chi va tagliato":""].filter(Boolean).join(" e ")||"come rende da me"} per me vale ${sg(g)}`;
+    const sg=v=>(v>=0?"+":"")+v+"%";let s=`I numeri: sul calcolatore puro lo scambio per me vale ${sg(r)}`;if(Math.abs(r-g)>=3)s+=`, ma contando ${[ev.inj&&ev.inj.length?"gli infortuni":"",ev.sur&&ev.sur.length?"i doppioni":"",ev.cutN&&ev.cutN.length?"chi va tagliato":"",[...dai,...ricevi].some(n=>Math.abs(trM(b,n)-1)>=.02)?"il trend dei valori":""].filter(Boolean).join(" e ")||"come rende da me"} per me vale ${sg(g)}`;
     s+=ev.gain>=ev.th?`, sopra il minimo che chiedo (${sg(t)}).`:`, e io oggi chiedo almeno ${sg(t)}`;if(ev.gain<ev.th)s+=W.length?` perché ${W.map(w=>WTX[w[1]]).join(", ")}.`:".";
     if(ev.riv)s+=` In più ti rinforzi per il titolo più di me, e a un rivale non faccio sconti.`;L.push(s);if(!br&&ev.gain<ev.th)br=`per me vale ${sg(g)} e chiedo almeno ${sg(t)}`}
   /* il piano */
@@ -4446,6 +4448,28 @@ function ponteGiro(usati,d){let fatti=0;try{G.ponteN=G.ponteN||{};const kk=effK(
     const C=[];BOT.filter(t=>t!==b&&!usati.has(t)&&faseB(t)!=="compra").forEach(t=>(R[t]||[]).forEach(n=>{const o=PL[n];if(!o||(o.age||0)<24||injOut2(n)||spFuoriB(n,t,kk)||impegnato(n)||mossoDaPoco(n))return;const g=ora(n)-worst(o.r)*1.1;if(g>0&&mvT(n)<=tav&&mvT(n)>=CREF*.2)C.push({n,t,g:g/Math.sqrt(Math.max(1,mvT(n)))})}));
     C.sort((x,y)=>y.g-x.g);for(const x of C.slice(0,4)){const s=scambioBot(b,x.t,null,null,{tgt:x.n});if(s){s.wa=`ci prova per i playoff: prende ${x.n} (${PL[x.n].age} anni) per rinforzare il quintetto di oggi, senza toccare i giovani`;bbEsegui(b,x.t,s);usati.add(b);usati.add(x.t);fatti++;break}}}}catch(e){console.error(e)}return fatti}
 function ponteTxt(b){try{const S=statoB(b);if(!S.ponte)return"";return`<div class="muted" style="margin-top:4px">🚀 Via di mezzo: ricostruisce ma è ${S.p}° e ci prova per i playoff${S.pp!=null?` (${Math.round(S.pp*100)}% di andarci)`:""}. Piccole mosse, i giovani del progetto non si toccano.</div>`}catch(e){return""}}
+
+/* ============ L'OCCHIO SUL TREND (regola di Francesco, 10/12/2026) ============
+   I valori si aggiornano ogni domenica (massimo ±15%). Ogni bot guarda le ultime 3 domeniche: se un giocatore sale (o scende) con costanza
+   (almeno 2 settimane su 3 nella stessa direzione, compresa l'ultima, e almeno il 2% a settimana di media pesata), negli scambi ANTICIPA il trend:
+   - chi gioca per vincere: mezzo scatto in più (es. +15% e +15% → circa +7% sopra il valore attuale), e lo stesso al ribasso;
+   - chi ricostruisce: sui giovani (24 anni o meno) in salita un scatto e mezzo (+5% costante → circa +7-8%), sui vecchi in discesa uno scatto; poco il resto;
+   - progetto giovane: mezzo scatto in più sui ragazzi (23 o meno) in salita; nel mezzo: un terzo di scatto;
+   - 3 settimane su 3 nella stessa direzione: ×1,3; ogni GM ha il suo occhio (da ×0,7 a ×1,3). Tetto: da −15% a +20%.
+   Vale sia per chi arriva sia per chi parte: chi sale costa di più, chi scende si vende prima. */
+let TRC={k:null,v:{}};
+function trSerie(n){const key=oggiUS();if(TRC.k!==key)TRC={k:key,v:{}};if(n in TRC.v)return TRC.v[n];let s=null;
+  try{const now=Date.parse(oggiUS()+"T20:00:00Z"),W=6048e5;if(typeof VAL_MAN!=="undefined"&&VAL_MAN[n]!=null)s=[0,1,2,3].map(i=>valAt(n,now-i*W));
+    else{const r=faAuto(n,now),Hs=(r&&r.hist)||[];if(Hs.length){const at=t=>{let v=Hs[0].da;Hs.forEach(h=>{if(h.t<=t)v=h.a});return v};s=[0,1,2,3].map(i=>at(now-i*W))}}}catch(e){s=null}
+  return TRC.v[n]=s&&s.every(x=>x>0)?s:null}
+function trInfo(n){const s=trSerie(n);if(!s)return null;const ch=[0,1,2].map(i=>s[i]/s[i+1]-1),m=ch[0]*.5+ch[1]*.3+ch[2]*.2,dir=m>0?1:-1,cons=ch.filter(x=>dir>0?x>.005:x<-.005).length;
+  return{s,m,ch,dir,cons,ok:Math.abs(m)>=.02&&cons>=2&&(dir>0?ch[0]>.005:ch[0]<-.005)}}
+function trM(b,n){try{const I=trInfo(n);if(!I||!I.ok||!BOT.includes(b))return 1;const f=faseB(b),age=(PL[n]&&PL[n].age)||26;
+  let h=f==="compra"?.5:f==="vende"?(I.dir>0?(age<=24?1.5:.2):(age>=27?1:.4)):.33;if(ygB(b)&&I.dir>0&&age<=23)h+=.5;if(I.cons>=3)h*=1.3;h*=.7+.6*rng("treye|"+b);
+  return Math.max(.85,Math.min(1.2,Math.pow(1+I.m,h)))}catch(e){return 1}}
+const trPc=x=>(x>=0?"+":"−")+Math.abs(Math.round(x*100))+"%";
+function trTxt(b,n){const I=trInfo(n),M=trM(b,n);if(!I||!I.ok||Math.abs(M-1)<.02)return"";const sc=I.ch.slice().reverse().map(trPc).join(", ");
+  return I.dir>0?`il suo valore sale da settimane (${sc} alle ultime domeniche) e io anticipo il trend: per me vale già un ${Math.round((M-1)*100)}% in più`:`il suo valore scende da settimane (${sc} alle ultime domeniche) e io anticipo il trend: per me vale già un ${Math.round((1-M)*100)}% in meno`}
 
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
