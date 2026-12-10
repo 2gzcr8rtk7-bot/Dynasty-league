@@ -1338,7 +1338,7 @@ function dPush(t,n,b){const c=DS.cur;if(!c||c.n!==n||!c.lead||c.lead===t)return 
   const caps=ORD.filter(x=>dSlots(x)>0).map(dCap),avg=caps.reduce((a,x)=>a+x,0)/Math.max(1,caps.length);if(!um&&dCap(L)<avg*1.2)return b;
   if(b<(c.p||0)*.8)return b;if(hx(DS.seed+"|push|"+t+"|"+n)>.3+.35*(TM[t].P.act??.5))return b;return Math.round(b*(1.05+.07*hx(DS.seed+"|pu2|"+t+"|"+n)))}
 /* offerta massima (segreta) del bot: valore per il suo carattere e i suoi gusti, ritmo dei crediti, scarsità del ruolo, momento del draft, obiettivi e voglia di non lasciare crediti */
-function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;{const SX=dSX();if(SX&&SX.px&&SX.px[n]!=null)return Math.max(0,Math.min(dCap(t),SX.px[n]))}const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
+function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;{const SX=dSX();if(SX&&SX.px&&SX.px[n]!=null)return Math.max(0,Math.min(dCap(t),dSXp(t,SX.px[n])))}const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
   /* (10/12, Francesco) PREZZI COME IL DRAFT DI SEMPRE (prima delle modifiche del 9/12): i top hanno un tetto fisso (Wembanyama ~141), così i bot non bruciano crediti
      e non nascono troppe occasioni dopo. Cambia solo l'ordine in cui escono i giocatori (stili, gusti, esche) */
   const pv=bv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
@@ -1453,6 +1453,10 @@ function dNext(){if(DS.mode==="sn")return snNext(true);if(ORD.every(t=>dSlots(t)
 /* (10/12/2026, Francesco) DRAFT SU MISURA (area segreta degli Aliens, codice 8888, solo leghe senza altre persone vere):
    i bot chiamano i giocatori nell'ordine scelto e per quelli col prezzo scelto offrono fino a quel prezzo. Il resto va come sempre */
 const dSX=()=>{const X=G&&G.cfg&&G.cfg.sx;return X&&(G.cfg.crea||G.cfg.io)==="INV"&&DS&&DS.mode!=="sn"?X:null};
+/* (10/12, Francesco) draft su misura: il prezzo fissato è il tetto di un bot "normale". Chi è rimasto con più crediti a posto libero
+   degli altri (perché i suoi giocatori li hanno presi altri) alza il tetto in proporzione, così non finisce il draft con 100 crediti in tasca. */
+function dSXp(t,p){const sl=dSlots(t);if(sl<=0)return p;const per=(DS.bud[t]-sl)/sl;let S=0,c=0;ORD.forEach(x=>{const s=dSlots(x);if(s>0){S+=(DS.bud[x]-s)/s;c++}});const av=c?S/c:per;
+  if(per<=2||per<=av*1.6)return p;const f=Math.min(3,per/Math.max(1.5,av*1.4));return Math.round(p*f+(per-av)*(sl<=3?.8:.2))}
 function dSXcall(X,av){if(!X.ord||!X.ord.length)return null;/* av viene già dal pool vero: chi è fuori NBA non può essere chiamato */const A=new Set(av.map(o=>o.n));const n=X.ord.find(x=>A.has(x));return n?{o:PL[n],m:"sx"}:null}
 /* prezzo tipico di un giocatore nel draft a nn squadre (quello che si vede nell'area segreta prima di cambiarlo) */
 function dPrezzoTipo(n){if(LBRon()){const R=LBRN(n)||[1,1];return Math.round((R[0]+R[1])/2)}const r=(DBND.m||{})[n],pr=prezzi()[n]||1;if(r==null)return 1;
