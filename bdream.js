@@ -1337,12 +1337,18 @@ function dPush(t,n,b){const c=DS.cur;if(!c||c.n!==n||!c.lead||c.lead===t)return 
   const caps=ORD.filter(x=>dSlots(x)>0).map(dCap),avg=caps.reduce((a,x)=>a+x,0)/Math.max(1,caps.length);if(!um&&dCap(L)<avg*1.2)return b;
   if(b<(c.p||0)*.8)return b;if(hx(DS.seed+"|push|"+t+"|"+n)>.3+.35*(TM[t].P.act??.5))return b;return Math.round(b*(1.05+.07*hx(DS.seed+"|pu2|"+t+"|"+n)))}
 /* offerta massima (segreta) del bot: valore per il suo carattere e i suoi gusti, ritmo dei crediti, scarsità del ruolo, momento del draft, obiettivi e voglia di non lasciare crediti */
+/* prezzo massimo di un top nel draft: tetto della stella (cresce col numero di squadre) scalato sul suo prezzo di listino */
+const dTopMax=n=>{const pr=prezzi()[n]||1;return Math.min(Math.round(pr*1.7+4),Math.round(dTetto(N)*1.03*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)))};
 function dMax(t,n){const o=PL[n];if(!dNeed(t,o.r)||dSlots(t)<=0)return 0;const sl=dSlots(t),per=(DS.bud[t]-sl)/sl+1,q=Math.min(3.2,Math.max(.5,per/23)),fs=q>1?Math.pow(q,1.1):Math.sqrt(q);
   const pv=dBv(t,n)/Math.max(1,mval(n)),pres=dPres(),left=LIST.filter(x=>x.r===o.r&&!pres.has(x.n)&&mval(x.n)>=mval(n)*.85).length,need=ORD.reduce((a,x)=>a+Math.max(0,DQ[o.r]-DS.rose[x].filter(y=>PL[y[0]].r===o.r).length),0),scar=need>0?Math.min(1.25,Math.max(.9,need/Math.max(1,left*1.6))):1;
   const star=TM[t].P.star>1.1&&prezzi()[n]>=35?1.12:1,save=TM[t].P.spend<.5&&sl>4?.94:1,X=dCtx(t,n);
   const pr=prezzi()[n],FT=dFatt(t,n,1),RS0=Math.max(1,DS.bud[t]-dRiserva(t,n));
   const base=dPush(t,n,Math.max(1,Math.round(pr*pv*(.9+.22*hx(DS.seed+t+n))*fs*scar*star*save*((o.yr||9)<=2?1.15:1)*FT*X.m)));
   const ES=DS.cur&&DS.cur.esca===t&&DS.cur.n===n?Math.max(1,Math.round(pr*(.3+.3*hx(DS.seed+"|es|"+t+"|"+n)))):1e9;
+  /* (10/12, Francesco) I TOP (primi N del listino) vanno al loro MASSIMO, come sempre (es. Wembanyama 141): uguale per tutti i bot che hanno posto e crediti.
+     Solo se esce in un momento buono si sconta un po' (al massimo −6%): a draft avviato, o in una "serata fredda" del draft */
+  if(dRk(n)<N&&!(DS.cur&&DS.cur.esca===t&&DS.cur.n===n)){const M=dTopMax(n),fa=DS.log.length/Math.max(1,N*NROSA),sc=(fa>.15?.03*Math.min(1,(fa-.15)/.2):0)+(hx(DS.seed+"|fr|"+n)<.3?.03*hx(DS.seed+"|fr2|"+n):0);
+    return Math.min(dCap(t),RS0,Math.round(M*(1-sc)))}
   return Math.min(ES,dCap(t),RS0,Math.round(dTetto(N)*(.93+.1*hx(DS.seed+t+"tetto"))*X.tt*Math.pow(Math.min(1,pr/Math.max(1,prezzi.top||pr)),.35)),Math.round((pr*1.7+4)*X.tt),base)}
 /* (9/12) PIANO PER RUOLI: in campo vanno 4 guardie, 4 ali e 2 centri (capitano ×1,5, dal 7° in poi ×0,5). Un ruolo lasciato scoperto costa partite.
    Il bot sa: quanti titolari buoni restano in ogni ruolo contro quanti posti da titolare servono ancora a tutti (urgenza), quanto ha speso per ruolo
