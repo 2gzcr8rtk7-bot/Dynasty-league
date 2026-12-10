@@ -163,7 +163,7 @@ function lbVal(n,D){const o=PL[n];if(!o||D==null)return D;const G=(o.g||[]).filt
 /* (9/12/2026, Francesco) I VALORI DATI DA FRANCESCO NON SI TOCCANO: tutti i giocatori della sua lista iniziale (quelli delle squadre Dreamers)
    tengono il suo valore e i suoi aggiornamenti automatici. Si ricalcolano sul PDK solo quelli fuori lista e quelli presi dagli svincolati
    durante l'anno (aste, trade speciali, G League). Correzioni a mano di Francesco: George 590, Ingram 450, Mitchell 990, Hartenstein 750, Wolf 490, Kuminga 400 */
-const LB_MAN={"Paul George":590,"Brandon Ingram":450,"Davion Mitchell":990,"Isaiah Hartenstein":750,"Danny Wolf":490,"Jonathan Kuminga":400};
+const LB_MAN={"Paul George":590,"Brandon Ingram":450,"Davion Mitchell":990,"Isaiah Hartenstein":750,"Danny Wolf":490,"Jonathan Kuminga":400,"Tobias Harris":480};
 let LB_FA=null;function lbFaPresi(){if(LB_FA)return LB_FA;LB_FA=new Set();try{TRADES.filter(x=>/asta|speciale|g league/i.test(x.titolo||"")).forEach(x=>(x.lati||[]).forEach(l=>{if(/asta/i.test(x.titolo)||/entra|acquist|prende|vince/i.test(l[2]||""))(l[1]||[]).forEach(n=>{if(PL_ok(n))LB_FA.add(n)})}))}catch(e){}return LB_FA}
 const PL_ok=n=>typeof n==="string"&&!/\bcr\b|crediti/.test(n);
 function lbMio(n){try{return VALORI[n]!=null&&!lbFaPresi().has(n)}catch(e){return false}}
