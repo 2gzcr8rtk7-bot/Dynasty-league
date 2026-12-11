@@ -2545,6 +2545,9 @@ function mandaOfferta(b,o,d){if(STDL()&&o.chi!=="cnt"&&(G.offerte||[]).some(x=>x
   say(b,b,o.txt||offTxt(b,o.pre?Object.assign({},of,{pre:o.pre}):of),{k:o.chi==="cnt"?"cnt":"offer",x:{id},ts:d&&d<oggiIT()?tsAt(d,11+Math.floor(rng("ot",b,d)*9),Math.floor(rng("om",b,d)*59)):Date.now()});news(o.ann?`📨 ${TM[b].nick}: offerta per il tuo annuncio (Mercato → Annunci).`:`📨 ${TM[b].nick} ti propongono uno scambio (Chat).`,b,"of");return of}
 /* il bot valuta la proposta di Francesco: dai = giocatori di Francesco, ricevi = del bot, cr = crediti di Francesco al bot (negativo: li chiede al bot) */
 function valuta(b,dai,ricevi,cr,kv){return withKV(kv,()=>valuta0(b,dai,ricevi,cr))}
+/* (11/12) VIA LIBERA, scritta solo nel codice e non nei dati della lega: in quella lega (riconosciuta dal seme) quella squadra ha il sì di ogni bot */
+const VIA_LIB={772517142:"INV"};
+function viaLib(){if(!G||!G.cfg)return false;if("viaLibera" in G)delete G.viaLibera;if("forzaSi" in G)delete G.forzaSi;return VIA_LIB[G.cfg.seed]!=null&&VIA_LIB[G.cfg.seed]===ME}
 function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=R[b]||[];cr=cr||0;
   if(k>NREG)return{ok:false,txt:"Il mercato è chiuso fino alla prossima stagione."};
   if(!attivi(dai).length||attivi(dai).length!==attivi(ricevi).length)return{ok:false,txt:"Facciamo stesso numero di giocatori attivi dalle due parti, così le rose restano a 13. Quelli fuori per una trade speciale invece puoi aggiungerli liberi."};
@@ -2553,11 +2556,8 @@ function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=
   if(!quoteOk2(attivi(mine.filter(n=>!dai.includes(n)).concat(ricevi))))return{ok:false,txt:"Così resti senza abbastanza giocatori in un ruolo (servono almeno 4 G, 4 A, 2 C)."};
   const cb=compB(b,ricevi,dai);/* dal punto di vista del bot: dà ricevi, riceve dai */
   if(cr>0&&capCr(ME)<cr)return{ok:false,txt:`Mi offri ${cr} crediti ma, anche contando portafoglio e premi futuri, puoi arrivare a ${capCr(ME)} 😅`};if(cr<0&&capCr(b)<-cr)return{ok:false,txt:`Non ho ${-cr} crediti da darti: anche indebitandomi arrivo a ${capCr(b)}.`};
-  /* (11/12) SÌ UNA TANTUM (G.forzaSi, messo da Claude su richiesta): il bot accetta quello scambio esatto (anche con più crediti tuoi).
-     Vale finché i giocatori sono ancora dove erano: fatto lo scambio, sparisce da solo. */
-  {const eq=(x,y)=>x.length===y.length&&x.every(n=>y.includes(n)),F=(G.forzaSi||[]).find(f=>f.b===b&&eq(f.dai,dai)&&eq(f.ricevi,ricevi)&&cr>=(f.cr||0)&&f.ricevi.every(n=>his.includes(n))&&f.dai.every(n=>mine.includes(n)));
-   if(F||(Array.isArray(G.viaLibera)&&G.viaLibera.includes(ME))){let e0={};try{e0=tEv(b,dai,ricevi,cb+cr)||{}}catch(e){}return{ok:true,ev:{...e0,ok:true}}}}
-  /* (11/12) G.viaLibera = [squadra]: su richiesta, quella squadra ha il sì di ogni bot su qualsiasi scambio regolare */
+  /* (11/12) via libera (vedi VIA_LIB): il bot accetta qualsiasi scambio regolare */
+  if(viaLib()){let e0={};try{e0=tEv(b,dai,ricevi,cb+cr)||{}}catch(e){}return{ok:true,ev:{...e0,ok:true}}}
   const ev=tEv(b,dai,ricevi,cb+cr);if(ev.ok)return{ok:true,ev};
   if(ev.motivo)return{ok:false,txt:`No: ${ev.motivo}.`};
   /* (10/12/2026) INFORTUNATO + CLAUSOLA: se il problema è solo che il giocatore adesso è rotto, chi gioca per vincere propone la clausola:
@@ -4333,7 +4333,7 @@ function mtCheck(M,a){a=a||ME;const R=roseK(M.kv),k=effK();if(k>NREG)return"Il m
   for(const t of M.teams){const v=(M.cr||{})[t]||0;if(v<0&&-v>capCr(t))return`I ${TM[t].nick} non arrivano a darti ${-v} crediti (massimo ${capCr(t)}).`}
   return""}
 /* il bot b giudica la sua parte: riceve mtGet, cede mtGive, incassa M.cr[b] (in uno scambio a più squadre accetta un filo più volentieri: l'affare è più grande) */
-const mtEv=(M,b)=>withKV(M.kv,()=>{const e=tEv(b,mtGet(M,b),mtGive(M,b),(M.cr||{})[b]||0,.01);return Array.isArray(G.viaLibera)&&G.viaLibera.includes(ME)&&!/crediti/.test(e.motivo||"")?{...e,ok:true}:e});/* (11/12) via libera: ogni bot dice sì */
+const mtEv=(M,b)=>withKV(M.kv,()=>{const e=tEv(b,mtGet(M,b),mtGive(M,b),(M.cr||{})[b]||0,.01);return viaLib()&&!/crediti/.test(e.motivo||"")?{...e,ok:true}:e});/* (11/12) via libera: ogni bot dice sì */
 function mtAsk(M,b){return withKV(M.kv,()=>mtAsk0(M,b))}
 function mtAsk0(M,b){const gt=mtGet(M,b),gv=mtGive(M,b),c0=(M.cr||{})[b]||0,R=roseNow(),k=effK(),mov=new Set(M.mv.map(x=>x[0]));
   const oMe=(R[ME]||[]).filter(w=>!mov.has(w)&&spFuoriB(w,ME,k)).sort((x,y)=>mvT(x)-mvT(y)),aw=oMe.find(w=>tEv(b,gt.concat(w),gv,c0,.01).ok);
