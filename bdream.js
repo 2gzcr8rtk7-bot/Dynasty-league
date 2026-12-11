@@ -8461,7 +8461,12 @@ function svPromptTxt(y,code){const g=ls(gKey(y.id))||{cfg:{}},io=g.cfg&&g.cfg.io
   return`BLEEPERS · SALVATAGGIO «${y.nome}»\n${io&&TM[io]?TM[io].name+" · ":""}${st} · copiato il ${d.toLocaleDateString("it-IT")} alle ${d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}\n• Per spostarlo su un altro telefono: apri Bleepers, incolla tutto questo messaggio in «Entra in una lega con altre persone» e premi Cerca.\n• Per chiedere modifiche: manda questo messaggio a Claude e scrivi sotto cosa vuoi cambiare.\n${code}`}
 function svPrep(id){let raw=null;try{raw=localStorage.getItem(gKey(id))}catch(e){}const x=SV(),y=x.list.find(z=>z.id===id);if(!y||!raw)return null;const key=raw.length+"|"+y.nome;
   const c=SVP[id];if(c&&c.key===key)return c.code;if(c&&c.busy===key)return null;SVP[id]={key:c&&c.key,code:c&&c.code,busy:key};
-  lbZip(JSON.stringify({v:3,nome:y.nome,ts:y.ts,g:JSON.parse(raw)})).then(z=>{SVP[id]={key,code:z.replace(/^LB2(R?)-/,"LB3$1-")};const b=document.querySelector(`[data-cd="svcp"][data-id="${id}"]`);if(b){b.disabled=false;b.textContent="📋 Copia prompt"}}).catch(()=>{SVP[id]={}});return null}
+  lbZip(JSON.stringify({v:3,nome:y.nome,ts:y.ts,g:svSnello(JSON.parse(raw))})).then(z=>{SVP[id]={key,code:z.replace(/^LB2(R?)-/,"LB3$1-")};const b=document.querySelector(`[data-cd="svcp"][data-id="${id}"]`);if(b){b.disabled=false;b.textContent="📋 Copia prompt"}}).catch(()=>{SVP[id]={}});return null}
+/* (11/12) il prompt porta solo quello che serve: la chat recente (ultimi 20 messaggi per conversazione), niente cronologia
+   di «annulla» del draft finito, al massimo 3 passi indietro della Lottery, le ultime 40 notizie. Sul telefono resta tutto. */
+function svSnello(g){try{if(g.ds&&g.ds.done)delete g.ds.hist;if(g.lotS&&Array.isArray(g.lotS.hist))g.lotS.hist=g.lotS.hist.slice(-3);
+  if(g.chat&&g.chat.th)for(const k in g.chat.th)if(Array.isArray(g.chat.th[k]))g.chat.th[k]=g.chat.th[k].slice(-20);
+  if(Array.isArray(g.news))g.news=g.news.slice(0,40)}catch(e){}return g}
 async function svLeggi(txt){const m=String(txt||"").replace(/\s+/g,"").match(/LB3(R?)-([A-Za-z0-9_-]+)/);if(!m)return null;
   try{let js;if(m[1])js=b64d(m[2]);else{if(typeof DecompressionStream==="undefined")return{err:"Questo telefono non riesce a leggere il prompt: aggiorna il sistema."};const s=new Blob([b64u8(m[2])]).stream().pipeThrough(new DecompressionStream("deflate-raw"));js=await new Response(s).text()}
     const o=JSON.parse(js);if(!o||o.v!==3||!o.g||typeof o.g!=="object")return null;return o}catch(e){return null}}
