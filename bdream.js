@@ -119,6 +119,8 @@ const lumH=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&25
 const KIT={};ALL.forEach(t=>{const x=T16[t];KIT[t]={C:{bg:"#f8fafc",fg:x.bg,trim:x.trim},T:{bg:x.bg,fg:lumH(x.bg)>.68?"#0b1220":"#ffffff",trim:x.trim}}});
 /* maglie disegnate apposta (casa C / trasferta T) */
 Object.assign(KIT,{GAT:{C:{bg:"#f8fafc",fg:"#14532d",trim:"#fbbf24"},T:{bg:"#14532d",fg:"#ffffff",trim:"#16a34a"}}});
+/* (11/12/2026, Francesco) squadre con la maglia colorata come principale (casa) e la bianca come seconda: si scambiano le due maglie, ognuna col suo disegno */
+const KSWAP={TWI:1};
 /* squadre del Dreamers VERO (modalità "copia Dreamers"): stessi nomi, colori e loghi; se le guida un bot prende il carattere di un GM della lega Bleepers */
 const DRK=[],DRH={};try{Object.keys(TEAMS).forEach((t,i)=>{if(T16[t]||!TEAMS[t]||!TEAMS[t].name)return;const h=ALL[(i*5+2)%38],x=T16[h],d=TEAMS[t];DRK.push(t);DRH[t]=h;const y=T16[t]=Object.assign({},x,{name:d.name,city:d.city,nick:d.nick,bg:d.bg,fg:d.fg||"#ffffff",trim:d.trim||"#0b0b0b",dr:1});y.acc=lumH(y.trim)<.3?y.bg:y.trim;KIT[t]={C:{bg:"#f8fafc",fg:y.bg,trim:y.trim},T:{bg:y.bg,fg:lumH(y.bg)>.68?"#0b1220":"#ffffff",trim:y.trim}}})}catch(e){}
 
@@ -6021,7 +6023,7 @@ function jwmSvg(t,k,fg,ol,outer,y0){const m=JWM[t];if(!m)return"";const s=(m.w||
   return(outer?`<path d="${m.d}" ${tr} fill="${outer}" stroke="${outer}" stroke-width="${sw(5.6)}" stroke-linejoin="round"/>`:"")+`<path d="${m.d}" ${tr} fill="${fg}" stroke="${ol}" stroke-width="${sw(3)}" paint-order="stroke" stroke-linejoin="round"/>`+(m.acc?`<path d="${m.d}" ${tr} fill="none" stroke="${m.acc}" stroke-width="${sw(.8)}" stroke-linejoin="round" opacity=".9"/>`:"")+`<path d="${m.d}" ${tr} fill="url(#${k}n)"/>`}
 let JK=0;
 const jLum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
-function maglia0(t,n,v,nome){const kit=KIT[t]?KIT[t][v==="T"?"T":"C"]:null,c=kit?Object.assign({nick:TM[t].nick},kit):{bg:"#334155",fg:"#fff",trim:"#94a3b8",nick:"Free agent"},k="cdj"+(JK++),casa=v!=="T";
+function maglia0(t,n,v,nome){if(KSWAP[t])v=v==="T"?"C":"T";const kit=KIT[t]?KIT[t][v==="T"?"T":"C"]:null,c=kit?Object.assign({nick:TM[t].nick},kit):{bg:"#334155",fg:"#fff",trim:"#94a3b8",nick:"Free agent"},k="cdj"+(JK++),casa=v!=="T";
   const back=typeof window!=="undefined"&&window.JBACK&&nome,word=(back?String(nome).split(" ").slice(1).join(" ").replace(/ (Jr\.|Sr\.|II|III|IV)$/,"")||nome:(c.nick||"")).toUpperCase(),L=word.length,wfs=L<=5?21:L<=7?19:L<=9?16.5:14,wlen=Math.min(86,Math.round(L*wfs*.6)),fs=n.length>1?46:52;
   /* bordo delle scritte: scuro se il colore della scritta è chiaro, bianco se è scuro (come Dreamers) */
   const ol=jLum(c.fg)<.45?"#ffffff":"#0a0f1f",acc=casa?c.fg:c.trim,js=JSTY[t],sp=js&&typeof js==="object"?js[casa?"C":"T"]||[]:[js],stile=sp[0],deco=stile&&JDECO[stile]?JDECO[stile](sp[1]||(casa&&stile!=="pin"&&stile!=="gessato"?JDK(c.fg,-.55):acc),c.bg,sp[2]).replace(/__K__/g,k):"";
