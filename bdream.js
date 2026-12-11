@@ -2452,6 +2452,7 @@ function chatTick(){if(!G||!G.base||!ME)return false;
   try{if(cvTick())ch=true}catch(e){console.error(e)}
   try{if(rivTick())ch=true}catch(e){console.error(e)}
   try{if(sfTick())ch=true}catch(e){console.error(e)}
+  try{if(umTick())ch=true}catch(e){console.error(e)}
   try{if(rpTick())ch=true}catch(e){console.error(e)}
   try{if(gmTick())ch=true}catch(e){console.error(e)}
   if(ch)gSave();return ch}
@@ -2697,7 +2698,7 @@ function soglia(b,dai,ricevi,crToB,det,bb){const P=TM[b].P,S=statoB(b),f=S.f,R=r
   {const rf=ruoloFisso(b);if(rf){const bestR=his.filter(n=>PL[n].r===rf).sort((x,y)=>val(y)-val(x))[0];if(bestR&&ricevi.includes(bestR)&&!hitInc)add(.02,"reparto");else if(dai.some(n=>PL[n].r===rf&&val(n)>=CREF*.5))add(-.015,"reparto")}}
   if(P.cash>=1.3&&crToB<=-10)add(.02,"taccagno");
   const top=his.slice().sort((x,y)=>bv(b,y)-bv(b,x)).slice(0,2);if(!hitInc&&ricevi.some(n=>top.includes(n))&&dF<.03)add(.02,"pilastro");
-  if(!bb){const r=rel(b);add(.015*r.irr,"irritato");if(r.stufo&&Date.now()<r.stufo)add(.018,"stufo");else add(-.01*Math.min(2,r.no),"vuole");if(r.sint&&Date.now()-r.sint<7*864e5)add(-.01,"sintonia");add(-.005*Math.min(2,affari(b)),"fiducia");add(fregato(b),"fregato");add(rivaleUm(b,S),"rivale")}add((rng("md",b,oggiIT())-.5)*.03,"umore");
+  if(!bb){const r=rel(b);add(.015*r.irr,"irritato");if(r.stufo&&Date.now()<r.stufo)add(.018,"stufo");else add(-.01*Math.min(2,r.no),"vuole");if(r.sint&&Date.now()-r.sint<7*864e5)add(-.01,"sintonia");add(-.005*Math.min(2,affari(b)),"fiducia");add(fregato(b),"fregato");add(rivaleUm(b,S),"rivale");try{add(umTratta(b),"rapporto")}catch(e){}}add((rng("md",b,oggiIT())-.5)*.03,"umore");
   th=Math.max(-.05,Math.min(.12,th));return det?{th,W}:th}
 function tEv(b,dai,ricevi,c,sc){const cr=c||0;
   if(cr>capCr(ME))return{ok:false,gain:-1,th:.1,motivo:`servirebbero ${cr} crediti e puoi metterne al massimo ${capCr(ME)} (cassa ${saldo(ME)} + portafoglio + post-Draft)`};
@@ -3504,7 +3505,7 @@ const JOBS={
  prop(b2,P){const r=valuta(b2,P.dai,P.ricevi,P.cr,P.kv);if(r.ok&&STDL()){uffPend({tipo:"tr",a:ME,b:b2,da:P.dai,ricevi:P.ricevi,cr:P.cr||0,...(P.kv?{kv:P.kv}:{})});say(b2,b2,"Per me va bene 🤝 Mandalo a ufficializzare: finché non è pubblicato per tutti non vale.");BDV.msg=uffMsg()}else if(r.ok){const x=eseguiScambio(ME,b2,P.dai,P.ricevi,P.cr,P.kv);if(x.ok){say(b2,b2,pk(["Affare fatto! 🤝","Ci sto. Stretta di mano 🤝","Andata, è tuo. Trattami bene "+P.ricevi[0]+".","Ok, chiudiamo qui prima che cambi idea 😅","Mi piace. Affare 🤝","Va bene, "+P.ricevi[0]+" è tuo. Non farmi pentire."],"ac",b2,P.dai.join())+" "+valeTxt(x));BDV.msg={ok:1,t:`✅ I ${TM[b2].nick} accettano: scambio fatto.`}}else say(b2,b2,"Ci starei, ma "+x.motivo)}else if(r&&!r.ok){/* (9/12/2026) CONTROPROPOSTA: se dice no, il bot propone la sua versione (giocatore diverso o crediti diversi) */try{if(gmRifiuto(b2,P,r))return;if(r.cnt){carta(b2,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,r.txt);return}if(r.txt){const u=r.ev?umore(b2,r.ev,P.dai,P.ricevi,compB(b2,P.ricevi,P.dai)+(P.cr||0)):"";say(b2,b2,r.txt+(u&&!/No:/.test(r.txt)?` (${u})`:""))}}catch(e){console.error(e)}}
    else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:r.cnt.kv||P.kv||null});else say(b2,b2,r.txt)},
  q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
- txt(th,p){aiTxt(th,p)},
+ txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
  grp(th,p){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]))}
 };
 /* (9/12) risposte veloci: dopo 1-2 secondi compare "sta scrivendo", dopo altri 1-2 secondi arriva la risposta */
@@ -3516,6 +3517,7 @@ function qFlush(){if(!G||!G.chat||!G.base||!ME)return false;const C=G.chat,now=D
   if(C.jobs&&C.jobs.length){const due=C.jobs.filter(j=>j.at<=now);if(due.length){C.jobs=C.jobs.filter(j=>j.at>now);due.forEach(j=>{const nT=th=>((C.th||{})[th]||[]).length,n0=nT(j.th);try{if(JOBS[j.kind]&&(j.th==="GRP"||BOT.includes(j.th)))JOBS[j.kind](j.th,j.p||{})}catch(e){console.error(e)}
       /* (8/12) un bot risponde SEMPRE a una proposta o a una domanda: se per qualche motivo non è uscito niente, dice almeno qualcosa */
       if(j.th!=="GRP"&&BOT.includes(j.th)&&(j.kind==="prop"||j.kind==="q")&&nT(j.th)===n0)say(j.th,j.th,j.kind==="prop"?pk(["Così non ci sto. Cambia qualcosa e riproponi","Mmm, no. Così non mi convince","Non mi basta. Rivedi la proposta e ne riparliamo","Così no. Prova a cambiare qualcosa"],"fbk",j.th,Date.now()%97):pk(["Adesso non saprei, ripassa più tardi","Fammi pensare, ne riparliamo"],"fbq",j.th,Date.now()%97))});ch=true}}
+  if(C.q&&C.q.some(m=>!isFinite(m.at)))C.q=C.q.filter(m=>isFinite(m.at));
   if(C.q&&C.q.length){const due=C.q.filter(m=>m.at<=now).sort((a,b)=>a.at-b.at);if(due.length){C.q=C.q.filter(m=>m.at>now);due.forEach(m=>{if(m.f===ME||BOT.includes(m.f))say(m.th,m.f,m.txt,{...(m.o||{}),ts:m.at})});ch=true}}
   return ch}
 
@@ -3701,7 +3703,7 @@ function aiPers(b){const t=TM[b],P=t.P||{},bits=[];let pos="?";try{pos=classific
   bits.push((P.p||0)<=-.4?"ama i giovani e il futuro, i vecchi non li vuole":(P.p||0)>=.6?"vuole vincere subito, i giovani non gli interessano":"equilibrato tra presente e futuro");
   if((P.cash||1)>=1.3)bits.push("attaccatissimo ai crediti");if((P.star||1)>=1.15)bits.push("innamorato delle stelle e dei grandi nomi");if((P.form||0)>=.3)bits.push("guarda la forma del momento");
   try{const rf=ruoloFisso(b);if(rf)bits.push(`fissato con ${rf==="C"?"i centri":rf==="G"?"le guardie":"le ali"}`)}catch(e){}
-  try{const pu=pupilli(b);if(pu.length)bits.push(`sogna da sempre ${pu.slice(0,3).join(", ")}`)}catch(e){}try{const ic=incedibile(b);if(ic)bits.push(`incedibile: ${ic}`)}catch(e){}
+  try{const pu=pupilli(b);if(pu.length)bits.push(`sogna da sempre ${pu.slice(0,3).join(", ")}`)}catch(e){}try{const m=umCtx(b);if(m)bits.push(m)}catch(e){}try{const ic=incedibile(b);if(ic)bits.push(`incedibile: ${ic}`)}catch(e){}
   const tic=(CVTIC[b]||[]).slice(0,4),ciao=(VOICE[b]||{}).ciao;
   return`${t.city?t.city+" ":""}${t.nick} (sigla ${b}, GM detto "${t.gm||"il GM"}", emoji ${VE(b)}, ${pos}° in classifica, ${saldo(b)} crediti): ${bits.join("; ")}.${tic.length?` Modi di dire tipici (ispirati alla mascotte): ${tic.map(x=>"«"+x+"»").join(" ")}`:""}${ciao?` Saluta con «${ciao}».`:""}`}
 const AI_VOCE=`- Ogni squadra ha la sua personalità: falla percepire quando c'entra (una battuta legata alla mascotte, al carattere, alle sue fissazioni, un modo di dire), senza esagerare e senza ripeterla in ogni messaggio. Due squadre diverse non devono sembrare la stessa persona.
@@ -4731,7 +4733,7 @@ function sfAvv(k){try{const p=pairs(k).find(x=>x.includes(ME));if(!p)return null
 const sfLive=()=>{const o=oggiUS();return[dAdd(o,-1),o].some(d=>(TV.days[d]||[]).some(g=>g[5]==="L"))};
 const sfH=t=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Rome",hour:"numeric",minute:"numeric",hourCycle:"h23"}).format(new Date(t)).split(":");return +p[0]+ +p[1]/60};
 /* di notte non si scrive (se non c'è niente in campo): il messaggio slitta alla mattina */
-function sfOra(t,...k){const h=sfH(t);if(h>=1.5&&h<7.5&&!sfLive())return t+Math.round((7.5-h)*36e5)+Math.round((10+rng("sfo",...k)*70)*60000);return t}
+function sfOra(t,...k){if(!isFinite(t))t=Date.now()+60000;const h=sfH(t);if(h>=1.5&&h<7.5&&!sfLive())return t+Math.round((7.5-h)*36e5)+Math.round((10+rng("sfo",...k)*70)*60000);return t}
 /* più messaggi di fila, come si scrive davvero: la pausa dipende da quanto è lungo il messaggio */
 function sfManda(b,L,t0,s){L=L.filter(x=>x&&(typeof x==="string"?x.trim():x.t));if(!L.length)return t0;let t=sfOra(t0,s);
   L.forEach((x,i)=>{const m=typeof x==="string"?{t:x}:x;if(i)t+=(m.dopo||0)+Math.round(2200+String(m.t).replace(/<[^>]+>/g,"").length*(110+rng("sfm",s,i)*120));sayAt(b,b,m.t,t,m.o||{})});return t}
@@ -4937,12 +4939,12 @@ function sfTick(){if(!G||!G.base||!ME||!BOT.length)return false;const V=SF(),D=V
   const k=curK();if(k<k0()||k>NT)return false;
   /* 1) fine turno (il turno prima, chiuso da poco) */
   for(const kk of[k-1,k]){if(kk<k0())continue;const W=week(kk);if(!W.closed||D["f"+kk]||dAdd(W.end,2)<o)continue;D["f"+kk]=1;const b=sfAvv(kk);if(!b)continue;
-    sfFine(b,kk,"sff"+kk+G.cfg.season,Math.max(now+Math.round(ritG(b,"sff",kk)/3),tsAt(dAdd(W.end,1),8,30+Math.floor(rng("sfft",kk)*60))));ch=true}
+    sfFine(b,kk,"sff"+kk+G.cfg.season,Math.max(now+Math.round(ritG(b,"sff",kk)/3),tsAt(dAdd(W.end,1),8,30)+Math.floor(rng("sfft",kk)*60)*60000));ch=true}
   const W=week(k),b=sfAvv(k);if(!b||W.closed)return ch;const s0="sf"+G.cfg.season+"_"+k;
   /* 2) il pronostico: il giorno prima o all'inizio del turno */
   if(!D["p"+k]&&((!W.started&&dAdd(o,1)>=W.start)||(W.started&&W.nights<=1))){D["p"+k]=1;sfPre(b,k,s0+"p",now+Math.max(30000,Math.round(ritG(b,s0)/3)));conta()}
   /* 3) la mattina dopo una notte (non l'ultima: quella è il finale) */
-  const dn=cvNight();if(dn&&dn>=W.start&&dn<W.end&&!D["n"+dn]&&W.started){D["n"+dn]=1;const T=sfTemp(b),pr=T==="secco"?.35:T==="moderato"?.5:.7;if(ok()&&rng("sfn",s0,dn)<pr){sfNotte(b,k,dn,s0+"n"+dn,Math.max(now+20000,tsAt(dAdd(dn,1),9,Math.floor(rng("sfnt",dn)*90))));conta()}}
+  const dn=cvNight();if(dn&&dn>=W.start&&dn<W.end&&!D["n"+dn]&&W.started){D["n"+dn]=1;const T=sfTemp(b),pr=T==="secco"?.35:T==="moderato"?.5:.7;if(ok()&&rng("sfn",s0,dn)<pr){sfNotte(b,k,dn,s0+"n"+dn,Math.max(now+20000,tsAt(dAdd(dn,1),9,0)+Math.floor(rng("sfnt",dn)*90)*60000));conta()}}
   /* 4) la vigilia dell'ultima notte: tutto quello che resta si gioca nello stesso giorno, e non è ancora iniziato */
   if(W.started&&!D["v"+k]&&!sfLive()){const S=sfStato(k,b);let dl=null,una=true;for(let i=0;i<W.len;i++){const d=dAdd(W.start,i),Lg=TV.days[d]||[];if(!Lg.length)continue;const resta=d>o||Lg.every(g=>g[5]!=="F"&&g[5]!=="L"&&g[5]!=="P");if(resta){if(dl)una=false;dl=d}}
     if(dl&&una&&S.nl===1&&W.nights>=2&&Math.abs(S.sa-S.sb)<60){D["v"+k]=1;if(ok()&&rng("sfv",s0)<.8){sfVig(b,k,dl,s0+"v",now+Math.max(30000,Math.round(ritG(b,s0,"v")/3)));conta()}}}
@@ -4957,6 +4959,220 @@ function sfTick(){if(!G||!G.base||!ME||!BOT.length)return false;const V=SF(),D=V
   /* pulizia: le chiavi vecchie della diretta */
   if(Object.keys(D).length>400)for(const x in D)if(/^(g|lg|lw|i)/.test(x)&&rng("sfcl",x)<.5)delete D[x];
   return ch||V.n[oi]!==n0}
+
+/* ============ BOT PIÙ UMANI (Francesco, 11/12/2026)
+   1) MEMORIA E RINFACCI: i bot si segnano quello che scrivi (pronostici, "X è incedibile", "X è scarso", "X è un fenomeno",
+      "ti faccio un'offerta") e te lo rinfacciano quando i fatti ti smentiscono, citando le tue parole. Si ricordano anche gli scambi che li hanno fregati.
+   4) IL RAPPORTO CON TE DURA NEL TEMPO: ogni bot ha una simpatia per te (da rancore ad amico) che si muove con scambi, sfide, insulti,
+      scuse, scommesse, patti e consigli. Cambia il tono, la voglia di scriverti e (di poco) il vantaggio che chiede negli scambi.
+   5) INIZIATIVE: ti chiedono un consiglio (tengo o vendo? lo prendo dai liberi?) e poi ti dicono com'è andata; ti passano soffiate
+      vere sugli altri; ti propongono patti contro un rivale ("niente affari con loro per tre settimane").
+   6) SCOMMESSE: l'avversario del turno ti propone una posta (o la proponi tu); a fine turno chi perde paga nel gruppo.
+   7) REAZIONI ALLE TUE MOSSE: chi ti affronta nota i tuoi rinforzi, chi volevi soffiare all'asta si lamenta, chi vede un rivale rinforzato da te protesta.
+   Le risposte normali ai tuoi messaggi restano quelle di sempre: qui si intercettano solo le risposte alle domande dei bot (sì/no, tienilo/vendilo) ============ */
+const UM=()=>{const C=CH();const U=C.um=C.um||{a:{},log:{},mem:[],scan:{},ask:{},bet:[],pat:[],par:[],n:{},dd:{},lastN:0};U.a=U.a||{};U.log=U.log||{};return U};
+const umQ=s=>H(String(s).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim().slice(0,90));
+const umNk=b=>TM[b].nick;
+const umOggi=()=>oggiIT();
+/* ---------- 4) il rapporto ---------- */
+function umAff(b,d,tx){if(!BOT.includes(b))return;const U=UM();U.a[b]=Math.max(-10,Math.min(10,(U.a[b]||0)+d));if(tx){const L=U.log[b]=U.log[b]||[];L.push({ts:Date.now(),tx,d:Math.round(d*10)/10});if(L.length>8)L.shift()}}
+const umA=b=>UM().a[b]||0;
+function umLab(b){const a=umA(b);return a>=6?["🤝","amico"]:a>=3?["🙂","in buoni rapporti"]:a<=-6?["😠","ce l'ha con te"]:a<=-3?["😒","freddo con te"]:["😐","neutro"]}
+function umBadge(b){try{const[e,l]=umLab(b);return`${e} ${l}`}catch(e){return""}}
+function umPerche(b){const L=(UM().log[b]||[]).slice(-3).reverse();return L.length?L.map(x=>`${x.d>0?"+":"−"} ${x.tx}`).join(" · "):"ancora niente di speciale"}
+/* negli scambi: con un amico si tratta più volentieri, con chi ce l'ha con te si paga di più (stessa regola per ogni persona vera) */
+const umTratta=b=>{const a=umA(b);return a>=6?-.012:a>=3?-.006:a<=-6?.02:a<=-3?.01:0};
+/* per l'AI: cosa si ricorda di te */
+function umCtx(b){try{const U=UM(),[,l]=umLab(b),M=U.mem.filter(m=>m.b===b).slice(-3).map(m=>`«${String(m.raw).slice(0,70)}»`);return`rapporto con l'utente: ${l} (${umPerche(b)})${M.length?`; frasi dell'utente che ricorda: ${M.join(" ")}`:""}`}catch(e){return""}}
+
+/* ---------- 1) memoria: cosa scrivi ---------- */
+const UMRX={prev:/(ti|vi) (batto|asfalto|distruggo|stendo|ammazzo|faccio a pezzi|faccio piangere|spazzo via|umilio)|vinco io|(stavolta|questa settimana|sto turno|questo turno) vinco|non hai (speranze|scampo|chance)|vincero|ti faccio neri?o|vi faccio neri/,
+ inc:/(incedibil|non (lo |la )?vendo|non si tocca|non lo cedo|intoccabil|non e in vendita|non lo do via|mai e poi mai)/,
+ scarso:/(scarso|bidone|sopravvalutat|pacco|brocco|non vale (niente|nulla)|e finito|un cesso|una pippa|inutile)/,
+ forte:/(fenomeno|mostro|fortissimo|campione|un affare|esplodera|esplode|top player|crack|mvp)/,
+ prom:/(ti (faccio|mando|propongo|preparo) (un |una )?(offerta|proposta)|ti scrivo (domani|dopo|stasera|piu tardi)|ci penso e ti (dico|faccio sapere)|ne riparliamo (domani|dopo|stasera))/};
+function umAvvK(b){const k=curK();for(const kk of[k,k+1]){if(kk<k0()||kk>NT)continue;try{if(week(kk).closed)continue;if(pairs(kk).some(p=>p.includes(ME)&&p.includes(b)))return kk}catch(e){}}return null}
+function umMem(m){const U=UM();U.mem=U.mem.filter(x=>!(x.tp===m.tp&&x.b===m.b&&x.n===m.n&&!x.done));U.mem.push({id:"m"+Date.now().toString(36)+Math.floor(rng("umid",m.raw,Date.now())*999),ts:Date.now(),...m});if(U.mem.length>60)U.mem=U.mem.slice(-60)}
+function umLeggi(th,m){const t=nrm(m.txt),raw=String(m.txt).replace(/<[^>]+>/g,"");if(t.length<4)return;const R=roseNow(),mine=R[ME]||[];
+  const bots=th==="GRP"?BOT.filter(b=>t.includes(nrm(umNk(b)))||t.includes(nrm(umNk(b)).replace(/s$/,""))):[th];
+  /* pronostico */
+  if(UMRX.prev.test(t)){const tg=th==="GRP"?(bots[0]||(()=>{const o=sfAvv(curK());return o})()):th;if(tg&&BOT.includes(tg)){const k=umAvvK(tg);if(k)umMem({tp:"prev",b:tg,k,raw})}}
+  /* frasi sui giocatori */
+  let nomi=[];try{const pool=[];ORD.forEach(x=>(R[x]||[]).forEach(n=>pool.push(n)));nomi=trovaNomi(m.txt,pool,mine).slice(0,2)}catch(e){}
+  nomi.forEach(n=>{const b=th==="GRP"?(BOT.find(x=>(R[x]||[]).includes(n))||sfAvv(curK())||BOT[0]):th;
+    if(UMRX.inc.test(t)&&mine.includes(n))umMem({tp:"inc",b,n,raw});
+    else if(UMRX.scarso.test(t)&&!/non (e|sembra) (scarso|un bidone)/.test(t))umMem({tp:"scarso",b,n,raw,avg:sfAvg(n)});
+    else if(UMRX.forte.test(t))umMem({tp:"forte",b,n,raw,avg:sfAvg(n)})});
+  if(th!=="GRP"&&UMRX.prom.test(t))umMem({tp:"prom",b:th,raw});
+  /* insulti e scuse muovono il rapporto */
+  try{const h=cvCaldo(m.txt);if(th!=="GRP"){if(h&&CV_CALDI.includes(h))umAff(th,-1.2,"mi hai insultato");else if(h==="scuse"&&umA(th)<0)umAff(th,.8,"mi hai chiesto scusa")}}catch(e){}}
+/* ---------- 1) i rinfacci ---------- */
+const UMX={
+ prevPerdi:{esaltato:["«{q}» 😂😂 Mi avevi scritto così. Com'è finita? {sa} a {sb} per me","Te lo rileggo, eh: «{q}». AHAHAH {risata}"],rabbioso:["«{q}». Parole tue. Il risultato invece dice {sa}-{sb} per me","Ricordi? «{q}». Ecco, la prossima volta stai zitto"],moderato:["Senza cattiveria, ma mi avevi scritto «{q}» 😄 Stavolta è andata a me","Ti ricordi «{q}»? Eh, il campo ha detto altro 😅"],umile:["Mi avevi scritto «{q}»… io ci avevo creduto, sai? 😇","«{q}» dicevi. Ma figurati, è stata fortuna la mia 🙈"],gufo:["«{q}». Lo vedi che le frasi così portano sfiga? 🧿","Mai dire «{q}» prima della fine. Mai. Ora lo sai 🤫"],analitico:["Verifica pronostici: tu «{q}». Esito {sa}-{sb} per me. Previsione sbagliata 📊"],secco:["«{q}». Eh.","«{q}». 😏"]},
+ prevVinci:{esaltato:["Ok, avevi detto «{q}» e l'hai fatto. STAVOLTA 😤"],rabbioso:["Sì, sì: «{q}». Hai vinto. Non fare il fenomeno"],moderato:["Avevi detto «{q}» e hai avuto ragione. Complimenti 🤝"],umile:["Avevi detto «{q}»: sei di parola. Come sempre 🙏"],gufo:["«{q}» e hai vinto. Hai un amuleto più forte del mio, ammettilo 🧿"],analitico:["Pronostico tuo («{q}»): corretto. Te lo riconosco 📊"],secco:["«{q}». Va bene, avevi ragione."]},
+ inc:["«{q}», mi avevi scritto. E adesso {n} lo dai via? 😂","Ma {n} non era incedibile? «{q}», parole tue 😏","Mi ero segnato «{q}». Durato poco, eh? 😂","Incedibile fino a ieri, eh? {n} ai {c}. Ricordatelo la prossima volta che mi dici «non si tocca» 😏"],
+ incMe:["Mi avevi detto «{q}»… e poi {n} l'hai dato proprio a me. Lo sapevo che avresti ceduto 😏","«{q}» dicevi. Ma con me non resisti 😎"],
+ scarso:["«{q}», scrivevi. {n} stanotte: {v} PDK. Scarso, eh? 😏","Ti ricordo le tue parole su {n}: «{q}». Ha appena fatto {v} 😂","{n} {v}. E tu dicevi «{q}». Rileggiti ogni tanto 😏"],
+ forte:["Il tuo «fenomeno» {n}: {v} in {m} minuti 😂 «{q}», dicevi","«{q}». {n} stanotte {v} in {m}'. Fenomeno proprio 😂","Mi avevi scritto «{q}». Stanotte {n} ha fatto {v}. Ti presto gli occhiali? 👓"],
+ prom:["Allora? «{q}», mi avevi detto. Sto ancora aspettando 😏","Ehi, ti eri dimenticato? «{q}». Io sono qui eh","Mi avevi scritto «{q}» qualche giorno fa. Cos'è, ci hai ripensato? 😄"],
+ fregato:["Ancora ci penso allo scambio di {n}. Da quando è da me fa {po} di media, prima faceva {pr}. Mi hai fregato, ammettilo 😒","Sai che {n} da quando l'ho preso da te è crollato a {po}? Bel pacco mi hai rifilato 😤","Ti ricordi lo scambio di {n}? Io sì. Ogni volta che guardo il tabellino 😒"],
+ freddo:["Ah, adesso ti ricordi di me? Dopo {perche}…","Mh. Ciao. ({perche}, ce l'ho ancora qui)","Guarda chi si rivede. Non ho dimenticato {perche}"],
+ amico:["Ehi, amico mio! {e}","Ciao frate! Sempre un piacere sentirti {e}","Eccolo! Dimmi tutto {e}"]};
+const umTq=(T,X)=>X[T]||X.moderato;
+/* ---------- 5) iniziative ---------- */
+const UMI={
+ tvAsk:["Ti chiedo un parere sincero: {n}. Nelle ultime 5 fa {f} di media, di solito ne fa {a}. Lo tengo o lo vendo?","Domanda da amico: {n} mi sta facendo impazzire ({f} nelle ultime 5, {a} di media). Tu lo terresti?","Ho un dubbio e mi fido di te: {n}. {f} di media ultimamente. Tengo o vendo?"],
+ tvAskSu:["Parere al volo: {n} sta girando a {f} nelle ultime 5 (di media fa {a}). Lo vendo adesso che vale tanto o lo tengo?","Secondo te {n} è da vendere ora che è caldo ({f} di media nelle ultime) o lo tengo?"],
+ faAsk:["Sto pensando di chiamare all'asta {n} dai liberi: {f} di media nelle ultime 5. Secondo te vale?","Tra i liberi mi piace {n}, viaggia a {f}. Dici che lo chiamo?","Tu prenderesti {n} dai liberi? {f} di media nelle ultime, ma non mi fido del tutto"],
+ sì:["Ok, mi fido. Ti dirò com'è andata 🤝","Va bene, seguo il tuo consiglio. Se va male ti vengo a cercare 😏","Grazie! Me lo segno: se va bene ti offro da bere 🍻"],
+ no:["Mmm, ok. Ci penso. Ti farò sapere","Dici? Va bene, ti ascolto. Poi vediamo chi ha ragione","Ok, grazie del consiglio. Me lo segno 😉"],
+ tvRag:["Ti ricordi {n}? Mi avevi detto di {cons}. Da allora fa {po} di media: avevi ragione 🤝","{n}: mi avevi consigliato di {cons}. {po} di media da quel giorno. Ti devo un favore 🙏"],
+ tvTorto:["Ti ricordi {n}? Mi avevi detto di {cons}. Da allora {po} di media. Grazie eh 😒","Ancora rido per il tuo consiglio su {n} («{cons}»). {po} di media da allora 🙄"],
+ faRag:["Mi avevi detto di {cons} {n}: da allora fa {po} di media. Avevi visto giusto 👏","{n}: {po} di media da quando mi hai dato il consiglio. Bravo, occhio lungo"],
+ faTorto:["Mi avevi detto di {cons} {n}. Da allora {po} di media. Non chiedermi più niente 😂","{n} a {po} di media dopo il tuo consiglio di {cons}. Mai più 😤"],
+ pup:["Psst. Te lo dico perché mi stai simpatico: i {c} sognano il tuo {n} da inizio anno. Se mai lo vendi, fatteli pagare cari 😉","Una soffiata: i {c} hanno messo gli occhi sul tuo {n}. Lo so per certo 🤫 Tienilo a mente se ti scrivono","Occhio: i {c} vogliono {n}. Non dirgli che te l'ho detto 🤐"],
+ vende:["Soffiata: i {c} hanno deciso di ricostruire. Vendono i veterani: {n} ({e} anni, {a} di media) potrebbe costare meno di quanto pensi 👀","Lo sai che i {c} stanno smontando la squadra? {n} è sul mercato, fidati. Io ci farei un pensiero"],
+ cassa:["Informazione riservata: i {c} hanno {cr} crediti in cassa e cercano {r}. Se hai {r} da vendere, è il momento 💰","I {c} sono pieni di crediti ({cr}) e gli manca {r}. Hai capito cosa intendo 😏"],
+ patto:["Ti propongo una cosa: i {c} mi stanno col fiato sul collo in classifica. Promettimi che per tre settimane non fai affari con loro. Io in cambio ti tratto meglio. Ci stai?","Patto tra noi: niente scambi con i {c} fino al {fine}. Mi stanno troppo vicino in classifica e non voglio che si rinforzino. Affare?","Senti, i {c} sono il mio incubo quest'anno. Fino al {fine} non dargli niente, ok? Io me lo ricordo e ti ripago 🤝"],
+ pattoSì:["Patto! 🤝 Fino al {fine}. Mi fido","Sei un amico. Me lo segno: niente affari con i {c} fino al {fine} 🤝"],
+ pattoNo:["Ok, come vuoi. Me lo ricordo però 😒","Peccato. Pensavo fossimo dalla stessa parte"],
+ pattoRotto:["Avevamo un patto: niente affari con i {c}. E tu cosa fai? Ci fai uno scambio. Bravo, complimenti 😡","Mi avevi promesso: niente scambi con i {c}. Me lo ricorderò a lungo. Molto a lungo 😠","Pensavo fossi di parola. Il patto sui {c} valeva zero, evidentemente"],
+ pattoOk:["Patto rispettato fino in fondo: niente affari con i {c}. Sei di parola, ti rispetto 🤝","Tre settimane e hai mantenuto il patto sui {c}. Me lo ricordo, quando tratteremo 😉"],
+ ciao:["Ehi! Bella vittoria nel turno {k} 💪 Come va la squadra?","Ciao! Ho visto il tuo turno {k}, bel colpo. Ci sentiamo per il mercato? {e}"],
+ ciaoP:["Ciao! Ho visto il turno {k}… dai, ci si rifà subito 💪","Ehi, tutto ok? Turno {k} storto, capita. Se ti serve qualcosa dal mercato scrivimi {e}"],
+ ciaoN:["Frate, come butta? Io qui a soffrire con la mia squadra 😅 Tu?","Ciao! Niente di che, solo per salutarti {e} Come va?"]};
+function umRuoloManca(c){const R=(roseNow()[c]||[]).filter(n=>PL[n]),q={G:0,F:0,C:0};R.forEach(n=>q[PL[n].r]=(q[PL[n].r]||0)+1);const r=["C","G","F"].find(x=>q[x]<DQ[x]);return r?{C:"un centro",G:"una guardia",F:"un'ala"}[r]:null}
+function umIniziativa(s){const U=UM(),R=roseNow(),mine=(R[ME]||[]).filter(n=>PL[n]),now=Date.now(),O=[];const amici=BOT.filter(b=>umA(b)>=1),parla=b=>umA(b)>-4;
+  const pickB=(L,k)=>{L=L.filter(parla);if(!L.length)return null;const w=L.map(b=>1+Math.max(0,umA(b))/3+TM[b].P.act);let x=rng("umpb",s,k)*w.reduce((a,v)=>a+v,0);for(let i=0;i<L.length;i++){x-=w[i];if(x<=0)return L[i]}return L[L.length-1]};
+  /* soffiata: un altro bot sogna un tuo giocatore */
+  try{for(const c of BOT){const pu=(pupilli(c)||[]).filter(n=>mine.includes(n));if(pu.length){const b=pickB(BOT.filter(x=>x!==c&&!U.dd["pup"+c+pu[0]]),"pup");if(b)O.push({w:2,tp:"pup",b,c,n:pu[0]});break}}}catch(e){}
+  /* soffiata: chi ricostruisce vende i veterani */
+  try{const c=BOT.filter(x=>statoB(x).f==="vende").sort((x,y)=>rng("umv",s,x)-rng("umv",s,y))[0];if(c){const n=(R[c]||[]).filter(n=>PL[n]&&PL[n].age>=28&&sfAvg(n)>=20&&!injOut2(n)).sort((p,q)=>sfAvg(q)-sfAvg(p))[0];const b=n&&pickB(BOT.filter(x=>x!==c),"ve");if(b&&!U.dd["ve"+n])O.push({w:1.2,tp:"vende",b,c,n})}}catch(e){}
+  /* soffiata: chi ha crediti e un buco */
+  try{const c=BOT.filter(x=>saldo(x)>=50&&umRuoloManca(x)).sort((x,y)=>saldo(y)-saldo(x))[0];const b=c&&pickB(BOT.filter(x=>x!==c),"ca");if(b&&!U.dd["ca"+c+oggiUS().slice(0,7)])O.push({w:1,tp:"cassa",b,c,r:umRuoloManca(c)})}catch(e){}
+  /* consiglio: tengo o vendo (giocatore in calo o in fiamme) */
+  try{const L=[];BOT.forEach(b=>(R[b]||[]).forEach(n=>{const f=sfF5(n),a=sfAvg(n);if(f==null||a<18||injOut2(n))return;if(f<=a*.72||f>=a*1.3)L.push({b,n,f,a,su:f>a})}));const x=L.filter(z=>parla(z.b)&&!U.dd["tv"+z.n]).sort((p,q)=>(umA(q.b)-umA(p.b))+rng("umtv",s,p.n)-rng("umtv",s,q.n))[0];if(x)O.push({w:1.5,tp:"tv",...x})}catch(e){}
+  /* consiglio: lo prendo dai liberi? */
+  try{const fa=liberi().filter(o=>!o.fuori&&PL[o.n]).map(o=>({n:o.n,f:sfF5(o.n)})).filter(z=>z.f!=null&&z.f>=22).sort((p,q)=>q.f-p.f)[0];const b=fa&&pickB(BOT.filter(x=>saldo(x)>=15),"fa");if(b&&!U.dd["fa"+fa.n])O.push({w:1.1,tp:"fa",b,n:fa.n,f:fa.f})}catch(e){}
+  /* patto contro chi gli sta col fiato sul collo */
+  try{if(!U.pat.some(p=>p.stato==="on")&&effK()<=NREG){const st=classifica();for(let i=0;i<Math.min(st.length-1,10);i++){const b=st[i].t,c=st[i+1].t,c2=i>0?st[i-1].t:null;for(const[x,y]of[[b,c],[c,b],...(c2?[[b,c2]]:[])]){if(!BOT.includes(x)||y===ME||x===ME||!parla(x)||U.dd["pt"+x+y])continue;if(Math.abs(st.findIndex(z=>z.t===x)-st.findIndex(z=>z.t===y))<=1&&umA(x)>-2){O.push({w:.9,tp:"patto",b:x,c:y});i=99;break}}}}}catch(e){}
+  /* un amico si fa sentire */
+  try{const b=amici.filter(x=>umA(x)>=5).sort((x,y)=>umA(y)-umA(x))[0];if(b&&!U.dd["ci"+b+oggiUS()])O.push({w:.7,tp:"ciao",b})}catch(e){}
+  const L=O.filter(x=>x.tp!==U.lastI);if(!L.length)return false;let x=rng("umi",s)*L.reduce((a,o)=>a+o.w,0),z=L[0];for(const o of L){x-=o.w;if(x<=0){z=o;break}}
+  const b=z.b,t0=now+Math.round(ritD(b,s)*3)+20000,T=sfTemp(b),pre=umA(b)>=5?pk(["Ehi amico,","Frate,","Ciao!"],"cvumpre",s)+" ":"",O2={c:z.c?umNk(z.c):"",n:z.n?cvP(z.n):"",e:VE(b)};U.lastI=z.tp;
+  if(z.tp==="pup"){U.dd["pup"+z.c+z.n]=1;sfManda(b,[pre+fill(pk(UMI.pup,"cvumpu",s),O2)],t0,s);umAff(b,.3,"")}
+  else if(z.tp==="vende"){U.dd["ve"+z.n]=1;sfManda(b,[pre+fill(pk(UMI.vende,"cvumve",s),{...O2,e:PL[z.n].age,a:f1(sfAvg(z.n))})],t0,s)}
+  else if(z.tp==="cassa"){U.dd["ca"+z.c+oggiUS().slice(0,7)]=1;sfManda(b,[pre+fill(pk(UMI.cassa,"cvumca",s),{...O2,cr:saldo(z.c),r:z.r})],t0,s)}
+  else if(z.tp==="tv"){U.dd["tv"+z.n]=1;U.ask[b]={tp:"tv",n:z.n,ts:now,pre:z.f,su:z.su};sfManda(b,[pre+fill(pk(z.su?UMI.tvAskSu:UMI.tvAsk,"cvumtv",s),{...O2,f:f1(z.f),a:f1(z.a)})],t0,s)}
+  else if(z.tp==="fa"){U.dd["fa"+z.n]=1;U.ask[b]={tp:"fa",n:z.n,ts:now,pre:z.f};sfManda(b,[pre+fill(pk(UMI.faAsk,"cvumfa",s),{...O2,f:f1(z.f)})],t0,s)}
+  else if(z.tp==="patto"){U.dd["pt"+b+z.c]=1;const fine=new Date(now+21*864e5).toLocaleDateString("it-IT",{day:"numeric",month:"long"});U.ask[b]={tp:"patto",c:z.c,ts:now,fine};sfManda(b,[pre+fill(pk(UMI.patto,"cvumpt",s),{...O2,fine})],t0,s)}
+  else if(z.tp==="ciao"){U.dd["ci"+b+oggiUS()]=1;const k=curK()-1;let r=null;try{if(k>=k0()){const W=week(k),p=pairs(k).find(q=>q.includes(ME));if(W.closed&&p){const av=p[0]===ME?p[1]:p[0];r=(squadra(k,ME,W).score||0)>(squadra(k,av,W).score||0)?"V":"P"}}}catch(e){}sfManda(b,[fill(pk(r==="V"?UMI.ciao:r==="P"?UMI.ciaoP:UMI.ciaoN,"cvumci"+r,s),{k:kL(Math.max(1,k)),e:VE(b)})],t0,s)}
+  return true}
+
+/* ---------- 6) scommesse ---------- */
+const UMB={st:{frase:"chi perde scrive nel gruppo «{w} è più forte di me»",pizza:"chi perde offre una pizza a tutto il gruppo 🍕",complimenti:"chi perde fa i complimenti all'altro nel gruppo, davanti a tutti",forza:"chi perde scrive nel gruppo «Forza {w}!»"},
+ prop:{esaltato:["Facciamola interessante: scommessa? {st}. Ci stai o hai paura? 😈","Scommettiamo! {st}. Dai che è divertente 🔥"],rabbioso:["Ti va una scommessa? {st}. Io non ho dubbi","Scommessa: {st}. Se hai il coraggio"],moderato:["Ti va una scommessa per ridere? {st} 😄"],umile:["Una scommessina simpatica? {st}. Tanto perdo io 😇"],gufo:["Lo so, porta sfiga… ma ci sto: scommessa? {st} 🤞"],analitico:["Proposta: scommessa. {st}. Al {pw}% non è un azzardo, per me 📊"],secco:["Scommessa? {st}."]},
+ acc:["Andata 🤝 Me lo segno. A fine turno si paga","Perfetto, scommessa accettata. Niente scuse dopo 😏","Ci sto. Screen fatto, così non te lo rimangi 📸"],
+ rif:["Paura, eh? 😏","Ok, ok… pollo 🐔😂","Va bene, ne riparliamo quando avrai coraggio"],
+ noSett:["Scommettere su cosa? Questa settimana non ci affrontiamo. Quando tocca a noi, se vuoi, ne riparliamo 😏","Non giochiamo contro adesso. Tienila per quando ci sfidiamo 😉"],
+ gufoNo:["No no no, scommesse no: porta sfiga 🧿 Già è tanto che ti rispondo"],
+ vinta:["Scommessa vinta 😏 Adesso paga: {st2}. Ti aspetto nel gruppo","Ehi! Ti ricordi la scommessa? {st2}. Il gruppo aspetta 😂","Si paga, amico: {st2} 😎"],
+ pagato:["Pagato! Così si fa, {me} è di parola 👏😂","Avete letto tutti? Scommessa pagata 😂 Grazie {me}","Ecco, bravo {me}. Screen fatto 📸😂"],
+ nonPaga:["Ragazzi, {me} aveva scommesso con me e non paga 🤡 Segnatevelo","Annuncio: {me} perde le scommesse e poi sparisce 🤡","{me} mi deve ancora pagare la scommessa. Fate voi 😒"],
+ svicola:["Dai, la scommessa era per ridere, no? 😅","Ma la scommessa valeva davvero? Pensavo scherzassimo…"],
+ paga:{frase:["Lo ammetto davanti a tutti: {me} è più forte di me. Scommessa persa 😤","«{me} è più forte di me». Ecco, l'ho scritto. Contenti? 😩"],pizza:["🍕 Pizza offerta a tutti da me: ho perso la scommessa con {me}. Margherita, non esagerate","🍕🍕 Pizza per tutti, pago io. Scommessa persa con {me} 😩"],complimenti:["Complimenti a {me}: ha vinto il turno contro di me e la scommessa. Bravo 👏","Davanti a tutti: complimenti {me}. Meritato. Scommessa pagata 👏"],forza:["Forza {mn}! … ecco, l'ho detto. Scommessa pagata 😩","FORZA {mn}. Contento? Scommessa persa 🙄"]}};
+const umSt=(st,w)=>fill(UMB.st[st],{w:!w?"chi vince":w===ME?TM[ME].nick:umNk(w)});
+function umPagaRx(st,b){const n=nrm(umNk(b)),c=nrm(TM[b].city||"");return st==="pizza"?/pizza|🍕/:st==="complimenti"?/complimenti|bravo|bravi|chapeau|onore/:st==="forza"?new RegExp("forza "+n.split(" ")[0]):new RegExp(`(${n.split(" ")[0]}${c?"|"+c.split(" ")[0]:""}).*piu fort|piu fort.*(${n.split(" ")[0]})`)}
+function umPropBet(b,k,s){const U=UM();if(U.bet.some(x=>x.k===k&&x.b===b))return false;const T=sfTemp(b),pr={esaltato:.8,rabbioso:.65,analitico:.45,umile:.35,moderato:.3,secco:.25,gufo:.12}[T]||.3;if(rng("umbp",s)>=pr)return false;
+  const st=pk(["frase","frase","pizza","complimenti","forza"],"umbs",s),pw=wpTurno(k,b,ME);U.ask[b]={tp:"bet",k,st,ts:Date.now()};
+  sfManda(b,[fill(pk(umTq(T,UMB.prop),"cvumbp"+T,s),{st:umSt(st,null),pw:pw==null?50:pw})],Date.now()+Math.round(ritD(b,s)*4)+45000,s);return true}
+/* ---------- le risposte alle domande dei bot (prima delle risposte normali) ---------- */
+const UMSI=/^(si|s|ok|okay|va bene|certo|ci sto|accetto|andata|dai|perche no|volentieri|assolutamente|vai|fallo|d accordo|daccordo|promesso|prometto|ovvio|sicuro|affare fatto|affare|deal|yes)( |$)|ci sto|accetto|promesso|d accordo/,
+ UMNO=/^(no|nah|non ci sto|lascia|meglio di no|non mi va|neanche|manco|mai|nope|passo|nemmeno)( |$)|non ci sto|non prometto|lascia perdere|meglio di no/;
+function umRisposta(b,t0){if(!BOT.includes(b))return false;const U=UM(),t=nrm(t0),A=U.ask[b],now=Date.now(),T=sfTemp(b),s="umr"+b+now;
+  /* scommessa proposta da te */
+  if(/scommettiamo|facciamo una scommessa|scommessa( |$)|ci scommettiamo|una scommess|chi perde (paga|scrive|offre|fa)/.test(t)&&!(A&&A.tp==="bet")){const k=umAvvK(b);
+    if(!k){sayAt(b,b,pk(UMB.noSett,"cvumns",s),now+ritD(b,s));return true}
+    if(U.bet.some(x=>x.k===k&&x.b===b)){sayAt(b,b,"La scommessa c'è già, frate. A fine turno si paga 😏",now+ritD(b,s));return true}
+    if(T==="gufo"||(T==="moderato"&&rng("umbm",s)<.4)){sayAt(b,b,T==="gufo"?pk(UMB.gufoNo,"umgn",s):"Mah, scommesse no dai. Giochiamo e basta 🤝",now+ritD(b,s));return true}
+    const st=/pizza/.test(t)?"pizza":/complimenti/.test(t)?"complimenti":/forza/.test(t)?"forza":"frase";U.bet.push({k,b,st,ts:now});umAff(b,.2,"");
+    sayAt(b,b,`${pk(["Ci sto!","Accetto 😈","Andata!","Scommessa accettata 🤝"],"umba",s)} Turno ${kL(k)}: ${umSt(st,null)}. ${pk(UMB.acc,"cvumac",s)}`,now+ritD(b,s));return true}
+  if(!A||now-A.ts>36*36e5)return false;
+  const si=UMSI.test(t),no=UMNO.test(t);
+  if(A.tp==="bet"){if(!si&&!no)return false;delete U.ask[b];if(si){U.bet.push({k:A.k,b,st:A.st,ts:now});umAff(b,.3,"hai accettato la mia scommessa");sayAt(b,b,pk(UMB.acc,"cvumac",s),now+ritD(b,s))}else{umAff(b,-.2,"");sayAt(b,b,pk(UMB.rif,"cvumrf",s),now+ritD(b,s))}return true}
+  if(A.tp==="patto"){if(!si&&!no)return false;delete U.ask[b];if(si){U.pat.push({b,c:A.c,ts:now,fine:now+21*864e5,stato:"on",fineT:A.fine});umAff(b,1,"abbiamo fatto un patto");sayAt(b,b,fill(pk(UMI.pattoSì,"cvumps",s),{c:umNk(A.c),fine:A.fine}),now+ritD(b,s))}else{umAff(b,-.5,"non hai voluto fare il patto");sayAt(b,b,pk(UMI.pattoNo,"cvumpn",s),now+ritD(b,s))}return true}
+  if(A.tp==="tv"){const tieni=/tien|non (lo |la )?vend|non cederlo|resta|aspetta|pazienza/.test(t),vendi=!tieni&&/vend|cedi|cederlo|liberati|via |scambia|sbologna|molla/.test(t);if(!tieni&&!vendi)return false;delete U.ask[b];U.par.push({b,tp:"tv",n:A.n,cons:tieni?"tenerlo":"venderlo",pre:A.pre,ts:now});umAff(b,.4,"mi hai dato un consiglio");sayAt(b,b,pk(tieni?UMI.sì:UMI.no,"cvumtvr",s),now+ritD(b,s));return true}
+  if(A.tp==="fa"){const prendi=/prendil|chiamal|vai|si |^si$|vale|compral/.test(t)&&!/non (lo )?(prendere|chiamare|vale)|lascia/.test(t),lascia=/lascia|non (lo )?(prendere|chiamare|vale)|^no|meglio di no|evita/.test(t);if(!prendi&&!lascia)return false;delete U.ask[b];U.par.push({b,tp:"fa",n:A.n,cons:prendi?"prendere":"lasciar perdere",pre:A.pre,ts:now});umAff(b,.4,"mi hai dato un consiglio");sayAt(b,b,pk(prendi?UMI.sì:UMI.no,"cvumfar",s),now+ritD(b,s));return true}
+  return false}
+
+/* ---------- il giro ---------- */
+function umTick(){if(!G||!G.base||!ME||!BOT.length)return false;const U=UM(),C=CH(),now=Date.now(),o=oggiUS(),oi=umOggi();let ch=false;const s0="um"+G.cfg.season;
+  const cnt=()=>U.n[oi]||0,usa=()=>{U.n[oi]=cnt()+1;ch=true};for(const x in U.n)if(x<dAdd(oi,-3))delete U.n[x];
+  const vivo=()=>{const h=sfH(now);return h>=9.5&&h<23};
+  /* il rapporto si raffredda piano verso il neutro (una volta al giorno) */
+  if(U.dec!==oi){U.dec=oi;for(const b in U.a){U.a[b]*=.97;if(Math.abs(U.a[b])<.05)delete U.a[b]}ch=true}
+  /* 1) leggo i tuoi messaggi nuovi */
+  for(const th of["GRP",...BOT]){const L=C.th[th]||[],last=U.scan[th]||0;if(!U.scan[th]){U.scan[th]=L.length?L[L.length-1].ts:now;continue}const nuovi=L.filter(m=>m.f===ME&&m.ts>last&&m.k==="t");if(!nuovi.length)continue;U.scan[th]=Math.max(...nuovi.map(m=>m.ts));ch=true;
+    nuovi.forEach(m=>{try{umLeggi(th,m)}catch(e){console.error(e)}});
+    /* chi ce l'ha con te te lo fa capire; chi ti vuole bene ti saluta */
+    if(th!=="GRP"){const a=umA(th),m=nuovi[nuovi.length-1];if(a<=-6&&!U.dd["fr"+th+oi]&&now-m.ts<6e4){U.dd["fr"+th+oi]=1;const p=(U.log[th]||[]).filter(x=>x.d<0).slice(-1)[0];sayAt(th,th,fill(pk(UMX.freddo,"cvumfr",th,oi),{perche:p?p.tx:"quello che è successo"}),m.ts+1200)}
+      else if(a>=6&&!U.dd["am"+th+oi]&&now-m.ts<6e4&&rng("umam",th,oi)<.5){U.dd["am"+th+oi]=1;sayAt(th,th,fill(pk(UMX.amico,"cvumam",th,oi),{e:VE(th)}),m.ts+1200)}}}
+  /* 7) le tue mosse: news nuove */
+  if(!U.lastN){U.lastN=now;ch=true}
+  const NW=(G.news||[]).filter(x=>x.x&&x.ts>U.lastN).sort((a,b)=>a.ts-b.ts);let reaz=0;
+  for(const x of NW){U.lastN=Math.max(U.lastN,x.ts);ch=true;const e=x.x,s=s0+"n"+(x.id||x.ts);
+    if(e.ev==="tr"&&(e.a===ME||e.b===ME)){const p=e.a===ME?e.b:e.a,got=e.a===ME?e.ricevi:e.da,gave=e.a===ME?e.da:e.ricevi;umAff(p,1.2,"abbiamo fatto affari");
+      /* il patto con un altro bot */
+      U.pat.filter(z=>z.stato==="on"&&z.c===p).forEach(z=>{z.stato="rotto";umAff(z.b,-4,`hai tradito il patto sui ${umNk(p)}`);sfManda(z.b,[fill(pk(UMI.pattoRotto,"cvumpr",s),{c:umNk(p)})],now+Math.round(ritD(z.b,s)*3)+30000,s+"pr")});
+      /* "incedibile" */
+      for(const n of gave){const m=U.mem.find(y=>y.tp==="inc"&&y.n===n&&!y.done);if(m){m.done=1;const b=m.b===p||!BOT.includes(m.b)?p:m.b;if(BOT.includes(b)){sfManda(b,[fill(pk(b===p?UMX.incMe:UMX.inc,"cvumin",s),{q:umQ(m.raw),n:cvP(n),c:umNk(p)})],now+Math.round(ritD(b,s)*4)+40000,s+"in")}break}}
+      /* l'avversario del turno nota i rinforzi */
+      if(reaz<2){const k=curK(),av=sfAvv(k);if(av&&av!==p&&!week(k).closed&&rng("umav",s)<.7){reaz++;const T=sfTemp(av),g=cvP(got[0]);sfManda(av,[pk({esaltato:[`Hai preso ${g} proprio la settimana che giochi contro di me? Paura, eh? 😂`,`${g}? Ahah, ti stai preparando per me 😎 Non basta`],rabbioso:[`${g} proprio adesso. Pensi che ti basti contro di me? Vedremo`,`Ti sei rinforzato con ${g}. Bene, così quando ti batto vale di più`],moderato:[`Ho visto ${g}, bel colpo. Proprio nella settimana contro di me, eh 😄`],umile:[`Hai preso ${g}? Ecco, ora vinci sicuro. Come se servisse 😇`],gufo:[`${g} da te proprio questa settimana. Spero che si ambienti… con calma 🧿`],analitico:[`${g}: alza la tua proiezione di qualche punto. Ho già aggiornato il modello 📊`],secco:[`${g}. Ok. 😏`]}[T]||[`Hai preso ${g}? Vedremo`],"cvumav"+T,s)],now+Math.round(ritD(av,s)*5)+60000,s+"av")}}
+      /* hai rinforzato il rivale di qualcuno */
+      if(reaz<3&&gave.some(n=>sfAvg(n)>=22)){let st=[];try{st=classifica()}catch(er){}const pp=st.findIndex(z=>z.t===p);const r=BOT.filter(b=>b!==p&&(((typeof rivali==="function")&&rivali(b).includes(p))||(pp>=0&&Math.abs(st.findIndex(z=>z.t===b)-pp)<=1))).sort((a,b)=>rng("umrv",s,a)-rng("umrv",s,b))[0];
+        if(r&&rng("umrv2",s)<.6){reaz++;umAff(r,-.8,`hai rinforzato i ${umNk(p)}`);const g=cvP(gave.filter(n=>sfAvg(n)>=22)[0]);sfManda(r,[pk([`Hai dato ${g} ai ${umNk(p)}? Proprio a loro, che mi stanno col fiato sul collo? Grazie eh 😒`,`Mi spieghi perché rinforzi i ${umNk(p)}? ${g} da loro adesso fa paura. Me lo segno 😤`,`${g} ai ${umNk(p)}… tra tutte le squadre proprio loro. Ok, ok 🙄`],"cvumrv",s)],now+Math.round(ritD(r,s)*6)+90000,s+"rv")}}}
+    else if(e.ev==="vinta"&&e.t===ME&&reaz<3){const A=(G.aste||[]).filter(a=>a.n===e.n).slice(-1)[0],fan=A&&A.max?BOT.filter(b=>(A.max[b]||0)>0).sort((p,q)=>(A.max[q]||0)-(A.max[p]||0)):[];const b=fan[0];
+      if(b){reaz++;umAff(b,-.5,`mi hai soffiato ${e.n} all'asta`);sfManda(b,[pk([`Mi hai soffiato ${cvP(e.n)} all'ultimo 😤 Ci avevo messo gli occhi da giorni`,`${cvP(e.n)} a te per ${e.v} crediti… io ero arrivato a ${A.max[b]}. Me la lego al dito`,`Complimenti per ${cvP(e.n)}. Lo volevo io. Te lo ricorderò 😒`],"cvumas",s)],now+Math.round(ritD(b,s)*5)+60000,s+"as")}}
+    else if(e.ev==="sp"&&e.t===ME&&reaz<3){const av=sfAvv(curK());if(av&&!week(curK()).closed&&rng("umsp",s)<.5){reaz++;sfManda(av,[pk([`Speciale proprio adesso? ${cvP(e.in)} dentro… ti sei spaventato 😏`,`Ho visto la speciale: ${cvP(e.in)}. Cerchi rinforzi per battermi? 😂`],"cvumsp",s)],now+Math.round(ritD(av,s)*5)+60000,s+"sp")}}}
+  /* 1) rinfacci: i fatti che smentiscono le tue frasi */
+  const R=roseNow();
+  for(const m of U.mem){if(m.done)continue;if(now-m.ts>30*864e5){m.done=1;ch=true;continue}const s=s0+m.id;
+    if(m.tp==="prev"){const W=week(m.k);if(!W.closed)continue;m.done=1;ch=true;const A=squadra(m.k,m.b,W).score||0,B=squadra(m.k,ME,W).score||0,T=sfTemp(m.b);if(!pairs(m.k).some(p=>p.includes(ME)&&p.includes(m.b)))continue;
+      const perso=B<A;if(rng("umpv",s)<(perso?.9:.55))sfManda(m.b,[fill(pk(umTq(T,perso?UMX.prevPerdi:UMX.prevVinci),"cvumpv"+T,s),{q:umQ(m.raw),sa:f1(A),sb:f1(B),risata:risata(s)})],Math.max(now+60000,tsAt(dAdd(W.end,1),9,40)+Math.floor(rng("umpvt",s)*80)*60000),s);continue}
+    if(m.tp==="scarso"||m.tp==="forte"){const G2=(PL[m.n]&&PL[m.n].g||[]).filter(x=>!x.lv&&x.min>0&&Date.parse(x.d+"T23:59:00-05:00")>m.ts);if(!G2.length)continue;const a=m.avg||sfAvg(m.n),x=m.tp==="scarso"?G2.find(y=>y.v>=Math.max(38,a*1.5)):G2.find(y=>y.min>=20&&y.v<=a*.45);
+      if(!x){if(G2.length>=8){m.done=1;ch=true}continue}m.done=1;ch=true;const own=BOT.find(b=>(R[b]||[]).includes(m.n)),b=m.tp==="scarso"?(own||m.b):(BOT.includes(m.b)?m.b:own);if(!b||!BOT.includes(b))continue;
+      sfManda(b,[fill(pk(UMX[m.tp],"cvum"+m.tp,s),{q:umQ(m.raw),n:cvP(m.n),v:f1(x.v),m:Math.round(x.min)})],now+Math.round(ritD(b,s)*4)+30000,s);continue}
+    if(m.tp==="prom"){if(now-m.ts<46*36e5)continue;m.done=1;ch=true;if(!BOT.includes(m.b))continue;const fatto=(C.th[m.b]||[]).some(y=>y.f===ME&&y.ts>m.ts+60000&&String(y.txt).length>8)||(G.offerte||[]).some(y=>y.b===m.b&&(y.ts||0)>m.ts);if(fatto||!vivo()||rng("umpr",s)>=.7)continue;
+      sfManda(m.b,[fill(pk(UMX.prom,"cvumpr",s),{q:umQ(m.raw)})],now+30000,s)}}
+  /* 1) gli scambi che li hanno fregati: se lo ricordano */
+  try{if(vivo())for(const mv of G.mosse||[]){if(mv.tipo!=="tr"||now-(mv.ts||0)>45*864e5||now-(mv.ts||0)<10*864e5)continue;const side=mv.a===ME?"a":mv.b===ME?"b":null;if(!side)continue;const b=side==="a"?mv.b:mv.a,got=side==="a"?mv.da:mv.ricevi;if(!BOT.includes(b)||U.dd["fg"+(mv.id||mv.ts)])continue;
+    for(const n of got){const x=pdkPrimaDopo(n,mv.ts);if(x.pre&&x.post!=null&&x.nb>=5&&x.post<x.pre*.72){U.dd["fg"+(mv.id||mv.ts)]=1;ch=true;umAff(b,-2.5,`lo scambio di ${n} mi ha fregato`);if(cnt()<3){usa();sfManda(b,[fill(pk(UMX.fregato,"cvumfg",n),{n:cvP(n),po:f1(x.post),pr:f1(x.pre)})],now+40000,"fg"+n)}break}}}}catch(e){}
+  /* 5) i consigli: dopo 7-12 giorni ti dicono com'è andata */
+  for(const p of U.par){if(p.done||now-p.ts<7*864e5)continue;const G2=(PL[p.n]&&PL[p.n].g||[]).filter(x=>!x.lv&&x.min>0&&Date.parse(x.d+"T23:59:00-05:00")>p.ts);if(G2.length<3&&now-p.ts<14*864e5)continue;p.done=1;ch=true;if(G2.length<3)continue;
+    const po=G2.reduce((a,x)=>a+x.v,0)/G2.length,meglio=po>=p.pre*1.1,peggio=po<=p.pre*.9;if(!meglio&&!peggio)continue;const s=s0+"par"+p.n;
+    const ragione=p.tp==="tv"?(p.cons==="tenerlo"?meglio:peggio):(p.cons==="prendere"?meglio:peggio);umAff(p.b,ragione?1:-.6,ragione?`il tuo consiglio su ${p.n} era giusto`:`il tuo consiglio su ${p.n} era sbagliato`);
+    const key=(p.tp==="tv"?"tv":"fa")+(ragione?"Rag":"Torto");sfManda(p.b,[fill(pk(UMI[key],"cvum"+key,s),{n:cvP(p.n),cons:p.cons,po:f1(po)})],now+45000,s)}
+  /* 5) i patti: scadono */
+  for(const z of U.pat){if(z.stato!=="on"||now<z.fine)continue;z.stato="ok";ch=true;umAff(z.b,2,`hai rispettato il patto sui ${umNk(z.c)}`);sfManda(z.b,[fill(pk(UMI.pattoOk,"cvumpk",z.ts),{c:umNk(z.c)})],now+40000,"pk"+z.ts)}
+  for(const b in U.ask){if(now-U.ask[b].ts>36*36e5){delete U.ask[b];ch=true}}
+  /* 6) scommesse: proposta dell'avversario, e chi perde paga */
+  try{const k=curK(),W=week(k),av=sfAvv(k);if(av&&!W.closed&&!U.dd["bp"+k]&&((!W.started&&dAdd(o,1)>=W.start)||(W.started&&W.nights<=1))&&vivo()){U.dd["bp"+k]=1;ch=true;if(umPropBet(av,k,s0+"bp"+k))usa()}}catch(e){}
+  for(const z of U.bet){if(z.fin==="ok")continue;const W=week(z.k);if(!W.closed)continue;const s=s0+"bet"+z.k+z.b;
+    if(!z.fin){const A=squadra(z.k,z.b,W).score||0,B=squadra(z.k,ME,W).score||0;z.win=A>B?z.b:ME;z.fin="att";z.tsF=Math.max(now,tsAt(dAdd(W.end,1),10,Math.floor(rng("umbt",s)*60)));ch=true;
+      if(z.win===z.b)sfManda(z.b,[fill(pk(UMB.vinta,"cvumbv",s),{st2:umSt(z.st,z.b).replace(/^chi perde /,"")})],z.tsF,s);
+      else{const T=sfTemp(z.b);let t=z.tsF;if((T==="rabbioso"||T==="esaltato")&&rng("umsv",s)<.35)t=sfManda(z.b,[pk(UMB.svicola,"cvumsv",s)],t,s+"sv")+Math.round((3+rng("umsvt",s)*3)*36e5);
+        sayAt("GRP",z.b,fill(pk(UMB.paga[z.st],"cvumbg"+z.st,s),{me:cvTag(ME),mn:TM[ME].nick}),sfOra(t,s),{tag:1});umAff(z.b,.5,"ho perso una scommessa con te");z.fin="ok"}
+      continue}
+    if(z.fin==="att"&&z.win===z.b){const rx=umPagaRx(z.st,z.b),paid=(C.th.GRP||[]).some(m=>m.f===ME&&m.ts>(z.tsF-36e5)&&rx.test(nrm(m.txt)));
+      if(paid){z.fin="ok";ch=true;umAff(z.b,1,"hai pagato la scommessa");sayAt("GRP",z.b,fill(pk(UMB.pagato,"cvumbpg",s),{me:cvTag(ME),o:"o"}),now+Math.round(ritG(z.b,s)/4)+8000,{tag:1})}
+      else if(now>z.tsF+48*36e5){z.fin="ok";ch=true;umAff(z.b,-2,"non hai pagato la scommessa");sayAt("GRP",z.b,fill(pk(UMB.nonPaga,"cvumbnp",s),{me:cvTag(ME)}),sfOra(now+30000,s),{tag:1})}}}
+  if(U.bet.length>30)U.bet=U.bet.slice(-30);if(U.par.length>30)U.par=U.par.slice(-30);if(U.pat.length>20)U.pat=U.pat.slice(-20);
+  /* 5) un'iniziativa al giorno (di giorno), a volte due */
+  if(vivo()&&!U.dd["ini"+oi]&&cnt()<5&&effK()<=NT){const h=sfH(now),slot=10+Math.floor(rng("umis",s0,oi)*10);if(h>=slot){U.dd["ini"+oi]=1;ch=true;if(rng("umi0",s0,oi)<.8&&umIniziativa(s0+"i"+oi))usa()}}
+  if(vivo()&&U.dd["ini"+oi]&&!U.dd["ini2"+oi]&&sfH(now)>=20){U.dd["ini2"+oi]=1;ch=true;if(rng("umi2",s0,oi)<.3&&umIniziativa(s0+"j"+oi))usa()}
+  /* pulizia */
+  {const ks=Object.keys(U.dd);if(ks.length>500)ks.slice(0,ks.length-400).forEach(x=>delete U.dd[x])}
+  return ch}
 
 /* ============ LOTTERY (9/12/2026) ============
    I primi 60 del big board di Tankathon (college-data.js, aggiornato ogni mattina da GitHub) per il Draft NBA dell'anno.
@@ -6213,7 +6429,7 @@ function vMerc0(){if(!BOT.includes(BDV.tr.b))BDV.tr={b:BOT[0],dai:[],ricevi:[]};
   ${aperto?`<h4 class="drplh" id="bdtrcomp"${of.length?"":' style="margin-top:0"'}>Proponi uno scambio<span></span></h4>
   <div class="drtabs cdsub bdtrm" style="--n:${1+[3,4,5,6].filter(n=>n<=N).length}">${[[0,"1 contro 1"],[3,"A 3"],[4,"A 4"],[5,"A 5"],[6,"A 6"]].filter(([n])=>!n||n<=N).map(([n,l])=>`<button data-cd="trmode" data-n="${n}" aria-pressed="${(BDV.trm||0)===n}">${l}</button>`).join("")}</div>
   ${BDV.trm?vMulti(BDV.trm):`<div class="bdslots" style="--n:2"><div class="bdslot me">${lg(ME,"s")}<b>Tu</b><small>cassa ${saldo(ME)} cr</small></div><button class="bdslot bdslm" data-cd="tpko" data-m="1" style="--tc:${TM[b].bg}">${lg(b,"s")}<b>${TM[b].nick}</b><small>${({compra:"🏆 vince ora",meta:"⚖️ nel mezzo"})[statoB(b).f]||"🌱 rifonda"} · cambia ▾</small></button></div>${pqBox()}
-  <details class="bdgmd"><summary>${H(TM[b].gm)} · piano <b>${pianoTxt(b)}</b> · cassa ${saldo(b)} cr</summary><p class="note cdgm">${H(TM[b].gm)} dei ${TM[b].nick}: ${H(TM[b].stile)}. Piano: <b>${pianoTxt(b)}</b>${statoB(b).f==="compra"?" (accetta solo scambi che migliorano la squadra di oggi)":statoB(b).f==="meta"?" (classifica ancora aperta: accetta solo scambi di convenienza che non peggiorano la squadra di oggi)":" (accetta solo scambi che gli portano giovani, crediti e futuro)"}. Cassa ${saldo(b)} cr. Parte dai valori Dreamers (Statistiche → Valori lega) e chiede un vantaggio che va da −5% a +12% secondo progetto, gusti, bisogni e trattativa.${(pu=>pu.length?` I suoi pallini: <b>${H(lista(pu))}</b>.`:"")(pupilli(b))}${(i=>i?` Incedibile: <b>${H(i)}</b>.`:"")(incedibile(b))}${ricTxt(b)}${espTxt(b)}${fidTxt(b)}${ponteTxt(b)}. Regola dei ruoli: guardia per guardia, ala per ala, centro per centro.</p></details>
+  <details class="bdgmd"><summary>${H(TM[b].gm)} · piano <b>${pianoTxt(b)}</b> · cassa ${saldo(b)} cr · ${umBadge(b)}</summary><p class="note cdgm">${H(TM[b].gm)} dei ${TM[b].nick}: ${H(TM[b].stile)}. Piano: <b>${pianoTxt(b)}</b>${statoB(b).f==="compra"?" (accetta solo scambi che migliorano la squadra di oggi)":statoB(b).f==="meta"?" (classifica ancora aperta: accetta solo scambi di convenienza che non peggiorano la squadra di oggi)":" (accetta solo scambi che gli portano giovani, crediti e futuro)"}. Cassa ${saldo(b)} cr. Parte dai valori Dreamers (Statistiche → Valori lega) e chiede un vantaggio che va da −5% a +12% secondo progetto, gusti, bisogni e trattativa.${(pu=>pu.length?` I suoi pallini: <b>${H(lista(pu))}</b>.`:"")(pupilli(b))}${(i=>i?` Incedibile: <b>${H(i)}</b>.`:"")(incedibile(b))}${ricTxt(b)}${espTxt(b)}${fidTxt(b)}${ponteTxt(b)}. Regola dei ruoli: guardia per guardia, ala per ala, centro per centro. Rapporto con te: <b>${umBadge(b)}</b> (${H(umPerche(b))}); con un amico tratta un po' più volentieri, con chi ce l'ha con te chiede un po' di più.</p></details>
   ${(T.dai.length||T.ricevi.length)?`<div class="bdmtsum bd1sum"><div><small>Dai</small>${T.dai.map(p=>`<span>${RS[PL[p].r]} ${H(nomeB(p))}</span>`).join("")||"<span class=z>—</span>"}</div><div><small>Ricevi</small>${T.ricevi.map(p=>`<span>${RS[PL[p].r]} ${H(nomeB(p))}</span>`).join("")||"<span class=z>—</span>"}</div></div>`:""}
   <div class="cdtr"><div><h5>Dai (${TM[ME].nick})</h5>${lst(my,T.dai,"d")}</div><div><h5>Ricevi (${TM[b].nick})</h5>${lst(his,T.ricevi,"r")}</div></div>
   <div class="cdtrv">${T.dai.length||T.ricevi.length?(ok?(()=>{const A=T.dai.reduce((s,n)=>s+mval(n),0)+Math.max(0,T.cr||0)*CRP(),B=T.ricevi.reduce((s,n)=>s+mval(n),0)+Math.max(0,-(T.cr||0))*CRP(),d=Math.abs(A-B)/Math.max(A,B,1);return`Valori Dreamers: dai <b>${T.dai.reduce((s,n)=>s+Math.round(dv(n)),0)}</b> (${Math.round(A)} punti), ricevi <b>${T.ricevi.reduce((s,n)=>s+Math.round(dv(n)),0)}</b> (${Math.round(B)} punti) · squilibrio <b>${Math.round(d*100)}%</b>${d>=.02?` a favore ${A>B?"loro":"tuo"} · per pareggiare circa ${Math.round(Math.abs(A-B)/CRP()/5)*5} crediti`:""}`})():"Stesso numero di giocatori attivi dalle due parti e stessi ruoli (regola dei ruoli). Chi è fuori per una trade speciale si aggiunge libero, senza contropartita."):"Tocca i giocatori da dare e da ricevere."}</div>
@@ -7414,6 +7630,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
