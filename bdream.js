@@ -6147,7 +6147,7 @@ const CWOOD={bianco:["#e7d9bf","#f7eedd"],classic:["#b9793f","#dba567"],maple:["
 /* [legno, motivo, opzioni]: parquet sempre del suo colore naturale (il colore della squadra va solo su aree, linee, strisce e cornice), o.lc = colore linee */
 const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["ash","doghe",{col:{bg:"#16a34a",trim:"#fbbf24"}}],
  MUS:["classic","doghe"],SHA:["maple","orizz"],OWL:["ash","quadri"],RAT:["sand","diag"],COR:["ash","orizz"],ROA:["sand","nodi"],POL:["maple","doghe"],
- CUD:["maple","orizz"],RHI:["bamboo","quadri"],DRA:["mahogany","spina"],KRA:["ebony","vena"],SCO:["sand","diag"],PAN:["ebony","spina"],CON:["ash","orizz"],
+ CUD:["maple","orizz"],RHI:["bamboo","quadri"],DRA:["mahogany","spina"],KRA:["ebony","vena"],SCO:["sand","diag"],PAN:["walnut","render"],CON:["ash","orizz"],
  FLA:["maple","quadri"],YET:["maple","vena"],TIT:["honey","doghe"],BEA:["sand","doghe"],TIG:["classic","diag"],BDG:["maple","spina"],RAM:["ash","nodi"],
  PEL:["maple","orizz"],WIZ:["ebony","quadri"],KNI:["ash","quadri"],HOR:["honey","spina"],KAN:["bamboo","doghe"],COY:["walnut","nodi"],
  INV:["bianco","doghe"],GHO:["walnut","vena"],COU:["classic","spina"],TOR:["cherry","doghe"],
@@ -6179,11 +6179,20 @@ function cWoodPat(k,id){const L=(o,w)=>`stroke="#000" stroke-opacity="${o}" stro
  if(k==="saette")return P(16,24,`<rect width="8" height="24" fill="#fff" fill-opacity=".05"/><path d="M0 0V24M8 0V24" fill="none" ${L(.14,.25)}/><path d="M5 1L2.6 7.5H5.2L2.8 13" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".55" stroke-linejoin="round"/><path d="M13 12.5L10.6 19H13.2L10.8 24.5" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".55" stroke-linejoin="round"/>`);
  if(k==="esa")return P(9,15.6,`<path d="M0 0L4.5 2.6V7.8L0 10.4M9 0L4.5 2.6M4.5 7.8L9 10.4M0 10.4V15.6M9 10.4V15.6" fill="none" ${L(.24,.3)}/><path d="M4.5 2.6L9 0V10.4L4.5 7.8Z" fill="#fff" fill-opacity=".05"/>`);
  if(k==="onda")return P(14,6,`<rect width="14" height="3" fill="#fff" fill-opacity=".05"/><path d="M0 3Q3.5 1.6 7 3T14 3M0 6Q3.5 4.6 7 6T14 6" fill="none" ${L(.16,.25)}/>`);
+ if(k==="render"){/* listoni realistici: ogni tavola ha il suo tono, venatura e giunte sfalsate; luci dell'arena riflesse sulla vernice (in campoPav) */
+  let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;let x="";
+  for(let i=0;i<8;i++){const X=i*4.5;let y=-R()*40;while(y<160){const h=34+R()*40,t=R(),c=t<.5?"#000":"#fff",o=(t<.5?.05+R()*.16:.03+R()*.1).toFixed(3);
+    x+=`<rect x="${X}" y="${y.toFixed(1)}" width="4.5" height="${h.toFixed(1)}" fill="${c}" fill-opacity="${o}"/>`;
+    for(let g=0;g<3;g++){const gx=X+.6+R()*3.3,a=(R()-.5)*1.4;x+=`<path d="M${gx.toFixed(2)} ${y.toFixed(1)}c${a.toFixed(2)} ${(h*.3).toFixed(1)} ${(-a).toFixed(2)} ${(h*.6).toFixed(1)} 0 ${h.toFixed(1)}" fill="none" stroke="#000" stroke-opacity="${(.05+R()*.08).toFixed(3)}" stroke-width="${(.12+R()*.18).toFixed(2)}"/>`}
+    if(R()<.18){const ky=y+h*(.2+R()*.6),kx=X+1+R()*2.5;x+=`<ellipse cx="${kx.toFixed(2)}" cy="${ky.toFixed(1)}" rx=".5" ry="1.1" fill="#000" fill-opacity=".22"/><ellipse cx="${kx.toFixed(2)}" cy="${ky.toFixed(1)}" rx="1.2" ry="2.6" fill="none" stroke="#000" stroke-opacity=".1" stroke-width=".15"/>`}
+    x+=`<path d="M${X} ${(y+h).toFixed(1)}h4.5" stroke="#000" stroke-opacity=".35" stroke-width=".18"/>`;y+=h}
+   x+=`<path d="M${X} 0V160" stroke="#000" stroke-opacity=".32" stroke-width=".16"/><path d="M${X+.17} 0V160" stroke="#fff" stroke-opacity=".07" stroke-width=".12"/>`}
+  return P(36,160,x)}
  return P(5,112,`<rect width="5" height="112" fill="none" stroke="#000" stroke-opacity=".09" stroke-width=".25"/><path d="M0 37H5M2.5 83H5" stroke="#000" stroke-opacity=".06" stroke-width=".25"/>`)}
 /* pavimento di una metà campo (SVG, unità 100 di larghezza): parquet + motivo + lucido */
 function campoPav(t,id,x,y,w,h){const T=campoTema(t);
-  return{defs:`<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="${T.w0}"/><stop offset=".5" stop-color="${T.w1}"/><stop offset="1" stop-color="${T.w0}"/></linearGradient>${cWoodPat(T.pat,id+"p")}<radialGradient id="${id}s" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>`,
-    body:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}w)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}p)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}s)"/>`,T}}
+  return{defs:`<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="${T.w0}"/><stop offset=".5" stop-color="${T.w1}"/><stop offset="1" stop-color="${T.w0}"/></linearGradient>${cWoodPat(T.pat,id+"p")}<radialGradient id="${id}s" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>${T.pat==="render"?`<radialGradient id="${id}g"><stop offset="0" stop-color="#fff8e8" stop-opacity=".5"/><stop offset=".45" stop-color="#fff8e8" stop-opacity=".14"/><stop offset="1" stop-color="#fff8e8" stop-opacity="0"/></radialGradient>`:""}`,
+    body:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}w)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}p)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}s)"/>${T.pat==="render"?`<g style="mix-blend-mode:screen">${[[.22,.18],[.5,.12],[.78,.2],[.35,.62],[.66,.7]].map(([a,b],i)=>`<ellipse cx="${(x+w*a).toFixed(1)}" cy="${(y+h*b).toFixed(1)}" rx="${(w*.09).toFixed(1)}" ry="${(h*.16).toFixed(1)}" fill="url(#${id}g)" opacity="${i<3?.55:.35}"/>`).join("")}</g>`:""}`,T}}
 /* campo della squadra (pagina squadra): grembiule col colore della squadra, parquet a tema, area e lunetta dipinte, linee e striscia interna nei colori della squadra */
 function campoSquadraSvg(t,id,logo){const c=cTM(t),PV=campoPav(t,id,3,6,94,106),T=PV.T,a=T.ap;
   const aL=Math.max(c.city.length,c.nick.length),afs=Math.min(7.2,(35-(aL-1)*.5)/(aL*.49)),TX=11,ay=(8+afs*.43).toFixed(2),astk=shade0(c.bg,.55);
