@@ -2556,7 +2556,8 @@ function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=
   /* (11/12) SÌ UNA TANTUM (G.forzaSi, messo da Claude su richiesta): il bot accetta quello scambio esatto (anche con più crediti tuoi).
      Vale finché i giocatori sono ancora dove erano: fatto lo scambio, sparisce da solo. */
   {const eq=(x,y)=>x.length===y.length&&x.every(n=>y.includes(n)),F=(G.forzaSi||[]).find(f=>f.b===b&&eq(f.dai,dai)&&eq(f.ricevi,ricevi)&&cr>=(f.cr||0)&&f.ricevi.every(n=>his.includes(n))&&f.dai.every(n=>mine.includes(n)));
-   if(F){let e0={};try{e0=tEv(b,dai,ricevi,cb+cr)||{}}catch(e){}return{ok:true,ev:{...e0,ok:true}}}}
+   if(F||(Array.isArray(G.viaLibera)&&G.viaLibera.includes(ME))){let e0={};try{e0=tEv(b,dai,ricevi,cb+cr)||{}}catch(e){}return{ok:true,ev:{...e0,ok:true}}}}
+  /* (11/12) G.viaLibera = [squadra]: su richiesta, quella squadra ha il sì di ogni bot su qualsiasi scambio regolare */
   const ev=tEv(b,dai,ricevi,cb+cr);if(ev.ok)return{ok:true,ev};
   if(ev.motivo)return{ok:false,txt:`No: ${ev.motivo}.`};
   /* (10/12/2026) INFORTUNATO + CLAUSOLA: se il problema è solo che il giocatore adesso è rotto, chi gioca per vincere propone la clausola:
@@ -4332,7 +4333,7 @@ function mtCheck(M,a){a=a||ME;const R=roseK(M.kv),k=effK();if(k>NREG)return"Il m
   for(const t of M.teams){const v=(M.cr||{})[t]||0;if(v<0&&-v>capCr(t))return`I ${TM[t].nick} non arrivano a darti ${-v} crediti (massimo ${capCr(t)}).`}
   return""}
 /* il bot b giudica la sua parte: riceve mtGet, cede mtGive, incassa M.cr[b] (in uno scambio a più squadre accetta un filo più volentieri: l'affare è più grande) */
-const mtEv=(M,b)=>withKV(M.kv,()=>tEv(b,mtGet(M,b),mtGive(M,b),(M.cr||{})[b]||0,.01));
+const mtEv=(M,b)=>withKV(M.kv,()=>{const e=tEv(b,mtGet(M,b),mtGive(M,b),(M.cr||{})[b]||0,.01);return Array.isArray(G.viaLibera)&&G.viaLibera.includes(ME)&&!/crediti/.test(e.motivo||"")?{...e,ok:true}:e});/* (11/12) via libera: ogni bot dice sì */
 function mtAsk(M,b){return withKV(M.kv,()=>mtAsk0(M,b))}
 function mtAsk0(M,b){const gt=mtGet(M,b),gv=mtGive(M,b),c0=(M.cr||{})[b]||0,R=roseNow(),k=effK(),mov=new Set(M.mv.map(x=>x[0]));
   const oMe=(R[ME]||[]).filter(w=>!mov.has(w)&&spFuoriB(w,ME,k)).sort((x,y)=>mvT(x)-mvT(y)),aw=oMe.find(w=>tEv(b,gt.concat(w),gv,c0,.01).ok);
