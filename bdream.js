@@ -3548,7 +3548,7 @@ const JOBS={
  prop(b2,P){const r=valuta(b2,P.dai,P.ricevi,P.cr,P.kv);if(r.ok&&STDL()){uffPend({tipo:"tr",a:ME,b:b2,da:P.dai,ricevi:P.ricevi,cr:P.cr||0,...(P.kv?{kv:P.kv}:{})});say(b2,b2,"Per me va bene 🤝 Mandalo a ufficializzare: finché non è pubblicato per tutti non vale.");BDV.msg=uffMsg()}else if(r.ok){const x=eseguiScambio(ME,b2,P.dai,P.ricevi,P.cr,P.kv);if(x.ok){say(b2,b2,pk(["Affare fatto! 🤝","Ci sto. Stretta di mano 🤝","Andata, è tuo. Trattami bene "+P.ricevi[0]+".","Ok, chiudiamo qui prima che cambi idea 😅","Mi piace. Affare 🤝","Va bene, "+P.ricevi[0]+" è tuo. Non farmi pentire."],"ac",b2,P.dai.join())+" "+valeTxt(x));BDV.msg={ok:1,t:`✅ I ${TM[b2].nick} accettano: scambio fatto.`}}else say(b2,b2,"Ci starei, ma "+x.motivo)}else if(r&&!r.ok){/* (9/12/2026) CONTROPROPOSTA: se dice no, il bot propone la sua versione (giocatore diverso o crediti diversi) */try{if(gmRifiuto(b2,P,r))return;if(r.cnt){carta(b2,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,r.txt);return}if(r.txt){const u=r.ev?umore(b2,r.ev,P.dai,P.ricevi,compB(b2,P.ricevi,P.dai)+(P.cr||0)):"";say(b2,b2,r.txt+(u&&!/No:/.test(r.txt)?` (${u})`:""))}}catch(e){console.error(e)}}
    else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:r.cnt.kv||P.kv||null});else say(b2,b2,r.txt)},
  q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
- txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}try{if(BOT.includes(th)&&lqRisposte(th,p.t).length){aiTxt(th,p);return}}catch(e){console.error(e)}try{if(lxRef(th,p.t))return}catch(e){console.error(e)}try{if(ctxDM(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
+ txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}try{if(BOT.includes(th)&&lqHa(th,p.t)){aiTxt(th,p);return}}catch(e){console.error(e)}try{if(lxRef(th,p.t))return}catch(e){console.error(e)}try{if(ctxDM(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
  grp(th,p){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]))}
 };
 /* (9/12) risposte veloci: dopo 1-2 secondi compare "sta scrivendo", dopo altri 1-2 secondi arriva la risposta */
@@ -5713,12 +5713,12 @@ function lqTeams(t,b){const out=[];const add=x=>{if(x&&!out.includes(x))out.push
   ORD.forEach(x=>{const o=TM[x];if(!o)return;const ks=[o.nick,o.nick.replace(/s$/,""),o.city,o.name].filter(Boolean).map(s=>lxN(s)).filter(s=>s.length>=3);
     if(ks.some(k=>(" "+t+" ").includes(" "+k+" ")))add(x)});
   if(/(^| )(io|mia squadra|la mia|miei|me|noi umani|sono io)( |$)/.test(t)&&!/(^| )(io ti|io te)( |$)/.test(t))add(ME);
-  if(/(^| )(tu|tua squadra|la tua|tuoi|voi|vostra|te|sei)( |$)/.test(t))add(b);
+  if(/(^| )(tu|tua squadra|la tua|tuoi|voi|vostra|te|sei|hai|avete|giochi|tuo)( |$)/.test(t))add(b);
   out.fuori=Object.keys(TM).filter(x=>!ORD.includes(x)&&TM[x]&&TM[x].nick&&(" "+t+" ").includes(" "+lxN(TM[x].nick)+" "));return out}
 /* giocatori nominati (solo se il cognome è scritto davvero) */
 function lqPlayers(t0,t){let L=[];try{L=trovaNomi(t0,LIST.map(o=>o.n))}catch(e){L=[]}
-  return L.filter(n=>{const w=lxN(lxSur(n)).split(" ").filter(x=>x.length>=3);return w.length&&w.every(x=>(" "+t+" ").includes(" "+x+" "))}).slice(0,3)}
-function lqOrd(t){for(const[k,v]of Object.entries(LQ_ORD))if(new RegExp("(^| )"+k+"( |$)").test(t))return v;
+  L=L.filter(n=>{const w=lxN(lxSur(n)).split(" ").filter(x=>x.length>=3);return w.length&&w.every(x=>(" "+t+" ").includes(" "+x+" "))});try{L=L.concat(lqPlayersX(t,L))}catch(e){}return L.slice(0,3)}
+function lqOrd(t){t=t.replace(/secondo (te|me|voi|lui|lei|noi|loro|i bot|tutti|la tua|il tuo|le mie|i miei)/g,"_");let best=-1,bv=0;for(const[k,v]of Object.entries(LQ_ORD)){const m=(" "+t+" ").lastIndexOf(" "+k+" ");if(m>best){best=m;bv=v}}if(bv)return bv;
   const m=t.match(/(^| )(\d{1,2}) ?(o|°|esimo|esima)?( |$)/);if(m&&/(posto|classifica|posizione|o |esimo|esima|chi e)/.test(t))return+m[2];
   if(/(^| )ultim[oa]( |$)/.test(t))return-1;if(/penultim/.test(t))return-2;if(/terzultim/.test(t))return-3;return 0}
 function lqN(t,def){const m=t.match(/ultim[ei] (\d{1,2}|[a-z]+)/);if(!m)return def;const v=+m[1]||LQ_NUM[m[1]];return v||def}
@@ -5732,10 +5732,11 @@ function lqInj(n){const z={st:"ok",txt:"sano, nessun problema fisico",rit:null};
   return{st:i.stato,txt:lab+(i.tipo?` (${String(i.tipo).toLowerCase()})`:""),rit,nota:i.rientro||""}}catch(e){return z}}
 const lqRuolo=r=>({G:"guardia",F:"ala",C:"centro"})[r]||r;
 /* ---------- le risposte ---------- */
-function lqRisposte(b,t0){const t=lxN(t0);if(!t||t.length<3)return[];if(LX_TRADE.test(t))return[];
+function lqRisposte(b,t0){let t=lxN(t0);if(!t||t.length<3)return[];const sec=LQ_SECCO.test(t);t=lqSecco(t);if(LX_TRADE.test(lqNoTrade(t)))return[];
   const X=lxCtx(b),k=X.k,C=X.cl||[],n=C.length,TT=lqTeams(t,b),PP=lqPlayers(t0,t),O=lqOrd(t),out=[];
   const domanda=/\?|^(fammi vedere|mostrami|elencami|elenca|fammi|voglio vedere|voglio sapere|chi|cosa|che|come|quando|quanto|quanti|quante|quale|quali|dove|dimmi|sai|mi dici|e |ma |in che|a che)\b|(dimmi|sai dirmi|mi sai dire|fammi sapere|voglio sapere|spiegami)/.test(String(t0).trim()+" "+t);
-  if(!domanda)return[];
+  if(!domanda&&!sec&&!lqDomanda(t0,t))return[];
+  if(!PP.length){const rg=lqRegole(t);if(rg)return[rg]}
   const W=lqWeek(k);
   if(TT.fuori&&TT.fuori.length&&!TT.length){out.push(`I ${TM[TT.fuori[0]].nick} non sono in questa lega: qui ci sono ${ORD.map(x=>TM[x].nick).join(", ")}.`);return out}
   /* ---- CLASSIFICA ---- */
@@ -5758,9 +5759,9 @@ function lqRisposte(b,t0){const t=lxN(t0);if(!t||t.length<3)return[];if(LX_TRADE
       else out.push(`Il turno ${kL(k)} ha ${W.len} notti (dal ${lqD(W.start)} al ${lqD(W.end)}): ne ${W.nights===1?"è stata giocata":"sono state giocate"} ${W.nights}, ne ${left===1?"manca":"mancano"} ${left}.`)}
     if(/(quanti turni|quante settimane|quanto manca alla fine|fine della regular|fine stagione|quando iniziano i playoff|quando ci sono i playoff|playoff quando)/.test(t)){const r=Math.max(0,NREG-k);
       out.push(reg?`Mancano ${r} ${r===1?"turno":"turni"} alla fine della regular season, poi i playoff${lqWeek(NREG+1)?` dal ${lqD(lqWeek(NREG+1).start)}`:""}.`:"La regular season è finita: siamo ai playoff.")}
-    if(!out.length&&/(questo turno|turno|settimana)/.test(t)&&!/(scors|passat|precedent|chi ha vinto|chi ha perso)/.test(t))out.push(`Turno ${kL(k)}: dal ${lqD(W.start)} al ${lqD(W.end)}, ${W.len} notti (${W.nights} giocate, ${left} da giocare).`)}
+    if(!out.length&&/(questo turno|turno|settimana)/.test(t)&&!/(scors|passat|precedent|chi ha vinto|chi ha perso|quante partite|partite (mi|ci|gli|le) restano|turno \d|contro chi|sfida|avversari|chi affront|chi gioca contro)/.test(t))out.push(`Turno ${kL(k)}: dal ${lqD(W.start)} al ${lqD(W.end)}, ${W.len} notti (${W.nights} giocate, ${left} da giocare).`)}
   /* ---- SFIDE ---- */
-  if(/(contro chi|chi affronta|chi affrontano|chi incontra|chi incontrano|avversari|avversario|chi gioca contro|chi giocano contro|chi ha contro|sfida|sfide|punteggio|quanto stanno|quanto sta|chi sta vincendo|chi vince tra|chi e avanti|come sta andando (la|il) (sfida|turno|settimana)|come va la (sfida|settimana)|partite del turno|accoppiamenti|tutte le partite)/.test(t)&&!PP.length&&W){
+  if(/(contro chi|chi affronta|chi affrontano|chi incontra|chi incontrano|avversari|avversario|chi gioca contro|chi giocano contro|chi ha contro|sfida|sfide|punteggio|quanto stanno|quanto sta|chi sta vincendo|chi vince tra|chi e avanti|come sta andando (la|il) (sfida|turno|settimana)|come va la (sfida|settimana)|partite del turno|accoppiamenti|tutte le partite)/.test(t)&&!PP.length&&W&&!/(ultime sfide|come sono andate|turno \d)/.test(t)){
     let P=[];try{P=pairs(k)}catch(e){}
     const sc=x=>{try{return squadra(k,x,W).score}catch(e){return null}},pr=x=>{try{const p=proiez(k,x,W);return p&&(p.score??p.tot??p)}catch(e){return null}};
     const riga=(p)=>{const a=p[0],c=p[1],sa=sc(a),sb=sc(c);return`${TM[a].nick} ${lqP1(sa)} - ${lqP1(sb)} ${TM[c].nick}`};
@@ -5774,25 +5775,25 @@ function lqRisposte(b,t0){const t=lxN(t0);if(!t||t.length<3)return[];if(LX_TRADE
     TT.slice(0,2).forEach(x=>{const ros=(R[x]||[]).slice().sort((p,q)=>((PL[q]||{}).avg||0)-((PL[p]||{}).avg||0)),nm=lqTNs(x,b);
       if(/(rosa|giocatori|chi hanno|chi ha|squadra di|formazione|quintetto|organico)/.test(t)&&!/(infortun|crediti|cassa)/.test(t))out.push(`Rosa ${x===ME?"tua":x===b?"nostra":`dei ${TM[x].nick}`} (per media): `+ros.slice(0,10).map(p=>`${lxSur(p)} ${RS[PL[p].r]} ${f1(PL[p].avg||0)}`).join(", ")+(ros.length>10?` e altri ${ros.length-10}`:"")+".");
       if(/(migliore|piu forte|stella|top player|il piu bravo|punta)/.test(t)&&!(TT.length>=2&&/ tra /.test(t)))out.push(`Il migliore ${x===ME?"tuo":x===b?"nostro":`dei ${TM[x].nick}`} è ${ros[0]?`${ros[0]} (media ${f1(PL[ros[0]].avg||0)})`:"—"}${ros[1]?`, poi ${lxSur(ros[1])} (${f1(PL[ros[1]].avg||0)})`:""}.`);
-      if(/(crediti|cassa|soldi|quanto hanno|quanto ha)/.test(t)){let v=0;try{v=saldo(x)}catch(e){}out.push(`${cap0(nm)} ${x===ME?"hai":x===b?"abbiamo":"hanno"} ${v} crediti in cassa.`)}
+      if(/(crediti|cassa|soldi|quanto hanno in cassa|quanto ha in cassa)/.test(t)){let v=0;try{v=saldo(x)}catch(e){}out.push(`${cap0(nm)} ${x===ME?"hai":x===b?"abbiamo":"hanno"} ${v} crediti in cassa.`)}
       if(/(gm|general manager|chi li guida|chi comanda|chi e il capo|allenatore)/.test(t))out.push(x===ME?"Il GM sei tu 😄":`Il GM dei ${TM[x].nick} è ${TM[x].gm}${TM[x].stile?`: ${TM[x].stile}`:""}.`);
       if(/(infortun|rotti|ai box|assenti|chi manca|acciacc|in dubbio)/.test(t)){const I=ros.map(p=>({p,i:lqInj(p)})).filter(z=>z.i.st!=="ok");out.push(I.length?`Infortunati ${x===ME?"tuoi":x===b?"nostri":`dei ${TM[x].nick}`}: `+I.map(z=>`${lxSur(z.p)} ${z.i.txt}${z.i.rit?`, rientro stimato ${lqD(z.i.rit)}`:""}`).join("; ")+".":`${cap0(nm)} ${x===ME?"non hai":x===b?"non abbiamo":"non hanno"} infortunati.`)}
       if(/(chi e piu in forma|in forma|chi sta volando|chi gira)/.test(t)){const h=ros.map(p=>({p,f:lxForma(p)})).filter(z=>z.f&&z.f.l5!=null).sort((u,v)=>v.f.l5-u.f.l5)[0];if(h)out.push(`Il più in forma ${x===ME?"tuo":x===b?"nostro":`dei ${TM[x].nick}`}: ${h.p}, ${f1(h.f.l5)} nelle ultime 5.`)}})}
   /* ---- GIOCATORI ---- */
   PP.forEach(p=>{const o=PL[p],F=lxForma(p),ow=lxOwner(p),nm=lxSur(p),N5=lqN(t,5),bits=[];if(!o)return;
     const g=(o.g||[]).filter(x=>x&&x.min>0),gN=g.slice(-N5),mN=gN.length?gN.reduce((s,x)=>s+(x.v||0),0)/gN.length:null;
-    if(/(infortun|sano|sta bene|rotto|out\b|in dubbio|dubbio|gioca\b|giocher|quando torna|rientr|recuper|e disponibile|disponibil|acciacc|si e fatto male|ferito|problema fisico)/.test(t)){const I=lqInj(p);bits.push(`${I.st==="ok"?"è sano":"è "+I.txt}${I.rit?`, rientro stimato ${lqD(I.rit)}`:I.st==="out"&&I.nota?` (${I.nota})`:""}`)}
-    if(/(media|in media|di media|quanto fa|quanto viaggia|a quanto viaggia)/.test(t)&&!/ultim/.test(t))bits.push(`ha una media di ${f1(o.avg||0)} in ${g.length} partite`);
+    if(/(infortun|sano|sta bene|come sta($| (?!giocando|andando|rendendo|messo))|rotto|out\b|in dubbio|dubbio|gioca\b|giocher|quando torna|rientr|recuper|e disponibile|disponibil|acciacc|si e fatto male|ferito|problema fisico)/.test(t)){const I=lqInj(p);bits.push(`${I.st==="ok"?"è sano":"è "+I.txt}${I.rit?`, rientro stimato ${lqD(I.rit)}`:I.st==="out"&&I.nota?` (${I.nota})`:""}`)}
+    if(/(media|in media|di media|quanto fa|quanto viaggia|a quanto viaggia)/.test(t)&&!/(ultim|posizione|classifica|ranking|in top|che posto)/.test(t))bits.push(`ha una media di ${f1(o.avg||0)} in ${g.length} partite`);
     if(/ultim[ei] /.test(t)&&!/ultima partita/.test(t))bits.push(mN!=null?`nelle ultime ${gN.length} partite ha fatto ${f1(mN)} di media (${gN.map(x=>f1(x.v)).join(", ")})`:"non ha partite recenti");
-    if(/(ultima partita|ultima gara|ieri|stanotte quanto|quanto ha fatto|l ultima|ultima volta)/.test(t)){const l=g[g.length-1];bits.push(l?`l'ultima partita (${lqD(l.d)}) ha fatto ${f1(l.v)} in ${Math.round(l.min)} minuti`:"non ha ancora giocato")}
+    if(/(ultima partita|ultima gara|ieri|stanotte quanto|quanto ha fatto|l ultima|ultima volta)/.test(t)&&!/ultim[ei] (\d|[a-z]+ partite|tre|cinque|dieci)/.test(t)){const l=g[g.length-1];bits.push(l?`l'ultima partita (${lqD(l.d)}) ha fatto ${f1(l.v)} in ${Math.round(l.min)} minuti`:"non ha ancora giocato")}
     if(/(massimo|record|il suo meglio|career high|partita migliore|miglior partita|piu alto)/.test(t))bits.push(F&&F.max!=null?`il suo massimo stagionale è ${f1(F.max)}`:"non ha ancora un massimo");
-    if(/(quante partite|partite giocate|ha giocato quante|presenze)/.test(t))bits.push(`ha giocato ${g.length} partite`);
+    if(/(quante partite|partite giocate|ha giocato quante|presenze)/.test(t)&&!/(restano|ancora|rimaste|mancano|turno|settimana|rimangono)/.test(t))bits.push(`ha giocato ${g.length} partite`);
     if(/(di chi e|chi ce l ha|chi lo ha|in che squadra (e|sta)|dove gioca|chi possiede|proprietario|e libero|e free agent|e svincolato)/.test(t))bits.push(ow?`è ${ow===ME?"tuo":ow===b?"mio":`dei ${TM[ow].nick}`}`:"è free agent");
     if(/(che ruolo|ruolo|guardia|ala|centro)/.test(t)&&/(che ruolo|ruolo|e una|e un)/.test(t))bits.push(`è ${lqRuolo(o.r)==="ala"?"un'ala":"un "+lqRuolo(o.r)}`);
     if(/(squadra nba|in nba|franchigia|che squadra gioca|per chi gioca)/.test(t)&&o.nba)bits.push(`in NBA gioca per ${(TV.teams[o.nba]||[o.nba])[0]}`);
     if(/(quando gioca|gioca stanotte|gioca oggi|gioca domani|prossima partita|prossima gara|chi affronta|contro chi gioca)/.test(t)){const q=lqNext(p);bits.push(q?`${q.i===0?"gioca stanotte":q.i===1?"gioca domani":`gioca il ${lqD(q.d)}`} ${q.casa?"in casa contro":"in trasferta contro"} ${q.opp}${q.ora?` alle ${q.ora}`:""}${q.st==="L"?" (è in corso)":""}`:"non ha partite nei prossimi giorni")}
     if(/(quanto vale|valore|valutazione|quotazione|prezzo|costa)/.test(t)){let v=0,mv=0;try{v=val(p)}catch(e){}try{mv=mvT(p)}catch(e){}bits.push(`vale ${f1(v)} come valore Dreamers`)}
-    if(/(in forma|forma|come sta giocando|come va|come gioca|trend|sta calando|sta crescendo)/.test(t)&&F&&F.l5!=null)bits.push(`${F.l5-F.avg>2.5?"è in crescita":F.l5-F.avg<-2.5?"sta calando":"è costante"}: ${f1(F.l5)} nelle ultime 5 contro ${f1(F.avg)} di media`);
+    if(/(in forma|forma|come sta giocando|come sta\b|come va|come gioca|trend|sta calando|sta crescendo)/.test(t)&&F&&F.l5!=null)bits.push(`${F.l5-F.avg>2.5?"è in crescita":F.l5-F.avg<-2.5?"sta calando":"è costante"}: ${f1(F.l5)} nelle ultime 5 contro ${f1(F.avg)} di media`);
     if(!bits.length&&/(info|informazioni|dimmi di|dimmi tutto|tutto su|parlami|scheda|statistiche|numeri|dati|com e messo|situazione)/.test(t)){const I=lqInj(p);bits.push(`${lqRuolo(o.r)}, ${ow?(ow===ME?"tuo":ow===b?"mio":`dei ${TM[ow].nick}`):"free agent"}, media ${f1(o.avg||0)} in ${g.length} partite${F&&F.l5!=null?`, ${f1(F.l5)} nelle ultime 5`:""}, ${I.st==="ok"?"sano":I.txt}`)}
     if(bits.length)out.push(`${p}: ${bits.join("; ")}.`)});
   /* ---- CONFRONTI ---- */
@@ -5801,7 +5802,7 @@ function lqRisposte(b,t0){const t=lxN(t0);if(!t||t.length<3)return[];if(LX_TRADE
   if(TT.length>=2&&!PP.length&&/(meglio|chi e piu forte|chi vince tra|piu forti|chi e messo meglio|confronto)/.test(t)){const[a,c]=TT,ia=C.findIndex(x=>x.t===a),ic=C.findIndex(x=>x.t===c);
     out.push(`${cap0(lqTNs(a,b))}: ${ia+1}° (${lqRec(C[ia])}). ${cap0(lqTNs(c,b))}: ${ic+1}° (${lqRec(C[ic])}). In classifica ${(ia<ic?a:c)===ME?"sei avanti tu":(ia<ic?a:c)===b?"siamo avanti noi":`sono avanti i ${TM[ia<ic?a:c].nick}`}.`)}
   /* ---- SETTIMANA DEI GIOCATORI ---- */
-  if(PP.length&&W&&/(questa settimana|in settimana|questo turno|nel turno|sta settimana)/.test(t)){PP.forEach(p=>{const a=W.acc[p];out.push(a?`${lxSur(p)} questa settimana: ${a.g} ${a.g===1?"partita":"partite"}, miglior prestazione ${f1(a.b)} (totale ${f1(a.s)}).`:`${lxSur(p)} questa settimana non ha ancora giocato.`)})}
+  if(PP.length&&W&&/(questa settimana|in settimana|questo turno|nel turno|sta settimana)/.test(t)&&!/(quante partite|quante gare)/.test(t)){PP.forEach(p=>{const a=W.acc[p];out.push(a?`${lxSur(p)} questa settimana: ${a.g} ${a.g===1?"partita":"partite"}, miglior prestazione ${f1(a.b)} (totale ${f1(a.s)}).`:`${lxSur(p)} questa settimana non ha ancora giocato.`)})}
   if(!PP.length&&/(chi ha fatto di piu stanotte|migliore di stanotte|migliore di ieri|chi ha fatto piu punti (stanotte|ieri)|top di stanotte|mvp di stanotte|chi e stato il migliore)/.test(t)){let best=null;const R=roseNow();ORD.forEach(x=>(R[x]||[]).forEach(p=>{const g=(PL[p]&&PL[p].g||[]).filter(y=>y.min>0),l=g[g.length-1];if(l&&(!best||l.d>best.d||(l.d===best.d&&l.v>best.v)))best={p,x,v:l.v,d:l.d}}));
     if(best){const d=best.d,L=[];ORD.forEach(x=>(R[x]||[]).forEach(p=>{const g=(PL[p]&&PL[p].g||[]).find(y=>y.d===d&&y.min>0);if(g)L.push({p,x,v:g.v})}));L.sort((u,v)=>v.v-u.v);out.push(`Notte del ${lqD(d)}: `+L.slice(0,5).map((z,i)=>`${i+1}. ${lxSur(z.p)} ${f1(z.v)} (${TM[z.x].nick})`).join(" · ")+".")}}
   if(TT.length&&W&&/(capitano della settimana|chi e il capitano|chi fa il capitano|capitano questa settimana|chi e capitano)/.test(t)){TT.slice(0,2).forEach(x=>{try{const S0=squadra(k,x,W),c=S0.top.find(z=>z.cap);out.push(c?`Il capitano ${x===ME?"tuo":x===b?"nostro":`dei ${TM[x].nick}`} questa settimana è ${c.n} (vale x1,5).`:"Il capitano si decide con le partite della settimana.")}catch(e){}})}
@@ -5812,16 +5813,17 @@ function lqRisposte(b,t0){const t=lxN(t0);if(!t||t.length<3)return[];if(LX_TRADE
       out.push("I migliori della lega per media: "+L.map((z,i)=>`${i+1}. ${z.p} ${f1(PL[z.p].avg)} (${TM[z.x].nick})`).join(" · ")+".")}
     if(/(piu in forma|chi e in forma|in forma della lega|chi sta volando|chi e caldo|i piu caldi)/.test(t)){const L=rost.map(z=>({...z,f:lxForma(z.p)})).filter(z=>z.f&&z.f.l5!=null&&z.f.n>=5).sort((u,v)=>v.f.l5-u.f.l5).slice(0,5);
       out.push("I più in forma (ultime 5): "+L.map((z,i)=>`${i+1}. ${z.p} ${f1(z.f.l5)} (${TM[z.x].nick})`).join(" · ")+".")}
-    if(/(free agent|svincolati|liberi|chi c e libero|giocatori liberi|da prendere all asta|chi posso prendere)/.test(t)){let L=[];try{L=liberi()}catch(e){}L=L.filter(o=>(o.g||[]).filter(x=>x.min>0).length>=3).sort((u,v)=>(v.avg||0)-(u.avg||0)).slice(0,6);
+    if(/(free agent|svincolati|liberi|chi c e libero|giocatori liberi|da prendere all asta|chi posso prendere)/.test(t)&&!/(guardi|\bal[ei]\b|centr|pivot|playmaker)/.test(t)){let L=[];try{L=liberi()}catch(e){}L=L.filter(o=>(o.g||[]).filter(x=>x.min>0).length>=3).sort((u,v)=>(v.avg||0)-(u.avg||0)).slice(0,6);
       out.push(L.length?"I migliori free agent per media: "+L.map(o=>`${o.n} ${RS[o.r]} ${f1(o.avg||0)}`).join(" · ")+".":"Non vedo free agent interessanti in questo momento.")}
     if(/(chi ha piu crediti|squadra piu ricca|piu ricchi|chi ha meno crediti|piu povera|piu poveri|crediti delle squadre|casse)/.test(t)){const L=ORD.map(x=>{let v=0;try{v=saldo(x)}catch(e){}return{x,v}}).sort((u,v)=>v.v-u.v),m=/meno|povera|poveri/.test(t);
       out.push((m?"Le casse più vuote: ":"Le casse più piene: ")+(m?L.slice(-4).reverse():L.slice(0,4)).map(z=>`${TM[z.x].nick} ${z.v} cr`).join(" · ")+".")}
     if(/(quante squadre|quanti siamo|quanti partecipanti|quante sono le squadre)/.test(t))out.push(`Nella lega ci sono ${ORD.length} squadre.`);
     if(/(ultimo scambio|ultimi scambi|ultime mosse|ultime operazioni|chi ha scambiato|scambi recenti|mercato recente|chi ha comprato|ultime aste)/.test(t)){const M=(G.mosse||[]).filter(m=>/asta/.test(t)?m.tipo==="asta":m.tipo==="tr").slice(-3).reverse();
       out.push(M.length?"Ultime mosse: "+M.map(m=>m.tipo==="tr"?`${TM[m.a].nick} prendono ${m.ricevi.map(lxSur).join(", ")}, ${TM[m.b].nick} prendono ${m.da.map(lxSur).join(", ")}${m.cr?` (+${Math.abs(m.cr)} cr)`:""}`:`${TM[m.t].nick} prendono ${lxSur(m.in)} all'asta${m.cr?` per ${m.cr} cr`:""}`).join(" · ")+".":"Ultimamente nessuna mossa.")}
-    if(/(quanti giocatori in rosa|quanti in rosa|quanti giocatori servono|quote|quota ruoli|quante guardie|quante ali|quanti centri)/.test(t)){let q="";try{q=`${QUOTE.G} guardie, ${QUOTE.F} ali, ${QUOTE.C} centri nei titolari possibili`}catch(e){}out.push(`In rosa si tengono ${typeof NROSA!=="undefined"?NROSA:13} giocatori${q?`; ${q}`:""}. Negli scambi i ruoli devono tornare pari.`)}
+    if(/(quanti giocatori in rosa|quanti in rosa|quanti giocatori servono|quote|quota ruoli)/.test(t)){let q="";try{q=`${QUOTE.G} guardie, ${QUOTE.F} ali, ${QUOTE.C} centri nei titolari possibili`}catch(e){}out.push(`In rosa si tengono ${typeof NROSA!=="undefined"?NROSA:13} giocatori${q?`; ${q}`:""}. Negli scambi i ruoli devono tornare pari.`)}
     if(/(chi ha vinto|chi ha perso|risultati della settimana scorsa|turno scorso|settimana scorsa|ultimo turno)/.test(t)&&k>1){let P=[];try{P=pairs(k-1)}catch(e){}const W1=lqWeek(k-1);const sc=x=>{try{return squadra(k-1,x,W1).score}catch(e){return null}};
       if(P.length)out.push(`Turno ${kL(k-1)}: `+P.map(p=>{const a=sc(p[0]),c=sc(p[1]);return`${TM[p[0]].nick} ${lqP1(a)}-${lqP1(c)} ${TM[p[1]].nick}`}).join(" · ")+".")}}
+  try{lqRisposte2(b,t,t0,TT,PP,W,k,C,out)}catch(e){console.error(e)}
   return out}
 const cap0=x=>x?x[0].toUpperCase()+x.slice(1):x;
 /* risposta finale: i fatti + un tocco di carattere */
@@ -5829,10 +5831,152 @@ function lqRisp(b,t0){let L=[];
   const parts=String(t0).split(/\?+|\n/).map(s=>s.trim()).filter(s=>s.length>2);
   if(parts.length>1){parts.slice(0,4).forEach(p=>{const r=lqRisposte(b,p+"?");r.forEach(x=>{if(!L.includes(x))L.push(x)})})}
   if(!L.length)L=lqRisposte(b,t0);
-  if(!L.length)return null;L=L.slice(0,5);const s="lq"+b+Date.now();
+  let src=t0;if(!L.length){const e=lqEspandi(b,t0);if(e){L=lqRisposte(b,e);src=e}}
+  if(!L.length){try{const S=lqSoggetti(b,t0);if(S.PP.length||S.TT.filter(x=>x!==b).length)LQ_MEM[b]={t:lxN(t0),S,at:Date.now()}}catch(e){}return null}lqMemo(b,src);L=L.slice(0,5);const s="lq"+b+Date.now();
   const intro=pk(["","","","Allora: ","Ecco: ","Te lo dico subito: ","Facile: ","Dati alla mano: ","Ho controllato: ","Guarda qua: "],"lqi",b,s);
   const coda=pk(["","","",""," 📊"," Altro?"," Chiedi pure, sono un'enciclopedia 😎"," I numeri non mentono."," Fidati, li ho appena guardati."],"lqc",b,s);
   return intro+L.join(L.length>2?"<br>":" ")+coda}
+
+/* ============ LEGA 2 (11/12): seconda ondata del linguaggio sulla lega.
+   - domande di seguito: «e lui?», «e la sua media?», «e i Jackals?», «e tu?» riprendono l'argomento o il soggetto della domanda prima
+   - nomi scritti male (una lettera sbagliata), solo il nome di battesimo se è unico, soprannomi (Wemby, Joker, SGA, KD, Giannis…)
+   - domande senza punto di domanda e richieste secche («dammi la classifica», «classifica», «infortunati»)
+   - domande nuove: chi gioca stanotte (lega e NBA), partite che restano a un giocatore o a una squadra nel turno, orari NBA,
+     risultati di un turno passato, ultime sfide e serie di una squadra, miglior attacco e difesa, rosa più forte, migliori per ruolo,
+     posizione di un giocatore per media, infortunati della lega, pronostico della sfida, distacco dalla vetta, regolamento. ============ */
+const LQ_NICK={wemby:"wembanyama",joker:"jokic",sga:"gilgeous",kd:"durant",steph:"curry",giannis:"antetokounmpo",lebron:"james",bron:"james",luka:"doncic",
+ jjj:"jackson jr",kat:"towns",cp3:"paul",zion:"williamson",ja:"morant",scoot:"henderson",flagg:"flagg",chet:"holmgren",embiid:"embiid",tatum:"tatum",
+ pg13:"george",dame:"lillard",trae:"young",book:"booker",spida:"mitchell",cade:"cunningham",jokić:"jokic",doncić:"doncic",paolo:"banchero"};
+function lqLev(a,b){if(Math.abs(a.length-b.length)>1)return 9;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);
+  let q=null;for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(q&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],q[j-2]+1)}q=p;p=c}return p[n]}
+let LQ_FN=null;
+function lqIdx(){if(LQ_FN&&LQ_FN.n===LIST.length)return LQ_FN;const fn={},sn=[];LIST.forEach(o=>{const w=lxN(o.n).split(" ");const f=w[0];if(f&&f.length>=4)(fn[f]=fn[f]||[]).push(o.n);
+  const s=lxN(lxSur(o.n)).split(" ").filter(x=>x.length>=5);s.forEach(x=>sn.push([x,o.n]))});LQ_FN={n:LIST.length,fn,sn};return LQ_FN}
+/* giocatori in più: soprannomi, nome di battesimo unico, cognome con una lettera sbagliata */
+function lqPlayersX(t,have){const I=lqIdx(),w=(" "+t+" ").split(" ").filter(Boolean),out=[],add=n=>{if(n&&!out.includes(n)&&!have.includes(n))out.push(n)};
+  w.forEach(x=>{const s=LQ_NICK[x];if(s){const L=LIST.filter(o=>lxN(o.n).includes(s));if(L.length)add(L.sort((a,c)=>(c.avg||0)-(a.avg||0))[0].n)}});
+  w.forEach(x=>{const L=I.fn[x];if(L&&L.length===1&&!LQ_STOPN.has(x))add(L[0])});
+  w.filter(x=>x.length>=5&&!LQ_STOPN.has(x)&&!LQ_STOPN5.test(x)&&!I.sn.some(([s])=>s===x)).forEach(x=>{if(out.length+have.length>=3)return;const H=I.sn.filter(([s,n])=>s[0]===x[0]&&lqLev(x,s)===1&&lqNoto(n));if(H.length&&new Set(H.map(h=>h[1])).size===1)add(H[0][1])});
+  return out}
+const LQ_STOPN=new Set(["chris","tutti","tutte","quale","quali","quanto","quanti","quante","questo","questa","partita","partite","giocatori","giocatore","squadra","squadre","turno","notte","media","stanotte","domani","classifica","sfida","sfide","infortunati","infortunato","prossima","settimana","stagione","playoff","crediti","massimo","ultime","ultima","migliore","peggiore","quando","contro","ancora","mancano","restano","giocano","gioca","sempre","allora","perche","adesso","grazie","scusa","secondo","proprio","davvero","sicuro","capito","stesso","miglior","nessuno","qualcuno","rientro","rientra","guardia","guardie","centro","centri","regole","regolamento","capitano","tribuna","punteggio","speciale","speciali","lottery","draft","asta","aste","cassa","mercato","scambio","scambi","risultati","risultato","pareggio","calendario","orario","orari","attacco","difesa","forte","forti","giornata","vittorie","sconfitte","record","posizione","pronostico","proiezione","vincera","vincere","vince","perso","vinto","infortunio","infortuni","medico","sano","titolari","titolare","panchina","valore","listone","commissione","svincolo","svincolati","rookie","prospetti","francesco","grande","grandi","bello","bella","brutto","quello","quella","quelli","quelle","altro","altri"]);
+/* ---------- memoria della conversazione (per bot) ---------- */
+const LQ_MEM={};
+function lqSoggetti(b,t0){const t=lxN(t0);let PP=[];try{PP=lqPlayers(t0,t)}catch(e){}let TT=[];try{TT=lqTeams(t,b)}catch(e){}return{PP,TT:TT.filter(x=>x)}}
+function lqTogli(t,S){let s=" "+t+" ";(S.PP||[]).forEach(p=>{lxN(p).split(" ").concat(lxN(lxSur(p)).split(" ")).filter(x=>x.length>=2).forEach(x=>{s=s.split(" "+x+" ").join(" ")})});
+  (S.TT||[]).forEach(x=>{const o=TM[x];if(!o)return;[o.nick,o.nick.replace(/s$/,""),o.city,o.name].filter(Boolean).forEach(k=>{s=s.split(" "+lxN(k)+" ").join(" ")})});
+  return s.replace(/\s+/g," ").trim()}
+/* trasforma una domanda di seguito nella domanda completa */
+function lqEspandi(b,t0){const M=LQ_MEM[b];if(!M||Date.now()-M.at>20*60000)return null;const t=lxN(t0),w=t.split(" ").filter(Boolean);if(w.length>9)return null;
+  const segue=/^(e|ed|invece|anche|pure|mentre|e invece)\b/.test(t)&&w.length<=6;
+  const pron=/(^| )(lui|lei|loro|suo|sua|suoi|sue|lo|gli|quello|quella|quel giocatore|questo|questa|stesso|li|la sua|il suo)( |$)/.test(t);
+  const S=lqSoggetti(b,t0),nuovi=S.PP.length||S.TT.length,stat=/(media|ultim[ei] |infortun|sano|sta bene|in forma|massimo|quante partite|quando gioca|quando torna|rientr|ha fatto|quanto fa|quanto ha|di chi e|quanto vale|che ruolo|prossima partita|gioca stanotte|rosa|crediti|cassa|in classifica|posizione|contro chi)/.test(t);
+  if(!segue&&!pron&&!(stat&&!nuovi&&w.length<=8))return null;
+  if(nuovi){const base=lqTogli(M.t,M.S);if(!base||base.length<3)return null;return S.PP.join(" e ")+" "+(S.TT.length&&!S.PP.length?S.TT.map(x=>x===ME?"io":x===b?"tu":TM[x].nick).join(" e ")+" ":"")+base+" "+t.replace(/^(e|ed|invece|anche|pure|mentre|ma) /,"")+"?"}
+  if(pron&&(M.S.PP.length||M.S.TT.length)){const sog=M.S.PP.length?M.S.PP.join(" e "):M.S.TT.map(x=>x===ME?"la mia squadra":x===b?"la tua squadra":"i "+TM[x].nick).join(" e ");
+    const r=t.replace(/(^| )(lui|lei|loro|quello|quella|quel giocatore|questo|questa)( |$)/g," "+sog+" ").replace(/(^| )(il suo|la sua|suo|sua|suoi|sue)( |$)/g," $2 ");return(/ (il suo|la sua|suo|sua|suoi|sue) /.test(" "+r+" ")?r+" di "+sog:r)+"?"}
+  if(stat&&!nuovi&&(M.S.PP.length||M.S.TT.length)){const sog=M.S.PP.length?M.S.PP.join(" e "):M.S.TT.map(x=>x===ME?"io":x===b?"tu":"i "+TM[x].nick).join(" e ");return sog+" "+t+"?"}
+  if(segue&&w.length<=4){const base=lqTogli(M.t,M.S);const r=t.replace(/^(e|ed|invece|anche|pure|ma) /,"");return(M.S.PP.length?M.S.PP.join(" e ")+" ":M.S.TT.length?M.S.TT.map(x=>x===ME?"io":x===b?"tu":TM[x].nick).join(" e ")+" ":"")+(/(media|ultim|infortun|sano|forma|massimo|partit|rosa|crediti|classifica|posizione|sfida|turno|notti)/.test(r)?"":base+" ")+r+"?"}
+  return null}
+function lqMemo(b,t0){try{const S=lqSoggetti(b,t0);if(S.PP.length||S.TT.length||!LQ_MEM[b])LQ_MEM[b]={t:lxN(t0),S,at:Date.now()};else LQ_MEM[b]={...LQ_MEM[b],t:lxN(t0),at:Date.now()}}catch(e){}}
+/* c'è una risposta sui dati della lega? (anche come domanda di seguito) */
+function lqHa(b,t0){try{if(lqRisposte(b,t0).length)return true;const e=lqEspandi(b,t0);return!!(e&&lqRisposte(b,e).length)}catch(e){return false}}
+/* ---------- richieste secche e imperative ---------- */
+const LQ_SECCO=/^(la |le |i |gli |il )?(classifica|turno|calendario|infortunati|infortuni|sfide|risultati|partite|free agent|svincolati|liberi|regolamento|regole|casse|crediti|marcatori|migliori|top|stanotte|playoff|centro medico)( (di stanotte|del turno|della lega|aggiornata|completa|di oggi))?$/;
+function lqDomanda(t0,t){return/\?/.test(t0)||LQ_SECCO.test(t)||/^(fammi vedere|mostrami|mostra|elencami|elenca|fammi|voglio vedere|voglio sapere|vorrei sapere|chi|cosa|che|come|quando|quanto|quanti|quante|quale|quali|dove|dimmi|sai|mi dici|e |ma |in che|a che|dammi|scrivimi|scrivi|controlla|guarda|aggiornami|ricordami|spiegami|lista|elenco|info|risultati|classifica|infortunati|partite|sfide)\b/.test(t)||/(dimmi|sai dirmi|mi sai dire|fammi sapere|voglio sapere|vorrei sapere|spiegami|mi spieghi|ricordami|aggiornami|mi interessa sapere|mi chiedevo|curiosita)/.test(t)}
+const lqNoTrade=t=>t.replace(/dammi (la|le|il|i|gli|un|una|qualche|info|informazioni|notizie|un aggiornamento|i numeri|i dati|l elenco|la lista|il punteggio|la classifica)/g,"dimmi $1");
+/* ---------- regolamento ---------- */
+const LQ_REG=[
+ [/(capitano)/,()=>"Il capitano è il tuo migliore del turno e vale ×1,5. Poi dal 2° al 6° contano pieni e dal 7° al 10° a metà."],
+ [/(come si calcola|come funziona il punteggio|come si fanno i punti|punteggio|pdk|come si conta|come contano)/,()=>"Ogni giocatore vale il suo MIGLIOR punteggio PDK del turno (formula Dunkest). Titolari 4 guardie, 4 ali, 2 centri: capitano ×1,5, dal 2° al 6° pieni, dal 7° al 10° a metà, gli altri 3 in tribuna."],
+ [/(tribuna|panchina|quanti titolari|titolari)/,()=>"In campo vanno 10 titolari (4 G, 4 A, 2 C), gli altri 3 vanno in tribuna e non contano. Dal 7° al 10° valgono a metà."],
+ [/(chi non gioca|non ha partite|non gioca nel turno|vale zero|vale 0)/,()=>"Chi non ha partite nel turno vale la sua media PDK; chi ha partite ma non gioca vale 0."],
+ [/(pareggio|pari|parita)/,()=>"A parità di punteggio vince chi gioca in casa."],
+ [/(playoff|tabellone|bracket|eliminazione)/,()=>`Regular season fino al turno ${kL(NREG)}, poi playoff a bracket con serie al meglio delle 3 (vince chi arriva a 2). Da 8 a 14 squadre ci vanno le prime 8; a 16 vanno tutte.`],
+ [/(free agent|svincolat|commissione|chiamare un|asta dei liberi|aste)/,()=>`Per chiamare un free agent paghi ${COMM} cr di commissione più l'offerta (minimo il listone: valore ÷ 100). Chiamata entro le 17: l'asta chiude alle 20:30 dello stesso giorno, dopo le 17 alle 20:30 del giorno dopo.`],
+ [/(speciale|speciali)/,()=>`Trade speciali: 30 (${SP[30].dur} turni, ${SP[30].cr} cr), 40 (${SP[40].dur} turni, ${SP[40].cr} cr), 50 (tutta la stagione, ${SP[50].cr} cr). Entra un free agent, chi esce resta in rosa ma non gioca fino alla scadenza.`],
+ [/(draft)/,()=>`Al draft ognuno ha ${BUDGET} crediti per ${NROSA} posti (5 guardie, 5 ali, 3 centri); i crediti avanzati si perdono e poi si parte con ${CASSA0} in cassa.`],
+ [/(lottery|prospetti|rookie)/,()=>"La Lottery si fa a stagione finita: asta sui primi 60 prospetti del Draft NBA, massimo 3 a testa, senza commissione; le ultime 8 hanno uno slot rookie in più."],
+ [/(scambi|scambio|trade|ruoli negli scambi)/,()=>"Negli scambi ogni giocatore che esce deve tornare con uno dello stesso ruolo; i crediti servono a pareggiare. I valori sono quelli del calcolatore Dreamers, aggiornati la domenica."],
+ [/(rosa|quanti giocatori)/,()=>`In rosa si tengono ${NROSA} giocatori: 10 titolari (4 G, 4 A, 2 C) e 3 in tribuna.`],
+ [/(premi|montepremi|cosa si vince)/,()=>"A fine anno ci sono premi in crediti per la regular season (di più a chi arriva dietro) e per il piazzamento ai playoff: la tabella è in cima al regolamento."],
+ [/(infortun)/,()=>"Gli infortuni sono quelli veri della NBA: chi è fuori non gioca fino alla data stimata di rientro. Con un titolare fuori puoi attivare una trade speciale."]];
+function lqRegole(t){if(!/(regol|come funzion|come si calcol|come si cont|come si fanno i punti|cosa succede (se|in caso|quando)|e vero che|quanto vale il capitano|quanto conta|che regola|qual e la regola)/.test(t))return null;
+  for(const[r,f]of LQ_REG)if(r.test(t))try{return f()}catch(e){return null}return null}
+/* ---------- utilità ---------- */
+function lqPartiteDa(nba,d0,d1){let n=0;if(!nba||!d0||!d1)return 0;for(let i=0;i<20;i++){const d=dAdd(d0,i);if(d>d1)break;const g=gOf(nba,d);if(g&&!(i===0&&gSt(g)==="F"))n++}return n}
+const lqOggi=()=>{try{return oggiUS()}catch(e){return null}};
+function lqScoreK(k,x){try{const W=week(k);return squadra(k,x,W).score}catch(e){return null}}
+function lqNbaTeams(t){const out=[];try{Object.keys(TV.teams).forEach(a=>{const nm=lxN(TV.teams[a][0]),w=nm.split(" "),nick=w[w.length-1],city=w.slice(0,-1).join(" ");
+  if((" "+t+" ").includes(" "+nick+" ")||city.length>=4&&(" "+t+" ").includes(" "+city+" ")&&!/^(new|los)$/.test(city)||(" "+t+" ").includes(" "+a.toLowerCase()+" ")&&a.length===3&&/(nba|gioca|partita|orario|ora )/.test(t)&&!["mia","per","con","non","chi","che"].includes(a.toLowerCase()))out.push(a)})}catch(e){}return out}
+const lqNbaN=a=>(TV.teams[a]||[a])[0];
+/* ---------- le risposte nuove ---------- */
+function lqRisposte2(b,t,t0,TT,PP,W,k,C,out){const n=C.length,oggi=lqOggi(),R=roseNow(),fine=W?W.end:null;
+  const own=x=>x===ME?"tuoi":x===b?"nostri":`dei ${TM[x].nick}`;
+  /* stanotte: chi gioca (di una squadra) */
+  if(oggi&&TT.length&&!PP.length&&/(stanotte|stasera|oggi|domani)/.test(t)&&/(chi gioca|quanti gioca|quanti giocatori|chi scende|chi ho in campo|chi hanno in campo|quanti ne gioca|chi giochera|quanti ne ho|giocano)/.test(t)){
+    const d=/domani/.test(t)?dAdd(oggi,1):oggi;TT.slice(0,2).forEach(x=>{const L=(R[x]||[]).filter(p=>PL[p]&&gOf(PL[p].nba,d)).sort((u,v)=>(PL[v].avg||0)-(PL[u].avg||0));
+      const chi=x===ME?"dei tuoi":x===b?"dei nostri":`dei ${TM[x].nick}`,vs=p=>{const g=gOf(PL[p].nba,d),o=g[0]===PL[p].nba?g[1]:g[0];return lqNbaN(o).split(" ").pop()};
+      out.push(L.length?`${/domani/.test(t)?"Domani":"Stanotte"} ${L.length===1?`gioca solo uno ${chi}`:`giocano ${L.length} ${chi}`}: ${L.map(p=>`${lxSur(p)} (contro ${vs(p)})`).join(", ")}.`:`${/domani/.test(t)?"Domani":"Stanotte"} non gioca nessuno ${x===ME?"dei tuoi":x===b?"dei nostri":`dei ${TM[x].nick}`}.`)})}
+  /* partite che restano nel turno: giocatore o squadra */
+  if(W&&oggi&&/(quante partite|quante gare|quante volte gioca|partite restano|partite gli restano|partite mi restano|partite ci restano|partite rimaste|partite mancano|partite ha (ancora|nel turno|questo turno|questa settimana)|partite fa (questo|questa|nel))/.test(t)&&/(turno|settimana|restano|rimaste|mancano|ancora|rimangono)/.test(t)){
+    const d0=oggi>W.start?oggi:W.start;
+    if(PP.length)PP.forEach(p=>{const m=lqPartiteDa(PL[p].nba,d0,fine),tot=lqPartiteDa(PL[p].nba,W.start,fine);out.push(`${lxSur(p)} in questo turno ${m?`ha ancora ${m} ${m===1?"partita":"partite"}`:"non ha più partite"} (${tot} in tutto nel turno).`)});
+    else{const tt=TT.length?TT:[ME];tt.slice(0,2).forEach(x=>{const L=(R[x]||[]).map(p=>({p,m:lqPartiteDa(PL[p].nba,d0,fine)})),s=L.reduce((a,z)=>a+z.m,0),z0=L.filter(z=>!z.m).map(z=>lxSur(z.p));
+      out.push(`Ai ${own(x)} restano ${s} partite in questo turno${z0.length?`; hanno finito: ${z0.slice(0,5).join(", ")}`:""}.`)})}}
+  /* NBA: chi gioca stanotte, a che ora gioca una squadra NBA */
+  const NB=!TT.length&&!PP.length?lqNbaTeams(t):[];
+  if(oggi&&NB.length&&/(quando gioca|a che ora|che ora|orario|gioca stanotte|gioca oggi|gioca domani|prossima partita|contro chi gioca|chi affronta|gioca)/.test(t)){NB.slice(0,2).forEach(a=>{let q=null;for(let i=0;i<8;i++){const d=dAdd(oggi,i),g=gOf(a,d);if(g&&!(i===0&&gSt(g)==="F")){q={d,i,g};break}}
+    if(!q){out.push(`${lqNbaN(a)} non hanno partite nei prossimi giorni.`);return}const casa=q.g[1]===a,o=casa?q.g[0]:q.g[1],R2=roseNow(),miei=ORD.flatMap(x=>(R2[x]||[]).filter(p=>PL[p]&&PL[p].nba===a).map(p=>`${lxSur(p)} (${TM[x].nick})`));
+    out.push(`${lqNbaN(a)} ${q.i===0?"giocano stanotte":q.i===1?"giocano domani":`giocano il ${lqD(q.d)}`} ${casa?"in casa contro":"in trasferta a"} ${lqNbaN(o)}${oraIt(q.g)?` alle ${oraIt(q.g)}`:""}${gSt(q.g)==="L"?" (in corso)":""}.${miei.length?` Della lega ci sono ${miei.slice(0,4).join(", ")}.`:""}`)})}
+  else if(oggi&&!TT.length&&!PP.length&&/(chi gioca (stanotte|stasera|oggi|domani)|partite (di|della) (stanotte|stasera|oggi|domani)|quante partite (ci sono|ce|nba)|partite nba|programma (di stanotte|nba)|cosa c e stanotte|che partite ci sono)/.test(t)){
+    const d=/domani/.test(t)?dAdd(oggi,1):oggi,L=(TV.days[d]||[]);
+    out.push(L.length?`${/domani/.test(t)?"Domani":"Stanotte"} ${L.length===1?"c'è 1 partita":`ci sono ${L.length} partite`} NBA: `+L.slice(0,10).map(g=>`${lqNbaN(g[0]).split(" ").pop()}-${lqNbaN(g[1]).split(" ").pop()}${oraIt(g)?` ${oraIt(g)}`:""}`).join(" · ")+".":`${/domani/.test(t)?"Domani":"Stanotte"} niente NBA.`)}
+  /* turno N passato */
+  {const m=t.match(/turno (\d{1,2})/);if(m&&/(risultat|chi ha vinto|com e andato|come e finito|come sono andate|punteggi|sfide|partite)/.test(t)){const kk=+m[1]-(kL(1)-1);
+    if(kk>=1&&kk<k){let P=[];try{P=pairs(kk)}catch(e){}if(P.length&&P.some(p=>lqScoreK(kk,p[0])!=null))out.push(`Turno ${m[1]}: `+P.map(p=>{const a=lqScoreK(kk,p[0]),c=lqScoreK(kk,p[1]);return`${TM[p[0]].nick} ${lqP1(a)}-${lqP1(c)} ${TM[p[1]].nick}`}).join(" · ")+".");else out.push(`Nel turno ${m[1]} la lega non era ancora partita.`)}
+    else if(kk<1)out.push(`Nel turno ${m[1]} la lega non era ancora partita.`);
+    else if(kk>=k)out.push(`Il turno ${m[1]} non è ancora finito${kk===k?": è quello in corso":""}.`)}}
+  /* ultime sfide e serie di una squadra */
+  if(TT.length&&!PP.length&&/(ultime (sfide|partite|settimane|tre|3|cinque|5)|come sono andate|serie|striscia|di fila|filotto|quante ne ha vinte|risultati de)/.test(t)&&k>1){TT.slice(0,2).forEach(x=>{const L=[];for(let kk=k-1;kk>=Math.max(1,k-5);kk--){let P=[];try{P=pairs(kk)}catch(e){}const p=P.find(y=>y.includes(x));if(!p)continue;const o=p[0]===x?p[1]:p[0],a=lqScoreK(kk,x),c=lqScoreK(kk,o);if(a==null||c==null)continue;L.push({kk,o,a,c,w:a>c||a===c&&p[1]===x})}
+    if(!L.length){out.push(`${cap0(lqTNs(x,b))} ${x===ME?"non hai":x===b?"non abbiamo":"non hanno"} ancora sfide chiuse.`);return}let s=0;const w0=L[0].w;for(const z of L){if(z.w===w0)s++;else break}
+    out.push(`Ultime sfide ${x===ME?"tue":x===b?"nostre":`dei ${TM[x].nick}`}: `+L.map(z=>`${z.w?"✅":"❌"} T${kL(z.kk)} ${f1(z.a)}-${f1(z.c)} vs ${TM[z.o].nick}`).join(" · ")+`. ${s>=2?`Serie aperta: ${s} ${w0?"vittorie":"sconfitte"} di fila.`:""}`)})}
+  /* pronostico della sfida */
+  if(W&&!W.closed&&!PP.length&&/(pronostico|proiezione|chi vincera|chi vince (la sfida|questa settimana|il turno|stavolta)|come finira|vinco io|vinciamo|chi e favorito|favorit)/.test(t)){let P=[];try{P=pairs(k)}catch(e){}const x=TT[0]||b,p=P.find(y=>y.includes(x));
+    if(p){const o=p[0]===x?p[1]:p[0],pr=z=>{try{const q=proiez(k,z,W);return q&&(q.score??q.tot??(typeof q==="number"?q:null))}catch(e){return null}},a=pr(x),c=pr(o);
+      if(a!=null&&c!=null)out.push(`Proiezione di fine turno: ${TM[x].nick} ${f1(a)} - ${f1(c)} ${TM[o].nick}. ${Math.abs(a-c)<8?"È aperta, decide l'ultima notte.":`Favoriti ${(a>c?x:o)===ME?"tu":(a>c?x:o)===b?"noi":`i ${TM[a>c?x:o].nick}`}.`}`)}}
+  /* attacco, difesa, più vittorie */
+  if(!TT.length&&!PP.length&&n&&/(miglior attacco|chi segna di piu|piu punti fatti|chi ha fatto piu punti|peggior attacco|meno punti fatti|miglior difesa|meno punti subiti|peggior difesa|piu punti subiti|chi subisce di piu)/.test(t)){const by=(f,asc)=>C.slice().filter(c=>c[f]!=null).sort((u,v)=>asc?u[f]-v[f]:v[f]-u[f])[0];
+    const q=/difesa|subit|subisce/.test(t)?(/(miglior|meno)/.test(t)?by("pa",1):by("pa",0)):(/(peggior|meno)/.test(t)?by("pf",1):by("pf",0)),f=/difesa|subit|subisce/.test(t)?"pa":"pf";
+    if(q&&(q.w+q.l))out.push(`${f==="pa"?(/(miglior|meno)/.test(t)?"Difesa migliore":"Difesa peggiore"):(/(peggior|meno)/.test(t)?"Attacco più spuntato":"Attacco migliore")}: ${q.t===ME?"tu":q.t===b?"noi":`i ${TM[q.t].nick}`}, ${f1(q[f])} punti ${f==="pa"?"subiti":"fatti"}.`);else out.push("Non ci sono ancora sfide chiuse per fare questi conti.")}
+  /* rosa più forte */
+  if(!TT.length&&!PP.length&&/(rosa piu forte|squadra piu forte|chi e il piu forte|chi ha la rosa migliore|squadra migliore|rosa migliore|chi e la favorita|favorita per il titolo|chi vince il campionato|chi vince la lega)/.test(t)){
+    const f=x=>(R[x]||[]).map(p=>(PL[p]&&PL[p].avg)||0).sort((u,v)=>v-u).slice(0,10).reduce((a,v,i)=>a+v*(i===0?1.5:i<6?1:.5),0),L=ORD.map(x=>({x,v:f(x)})).sort((u,v)=>v.v-u.v).slice(0,4);
+    out.push("Sulla carta (i 10 migliori per media, capitano ×1,5): "+L.map((z,i)=>`${i+1}. ${z.x===ME?"tu":z.x===b?"noi":TM[z.x].nick} ${Math.round(z.v)}`).join(" · ")+".")}
+  /* migliori per ruolo */
+  {const rm=t.match(/(miglior[ei]?|il piu forte|i piu forti|top) (centr[oi]|guardi[ae]|al[ei]|playmaker|pivot|lung[hi]+)/)||t.match(/(centr[oi]|guardi[ae]|al[ei]) (migliori|piu forti)/);
+   if(rm&&!PP.length){const s=rm[0],r=/centr|pivot|lung/.test(s)?"C":/guardi|playmaker/.test(s)?"G":"F",fa=/(free agent|liberi|svincolat|da prendere)/.test(t);
+    let L=fa?(()=>{try{return liberi()}catch(e){return[]}})().map(o=>({p:o.n,x:null})):(TT.length?TT.slice(0,1):ORD).flatMap(x=>(R[x]||[]).map(p=>({p,x})));
+    L=L.filter(z=>PL[z.p]&&PL[z.p].r===r&&(PL[z.p].g||[]).filter(g=>g.min>0).length>=3).sort((u,v)=>(PL[v.p].avg||0)-(PL[u.p].avg||0)).slice(0,5);
+    if(L.length)out.push(`${fa?"Migliori free agent":TT.length?`Migliori ${own(TT[0])}`:"Migliori della lega"} tra ${({C:"i centri",G:"le guardie",F:"le ali"})[r]}: `+L.map((z,i)=>`${i+1}. ${lxSur(z.p)} ${f1(PL[z.p].avg)}${z.x&&!TT.length?` (${TM[z.x].nick})`:""}`).join(" · ")+".")}}
+  /* posizione di un giocatore per media */
+  if(PP.length&&/(posizione|classifica|in top|tra i primi|quanto e in alto|che posto|e nella top|ranking)/.test(t)){const L=ORD.flatMap(x=>(R[x]||[])).concat((()=>{try{return liberi().map(o=>o.n)}catch(e){return[]}})()).filter(p=>PL[p]&&(PL[p].g||[]).filter(g=>g.min>0).length>=5).sort((u,v)=>(PL[v].avg||0)-(PL[u].avg||0));
+    PP.forEach(p=>{const i=L.indexOf(p),rl=L.filter(q=>PL[q].r===PL[p].r);if(i>=0)out.push(`${lxSur(p)} è ${i+1}° per media su ${L.length} (${rl.indexOf(p)+1}° tra ${({C:"i centri",G:"le guardie",F:"le ali"})[PL[p].r]}).`)})}
+  /* infortunati della lega */
+  if(!TT.length&&!PP.length&&/(infortunat|infortuni|ai box|centro medico|chi e rotto|chi e fuori|chi manca)/.test(t)&&!/(regol|come funziona)/.test(t)){const L=ORD.flatMap(x=>(R[x]||[]).map(p=>({p,x,i:lqInj(p)}))).filter(z=>z.i.st!=="ok"&&z.i.st!=="prob").sort((u,v)=>(PL[v.p].avg||0)-(PL[u.p].avg||0));
+    out.push(L.length?`In lega ci sono ${L.length} giocatori fermi o in dubbio. I più pesanti: `+L.slice(0,6).map(z=>`${lxSur(z.p)} (${TM[z.x].nick}) ${z.i.txt}${z.i.rit?`, rientro ${lqD(z.i.rit)}`:""}`).join("; ")+".":"In lega adesso non c'è nessun infortunato.")}
+  /* distacco dalla vetta / dai playoff */
+  if(!PP.length&&n&&/(distacco|quanto (sono|sei|siamo|sono i) (lontan|dietro|indietro|avanti)|quanto mi manca|quanto manca (alla vetta|al primo|ai playoff)|dalla vetta|dal primo|dai playoff)/.test(t)){const x=TT[0]||ME,i=C.findIndex(c=>c.t===x),c=C[i];if(c&&C.every(z=>!(z.w+z.l)))out.push("Ancora nessuna sfida chiusa: siamo tutti a zero, la classifica vera parte adesso.");else if(c){const f=C[0],v=(f.w-c.w);
+    const po=Math.min(8,n)-1,cp=C[po];out.push(i===0?`${cap0(lqTNs(x,b))} ${x===ME?"sei":x===b?"siamo":"sono"} in testa${C[1]?`, con ${f.w-C[1].w} vittorie sui ${TM[C[1].t].nick}`:""}.`:`${cap0(lqTNs(x,b))} ${x===ME?"sei":x===b?"siamo":"sono"} ${i+1}°, a ${v} ${v===1?"vittoria":"vittorie"} dalla vetta (${TM[f.t].nick})${n>8&&i>po&&cp?` e a ${cp.w-c.w} dall'8° posto`:""}.`)}}
+  /* quante guardie, ali, centri ha una squadra */
+  if(/(quante guardie|quante ali|quanti centri|quanti giocatori (ha|ho|hanno|abbiamo)|come e fatta la rosa|ruoli della rosa)/.test(t)&&!PP.length){const tt=TT.length?TT:[ME];tt.slice(0,2).forEach(x=>{const L=R[x]||[],c=r=>L.filter(p=>PL[p]&&PL[p].r===r).length;out.push(`${cap0(x===ME?"tu":x===b?"noi":`i ${TM[x].nick}`)}: ${L.length} giocatori, ${c("G")} guardie, ${c("F")} ali, ${c("C")} centri.`)})}
+  /* il peggiore di una squadra */
+  if(TT.length&&!PP.length&&/(peggiore|piu scarso|il piu debole|chi delude|chi rende meno|anello debole)/.test(t)){TT.slice(0,2).forEach(x=>{const L=(R[x]||[]).filter(p=>PL[p]&&(PL[p].g||[]).filter(g=>g.min>0).length>=3).sort((u,v)=>(PL[u].avg||0)-(PL[v].avg||0));if(L[0])out.push(`Il meno produttivo ${x===ME?"tuo":x===b?"nostro":`dei ${TM[x].nick}`} è ${lxSur(L[0])} (${f1(PL[L[0]].avg)} di media).`)})}
+}
+const LQ_SECCOM=[[/classifica/,"com e la classifica"],[/infortun|centro medico/,"chi e infortunato nella lega"],[/sfide|risultati|partite/,"tutte le partite del turno"],[/turno|calendario/,"com e questo turno"],[/free agent|svincolati|liberi/,"chi sono i free agent"],[/casse|crediti/,"chi ha piu crediti"],[/migliori|top|marcatori/,"chi sono i migliori giocatori"],[/stanotte/,"chi gioca stanotte"],[/playoff/,"chi e in zona playoff"],[/regol/,"come funziona il punteggio regole"]];
+function lqSecco(t){if(!LQ_SECCO.test(t))return t;for(const[r,v]of LQ_SECCOM)if(r.test(t))return v;return t}
+const LQ_STOPN5=/^(nelle|delle|dalle|sulle|negli|degli|dagli|sugli|della|dello|nella|nello|sulla|dalla|questi|queste|perche|anche|sono|siamo|hanno|avete|agent|tuoi|miei|suoi|nostri|vostri|fare|farlo|dice|dici|detto|vuoi|voglio|posso|puoi|tutta|tutte|prossimo|prossima|ultime|ultima|chiusa|aperta|campo|parte|volta|volte|sera|oggi|domani|ieri|mese|anno|anni|venti|trenta|cento|metà|numero|lista|nuovo|nuova|vecchio|giusto|giusta|sbaglio|cavolo|mamma|ragazzi|amico|amici|fratello|frate|sfida|turno|notti|media|quale|quali|tutti|forte|primo|prima|terzo|terza|ultimo|sesto|quinto|quarto|sette|otto|nove|dieci|tempo|punti|gioca|ruolo|rosa|vinto|perso|bravo|brava|scarso|nostro|vostro|loro|crede|credo|penso|pensi|serve|serie|fila|lista|regole|cassa|aste|calma|basta|fatto|fatti|adesso|prego|ciao|grazie|buono|bella|bello|state|stato|stata|questo|quello|dimmi|fammi|sicuro|ancora|sempre|mai|altra|altro|tanto|poco|molto|meglio|peggio|giorno|notte|parla|pazzo|forma|preso|presa|fuori|dentro|tutto|niente|nulla|bravi|torna|torno)$/;
+/* il cognome sbagliato vale solo per chi è in una rosa o è un nome importante */
+function lqNoto(n){try{if((PL[n]&&PL[n].avg||0)>=20)return true;const R=roseNow();return ORD.some(x=>(R[x]||[]).includes(n))}catch(e){return false}}
 
 /* ============ CAPIRE DI COSA STAI PARLANDO (Francesco, 11/12/2026)
    Ogni messaggio dei bot ha un argomento (sfida del turno, mercato, infortuni, forma, classifica): se lo scrive il modulo che lo genera
