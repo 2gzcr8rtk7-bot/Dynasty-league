@@ -2552,7 +2552,12 @@ function vlCy(s,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;
 function vlImpronta(k){let x=String(k||"");for(let i=0;i<5000;i++)x=vlCy(x,7);return x}
 let VL_OK=null;function vlTel(){if(VL_OK===null){let k="";try{k=localStorage.getItem(VL_K)||""}catch(e){}VL_OK=!!k&&vlImpronta(k)===VL_H}return VL_OK}
 function vlAttiva(c){if(!/^BLK-[A-Z0-9]{16}$/.test(c)||vlImpronta(c)!==VL_H)return false;try{localStorage.setItem(VL_K,c)}catch(e){return false}VL_OK=true;return true}
-function viaLib(){if(!G||!G.cfg)return false;if("viaLibera" in G)delete G.viaLibera;if("forzaSi" in G)delete G.forzaSi;return VIA_LIB.includes(+G.cfg.seed)&&vlTel()}
+function viaLib(){if(!G||!G.cfg)return false;if("viaLibera" in G)delete G.viaLibera;if("forzaSi" in G)delete G.forzaSi;return vlBtnOk()&&vlOn()}
+/* (11/12) interruttore senza scritte, solo sul telefono con la chiave, solo in quella lega e solo con la squadra di Francesco (Twisters): acceso = sì dei bot, spento = tutto normale */
+function vlBtnOk(){return !!(G&&G.cfg&&VIA_LIB.includes(+G.cfg.seed)&&ME==="INV"&&vlTel())}
+function vlOn(){try{return localStorage.getItem("dl_bdr_vloff")!=="1"}catch(e){return true}}
+function vlBtn(){if(!vlBtnOk())return"";const on=vlOn();return`<button data-vlt="1" aria-pressed="${on}" style="width:30px;height:30px;border-radius:50%;margin-left:14px;vertical-align:middle;border:2px solid ${on?"#22c55e":"#475569"};background:${on?"#22c55e":"transparent"};padding:0;cursor:pointer"></button>`}
+if(typeof document!=="undefined")document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-vlt]");if(!b||!vlBtnOk())return;try{if(vlOn())localStorage.setItem("dl_bdr_vloff","1");else localStorage.removeItem("dl_bdr_vloff")}catch(x){}const y=scrollY;render();scrollTo(0,y)});
 function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=R[b]||[];cr=cr||0;
   if(k>NREG)return{ok:false,txt:"Il mercato è chiuso fino alla prossima stagione."};
   if(!attivi(dai).length||attivi(dai).length!==attivi(ricevi).length)return{ok:false,txt:"Facciamo stesso numero di giocatori attivi dalle due parti, così le rose restano a 13. Quelli fuori per una trade speciale invece puoi aggiungerli liberi."};
@@ -6967,7 +6972,7 @@ function vista(){if(BD_OUT){BD_OUT=0;if(SV().list.length){BDV.tab="salvi";BDV.pl
   <div class="cdnav" role="tablist">${NAVB.filter(x=>x[0]!=="draft"||!(G&&G.base)).map(([k,l])=>k==="gest"&&N?`<button role="tab" data-cd="gmenu" aria-haspopup="true" aria-expanded="${!!BDV.gm}" aria-pressed="${NSEL()===k||!!BDV.gm}"><span>${l}<i class="car">▾</i></span></button>`:`<button role="tab" data-cd="tab" data-k="${k==="dr"?(BDV.sub||"turno"):k}" aria-pressed="${NSEL()===k}"><span>${l}${k==="merc"&&of?` <i class="bdbub">${of}</i>`:k==="fa"&&ast?` <i class="bdbub">${ast}</i>`:k==="chat"&&chu?` <i class="bdbub g">${chu}</i>`:""}</span></button>`).join("")}</div>${BDV.gm?`<div class="bdgmw"><div class="bdgmn" role="menu">${[["roster","Roster"],["med","Centro medico"],...(canSkin()?[["sqn","Squadre"]]:[]),["reg","Regolamento"]].map(([k,l])=>`<button data-cd="gmgo" data-k="${k}" aria-selected="${BDV.tab==="gest"&&(BDV.gs||"roster")===k&&!BDV.pl&&!BDV.sq&&!BDV.open}"><span>${l}</span></button>`).join("")}</div></div>`:""}
   ${!BDV.pl&&!BDV.open&&!BDV.sq&&SUBT[BDV.tab]?`<div class="drhd"><span class="drlogo">BLEEPERS</span><small>Dreamers contro i GM bot · stagione ${H(G?G.cfg.season:"")} · anno ${G?G.cfg.anno:1}</small></div><div class="drtabs cdsub">${Object.entries(SUBT).map(([k,l])=>`<button data-cd="tab" data-k="${k}" aria-pressed="${BDV.tab===k}">${l}</button>`).join("")}</div>`:""}
   ${toast}${BDV.msg&&!(BDV.tab==="home"&&G&&G.base&&!BDV.pl&&!BDV.sq&&!BDV.open)?`<div class="cdmsg ${BDV.msg.ok?"ok":"ko"}">${BDV.msg.t}</div>`:""}${body}
-  ${G&&G.base&&BDV.tab==="chat"&&!BDV.pl&&!BDV.sq&&!BDV.open?"":`<div class="drfoot"><button class="drrul drrulb" data-cd="${N?"greg":"tab"}" data-k="reg">📜 Regolamento</button></div>
+  ${G&&G.base&&BDV.tab==="chat"&&!BDV.pl&&!BDV.sq&&!BDV.open?"":`<div class="drfoot"><button class="drrul drrulb" data-cd="${N?"greg":"tab"}" data-k="reg">📜 Regolamento</button>${vlBtn()}</div>
   <p class="note cdnote">Partite e PDK veri della NBA (Dynasty TV, ${H(TV.upd||"")}). Turni, punteggi, mercato, aste e trade speciali come nel Dreamers originale; gli altri GM sono bot.</p>${sxTasto()}`}</div>`}
 
 /* ---------- salvataggi ---------- */
