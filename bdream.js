@@ -6673,8 +6673,8 @@ function sxCarica(c){c=String(c||"").trim().replace(/\s+/g,"");if(!c.startsWith(
 
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
-/* in casa la maglia chiara, in trasferta quella colorata (turno k) */
-const kitK=(t,k)=>pairs(k||BDV.k||curK()).some(p=>p[1]===t)?"T":"C";
+/* in casa la maglia chiara, in trasferta quella colorata (turno k). (11/12/2026) Chi ha la colorata come principale (KSWAP, i Twisters) parte sempre con quella, anche in trasferta: la bianca solo col tasto */
+const kitK=(t,k)=>!KSWAP[t]&&pairs(k||BDV.k||curK()).some(p=>p[1]===t)?"T":"C";
 /* ============ MAGLIE BLEEPERS (stessa qualità delle Dreamers): motivo della squadra, ombre leggere, scritte grandi con bordo scuro ============ */
 const JDK=(h,q)=>shade0(h,q);
 /* motivi (disegnati dentro la sagoma, sotto le scritte): a = colore accento, b = fondo */
@@ -7104,7 +7104,7 @@ function lbLive(t){if(typeof TV==="undefined"||!TV.days)return"";const kc=kNow()
   <tbody>${L.map(row).join("")}${WAIT.map(rowW).join("")}${REST.map(rowR).join("")}<tr class="tot"><td>${turno?"Somma migliori":"Totale notte"}</td><td class="pdkl">${L.length?f1(tot):"—"}</td>${e14}</tr></tbody></table></div>`:`<p class="note">${turno?"Nel turno nessun giocatore di questa squadra è ancora sceso in campo.":"Quella notte nessun giocatore di questa squadra scende in campo."}</p>`}
   <p class="note">${turno?`Per ogni giocatore la partita col PDK più alto del turno ${kL(kSel)} (quella che conta per la formazione). Con le frecce vedi i turni passati.`:"Box score della notte (data USA) dai tabellini di Dynasty TV, aggiornati da soli mentre i giocatori sono in campo; PDK provvisori fino al report ufficiale. Con N1, N2… scegli la notte del turno."}</p>`}
 function vSquadra(t){const c=TM[t],st=classifica(),pos=st.findIndex(x=>x.t===t),me=st[pos],kc=kNow();let k=BDV.sqk||kc;k=Math.max(k0(),Math.min(NT,k));
-  const W=week(k),T=squadra(k,t,W),p=pairs(k).find(x=>x.includes(t)),o=p?(p[0]===t?p[1]:p[0]):null,O=o?squadra(k,o,W):null,kit=BDV.sqkit||(p&&p[1]===t?"T":"C");
+  const W=week(k),T=squadra(k,t,W),p=pairs(k).find(x=>x.includes(t)),o=p?(p[0]===t?p[1]:p[0]):null,O=o?squadra(k,o,W):null,kit=BDV.sqkit||(p&&p[1]===t&&!KSWAP[t]?"T":"C");
   const lum=h=>{const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255},shade=(h,q)=>{const n=parseInt(h.slice(1),16),f=v=>Math.round(v*(1-q)).toString(16).padStart(2,"0");return"#"+f(n>>16)+f(n>>8&255)+f(n&255)};
   const has=typeof segD==="function",numS=v=>{const txt=v==null?"---,-":f1(v),[ip,dp]=txt.split(",");return has?[...ip.padStart(3," ")].map(segD).join("")+`<span class="sgdot"></span>`+segD(dp||"-"):txt};
   const live=!W.closed&&W.started,stt=W.closed?"fin":live?"live":"wait";
