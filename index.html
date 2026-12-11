@@ -5301,7 +5301,7 @@ function prezzo(v,n){if(n&&PREZZO_FISSO[n]!=null)return PREZZO_FISSO[n];if(v==nu
    I valori e i prezzi scritti a mano in VALORI / PREZZO_FISSO sono la PARTENZA. Ogni lunedì ALLE 12:00 ORA ITALIANA (regola fissa di Francesco, 28/10/2026: così ci sono già le partite della notte e i dati Dunkest; vedi valScatto) l'app li aggiorna da sola:
    valore = valore di partenza × F(oggi) / F(partenza), con F = PDKrif^1,78 × 0,93^(età−25) × 0,80^max(0; 2,5 − stelle infortuni) [0,925 fino al 31/10/2026, vedi (764)]
    (formula imparata dai valori di Francesco: vedi tools/CRITERI_VALORI.md). Massimo ±15% a settimana (deciso il 26/10, prima 10%): se serve di più, il resto
-   arriva le settimane dopo. PDKrif = stagione in corso (partite fino alla domenica prima del lunedì) pesata g/(g+15)
+   arriva le settimane dopo. PDKrif = stagione in corso (partite fino alla domenica prima del lunedì) pesata g/(g+5)
    + base storica (2025/26 peso 1, 2024/25 peso ½). Rookie e chi non ha storia NBA: fermi finché non hanno 10 partite (VAL_RK_G), poi vanno verso la formula (prestazioni, età, infortuni) col tetto ±15% a settimana.
    I prezzi fissati si muovono della stessa percentuale del valore; gli altri prezzi vengono dalla formula prezzo() sul valore nuovo.
    QUANDO FRANCESCO CORREGGE un valore o un prezzo: scrivere il nuovo numero in VALORI/PREZZO_FISSO e in VAL_BASE[nome]
@@ -5320,7 +5320,7 @@ function valK(d0,now){let k=Math.floor((now-d0+12*36e5)/VAL_SETT);if(k>=0&&valSc
 function valDt(s){const[g,m]=s.split("/").map(Number);return Date.UTC(m>=7?2026:2027,m-1,g)}/* PARTITE = stagione 2026/27, data USA */
 function valBaseStorica(n){let num=0,den=0;for(const[sz,wk]of[["2025/26",1],["2024/25",.5]]){const a=(STAGIONI[sz]||{})[n]||[];if(!a.length)continue;const w=wk*Math.min(1,a.length/20);num+=w*a.reduce((s,x)=>s+(+x[3]||0),0)/a.length;den+=w}return den?num/den:null}
 function valPdkRif(n,cut){const g=(PARTITE[n]||[]).filter(x=>valDt(x[0])<=cut),b=valBaseStorica(n);const c=g.length?g.reduce((s,x)=>s+(+x[3]||0),0)/g.length:null;
-  if(b==null)return c==null?null:{p:c,g:g.length,nuovo:1};if(c==null)return{p:b,g:0};const w=g.length/(g.length+15);return{p:w*c+(1-w)*b,g:g.length}}
+  if(b==null)return c==null?null:{p:c,g:g.length,nuovo:1};if(c==null)return{p:b,g:0};const w=g.length/(g.length+5);return{p:w*c+(1-w)*b,g:g.length}} /* (11/12/2026, Francesco) la stagione in corso pesa g/(g+5) (prima g/(g+15)): conta di più quello che il giocatore fa adesso; tetto settimanale ±15% invariato */
 function valEta(n,t){const d=NASCITA[n];if(!d)return 25;return(t-Date.parse(d+"T00:00:00Z"))/(365.25*864e5)}
 /* (764) peso infortuni 0,925 → 0,80 per stellina sotto 2,5: i report dei GM (Valutazione, 31/10) danno sconti dichiarati di ~58% sotto 1,5 stelle e ~41% tra 1,5 e 2,5,
    contro il 5% sopra 2,5 (soglia confermata). 0,80 ne prende circa metà: 1 stella = −28%, 2 stelle = −11%. Conta solo quando le stelle cambiano rispetto a VAL_BASE. */
@@ -5354,7 +5354,7 @@ function rkForma(G,p,wc){if(!G||G.length<5||p==null)return p;const c=G.reduce((a
 const RK_POT=.5;
 /* G = partite della stagione fino al taglio [[data ms, pdk, minuti]], cut = ms del taglio, p = PDK di riferimento normale */
 /* (9/12/2026) STESSO METRO ALLA PARTENZA E OGGI: per chi è al secondo anno conta anche la stagione scorsa (2025/26, da rookie).
-   Efficienza = media pesata tra stagione scorsa e stagione in corso (peso della stagione in corso g/(g+15), come il PDK);
+   Efficienza = media pesata tra stagione scorsa e stagione in corso (peso della stagione in corso g/(g+5), come il PDK);
    minuti per il peso = settimana in corso (o ultime 5), e se quest'anno non ha ancora giocato i minuti medi della stagione scorsa.
    Così alla partenza (26/10) il PDK di riferimento è già "con l'efficienza" e la domenica il valore si muove solo per quello che cambia davvero
    (prima: partenza senza efficienza, oggi con → Maluach ×4,4). */
@@ -5363,7 +5363,7 @@ function rkStor(n){const a=(STAGIONI["2025/26"]||{})[n]||[];if(a.length)return{g
 function rkMix(n,G,cut,p,anno){anno=anno||rkAnno(n);if(anno>2||p==null)return p;G=G||[];const E=RK_EF,H=anno===2?rkStor(n):null;if(!G.length&&!H)return p;
   const[sb,so]=E.soglie[rkRuolo(n)];let sp=0,sm=0;for(const x of G){sp+=x[1];sm+=x[2]||0}
   const efC=sm>0?(sp+sb*E.pm)/(sm+E.pm):null,efH=H&&H.m>0?(H.p*H.g+sb*E.pm)/(H.m*H.g+E.pm):null;if(efC==null&&efH==null)return p;
-  const wc=G.length/(G.length+15),ef=efC==null?efH:efH==null?efC:wc*efC+(1-wc)*efH,sc=Math.max(-2,Math.min(2,(ef-sb)/(so-sb)));
+  const wc=G.length/(G.length+5),ef=efC==null?efH:efH==null?efC:wc*efC+(1-wc)*efH,sc=Math.max(-2,Math.min(2,(ef-sb)/(so-sb)));
   let mw;if(G.length){let W=G.filter(x=>x[0]>cut-7*864e5);if(!W.length)W=G.slice(-5);mw=W.reduce((a,x)=>a+(x[2]||0),0)/W.length}else mw=H.m;
   const w=rkPeso(mw,anno)*Math.min(1,(G.length+(H?H.g:0))/10);/* poche partite (infortunio): l'efficienza entra piano, piena da 10 partite */
   return(1-w)*p+w*E.base*(1+E.step*sc)*E.ref}
@@ -5374,7 +5374,7 @@ function valAuto(n,now){const V0=VAL_MAN[n];if(V0==null)return null;const B=VAL_
   try{const dal=(typeof INJ_STORIA!=="undefined")&&INJ_STORIA[n];if(dal&&injNow<B[1]){const kk=dm=>{const[d,m]=String(dm).split("/").map(Number);return(m>=8?m:m+12)*100+d},k0=kk(dal);
     const back=((typeof PARTITE!=="undefined"&&PARTITE[n])||[]).some(r=>r&&typeof r[0]==="string"&&/^\d{2}\/\d{2}$/.test(r[0])&&+r[2]>0&&kk(r[0])>k0);if(!back)injNow=B[1]}}catch(e){}try{injNow=Math.max(0,injNow-injRic(n))/* (916) infortuni ricorrenti in stagione */}catch(e){}let F0=null,v=V0;
   const anno=rkAnno(n),PG=anno<=2?(PARTITE[n]||[]).map(x=>[valDt(x[0]),+x[3]||0,+x[2]||0]).sort((a,b)=>a[0]-b[0]):null;
-  let VB=V0;for(let i=0;i<=k;i++){const cut=valCut(d0,i),r0=valPdkRif(n,cut),r=r0&&PG?(()=>{const G=PG.filter(x=>x[0]<=cut),wc=r0.nuovo?1:r0.g/(r0.g+15);return Object.assign({},r0,{p:rkMix(n,G,cut,rkForma(G,r0.p,wc),anno)})})():r0;/* (9/12/2026) rookie e secondo anno: efficienza per ruolo (rkMix) */
+  let VB=V0;for(let i=0;i<=k;i++){const cut=valCut(d0,i),r0=valPdkRif(n,cut),r=r0&&PG?(()=>{const G=PG.filter(x=>x[0]<=cut),wc=r0.nuovo?1:r0.g/(r0.g+5);return Object.assign({},r0,{p:rkMix(n,G,cut,rkForma(G,r0.p,wc),anno)})})():r0;/* (9/12/2026) rookie e secondo anno: efficienza per ruolo (rkMix) */
     /* (1598) valore forzato a mano in quella settimana: vale anche se il giocatore è «in attesa» (nuovo o poche partite) */
     if(i>0&&VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;out.attesa=false;if(r)F0=valF(r.p,valEta(n,cut),injNow);continue}
     if(!r)continue;
@@ -5407,7 +5407,7 @@ function valApply(now){now=now||Date.now();let kmax=0;for(const n in VAL_MAN){co
   if(kmax>=1){const m=new Date(Date.parse(VAL_ORIGINE+"T00:00:00Z")+kmax*VAL_SETT-864e5);VALORI_AGG=String(m.getUTCDate()).padStart(2,"0")+"/"+String(m.getUTCMonth()+1).padStart(2,"0")+"/"+m.getUTCFullYear()+" (automatico)"}}
 /* (907) VALORE DEI FREE AGENT, calcolato in background (non si vede da nessuna parte): se un free agent entra in una squadra della lega
    ha già un valore. Stessa formula della domenica (valF: PDK di riferimento, età, stelle neutre 2,5): PDK di riferimento = stagione in corso
-   pesata g/(g+15) con le due stagioni passate (2025/26 peso 1, 2024/25 peso 0,5, ridotte se meno di 20 partite). La scala è tarata sui
+   pesata g/(g+5) con le due stagioni passate (2025/26 peso 1, 2024/25 peso 0,5, ridotte se meno di 20 partite). La scala è tarata sui
    giocatori della lega (mediana valore/formula dei non rookie con almeno 24 anni), così il valore è coerente con quelli di VALORI.
    Si ricalcola a ogni apertura con i dati Dunkest aggiornati. Quando il giocatore entra in un roster ma non è ancora in VALORI,
    valOf usa questo valore; poi va aggiunto in VALORI (vedi tools/PROCEDURA_REPORT_GM.md). */
@@ -5419,7 +5419,7 @@ function faValK(){if(FA_VK!=null)return FA_VK;const cut=Date.parse(VAL_ORIGINE+"
    - Partite di quest'anno: dai TABELLINI veri dell'app (tv-data.js, caricati ogni notte dal report), non dalle medie della scheda FA
      (che arrivano dal report Dunkest e a volte mancano). Se i tabellini non ci sono si usano le medie della scheda come prima.
    - Una volta a settimana, come i VALORI: contano le partite fino alla domenica (data USA) dell'ultimo aggiornamento.
-   - PDK di riferimento = quest'anno pesato g/(g+15) con le due stagioni prima (2025/26 peso 1, 2024/25 peso 0,5, ridotte sotto le 20 partite); età; stelle 2,5.
+   - PDK di riferimento = quest'anno pesato g/(g+5) con le due stagioni prima (2025/26 peso 1, 2024/25 peso 0,5, ridotte sotto le 20 partite); età; stelle 2,5.
    - Disponibilità: a stagione avviata (almeno 10 partite) chi gioca poco perde fino al 25%; chi è in una rosa NBA ma non ha ancora giocato (di solito
      un infortunio lungo) perde il 40%; chi non ha giocato e non è in nessuna rosa NBA di ESPN (GMNBA, aggiornate ogni giorno) è fuori dalla NBA: valore minimo.
    Il listone dell'app (base asta FA e Lottery) è questo valore ÷ 100, per difetto. */
@@ -5432,7 +5432,7 @@ function faTab(){const c=faDomCut();if(FA_TB&&FA_TB.cut===c)return FA_TB;const M
   const cnt=Object.values(M).map(a=>a.length).sort((a,b)=>b-a);FA_TB={cut:c,ok,M,sg:cnt[Math.min(cnt.length-1,40)]||0};return FA_TB}
 const faInNBA=n=>{try{const R=GMNBA&&GMNBA.ruoli;if(!R||Object.keys(R).length<400)return true;if(!faInNBA.S)faInNBA.S=new Set(Object.keys(R).map(tvNm));return faInNBA.S.has(tvNm(n))}catch(e){return true}};
 function faPdkRif(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let c=S["26/27"];try{const T=faTab();if(T.ok){const L=T.M[tvNm(n)]||[];c=L.length?[L.length,0,L.reduce((a,b)=>a+b,0)/L.length]:null}}catch(e){}let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=S[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}
-    const b=den?num/den:null,g=c&&c[0]?c[0]:0,cp=g?c[2]:null;if(b==null)return cp;if(cp==null)return b;const w=g/(g+15);return w*cp+(1-w)*b}
+    const b=den?num/den:null,g=c&&c[0]?c[0]:0,cp=g?c[2]:null;if(b==null)return cp;if(cp==null)return b;const w=g/(g+5);return w*cp+(1-w)*b}
   const r=valPdkRif(n,Date.now());return r?r.p:null}
 /* (9/12/2026) AGGIORNAMENTO DELLA DOMENICA PER TUTTI (regola di Francesco): non solo i giocatori con VALORI, ma ogni giocatore del gioco
    (free agent, G League, chi è in rosa senza VALORI) ha un valore che si muove ogni domenica alle 18, come gli altri:
@@ -5468,7 +5468,7 @@ function faBase(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let num=0
   try{return valBaseStorica(n)}catch(e){return null}}
 /* valore della formula di un giocatore con le partite fino a cs (data USA) */
 function faFormula(n,cs,ms,T,b){const L=(T.M[tvNm(n)]||[]).filter(x=>x[0]<=cs),g=L.length,cp=g?L.reduce((a,x)=>a+x[1],0)/g:null;if(b==null&&cp==null)return null;
-  let p=b==null?cp:cp==null?b:(g/(g+15))*cp+(1-g/(g+15))*b;if(g||b!=null){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+15)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
+  let p=b==null?cp:cp==null?b:(g/(g+5))*cp+(1-g/(g+5))*b;if(g||b!=null){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+5)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
 const FA_AC={};
 function faAuto(n,now){now=now||Date.now();const T=faTG(),d0=Date.parse(VAL_ORIGINE+"T00:00:00Z"),kn=valK(d0,now),key=kn+"|"+T.key;if(FA_AC[n]&&FA_AC[n].key===key)return FA_AC[n].r;
   let r=null;try{
