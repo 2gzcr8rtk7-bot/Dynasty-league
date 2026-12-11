@@ -1540,7 +1540,7 @@ function squadra(k,t,W){W=W||week(k);const R=roseAt(k);const F0=R&&R[t]?R[t].fil
   const played=top.filter(x=>x.e!=null).length,score=played||W.closed?top.reduce((a,x)=>a+(x.f||0),0):null;
   return{t,slots:top,top,trib,wait,score,played}}
 /* proiezione: chi deve ancora giocare vale il suo valore Dreamers */
-function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=prevLB(t,k)}catch(e){}if(P)return P.score}const A={...W.acc};R[t].forEach(n=>{const s=sett(n,W);if(!s.some(x=>x&&!x.fin&&x.st!=="P"))return;if(injOut2(n))return;const v=val(n);if(A[n]){if(v>(A[n].b??0))A[n]={...A[n],b:v}}else A[n]={s:v,g:1,b:v}});return squadra(k,t,{...W,acc:A,closed:true}).score}
+function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=prevLB(t,k)}catch(e){}if(P){/* (11/12/2026) mai sotto il punteggio già fatto nel turno */let cur=null;try{cur=W&&W.started?squadra(k,t,W).score:null}catch(e){}return cur!=null&&cur>P.score?cur:P.score}}const A={...W.acc};R[t].forEach(n=>{const s=sett(n,W);if(!s.some(x=>x&&!x.fin&&x.st!=="P"))return;if(injOut2(n))return;const v=val(n);if(A[n]){if(v>(A[n].b??0))A[n]={...A[n],b:v}}else A[n]={s:v,g:1,b:v}});return squadra(k,t,{...W,acc:A,closed:true}).score}
 
 /* ============ CALENDARIO: girone all'italiana (metodo del cerchio) dal primo turno della partita alla fine della regular season ============ */
 let SC=null;
@@ -6672,7 +6672,7 @@ try{if(!VIEWS.__bdEff){const E0=VIEWS.efficienza;VIEWS.__bdEff=1;VIEWS.efficienz
 /* (8/12) PREVISIONE UNICA: la previsione del Dreamers (partita per partita, avversari, infortuni, miglior partita attesa tra quelle che restano)
    applicata al turno della lega Bleepers (le sue date, anche il turno ridotto, e i punti già fatti solo da quando parte la lega).
    La usano sia Statistiche · Squadra sia lo scontro diretto, la percentuale di vittoria e la pagina squadra: stesso numero ovunque. */
-function lbPrevOv(tk,t){const W=window,pm=W.pdkMed;return{drWeek:k=>week(k),drCurWeek:()=>kNow(),drForm:k=>({[tk]:{t:((roseAt(k||kNow())||{})[t]||[]).slice(),r:[]}}),spFuori:(n,k)=>spFuoriB(n,t,k||kNow()),
+function lbPrevOv(tk,t){const W=window,pm=W.pdkMed;return{drWeek:k=>week(k),drCurWeek:()=>kNow(),drForm:k=>({[tk]:{t:((roseAt(k||kNow())||{})[t]||[]).slice(),r:[]}}),spFuori:(n,k)=>spFuoriB(n,t,k||kNow()),__spFuoriLB:(n,k)=>spFuoriB(n,t,k||kNow()),
   pdkMed:n=>{const v=pm(n);if(v!=null)return v;const o=PL[n];return o&&o.g.length?o.g.reduce((a,x)=>a+x.v,0)/o.g.length:null}}}
 function lbConOv(O,fn){const W=window,sv={};for(const x in O){sv[x]=W[x];W[x]=O[x]}try{return fn()}finally{Object.assign(W,sv)}}
 let PVLB={key:"",m:{}};
