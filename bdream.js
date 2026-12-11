@@ -7686,7 +7686,7 @@ function vReg(){return`<div class="drrs cdreg"><h4>Bleepers · regolamento</h4>$
 <p><b>Scambi</b>: stessi valori del calcolatore Dreamers (aggiornati la domenica); ogni giocatore che esce deve tornare con uno dello stesso ruolo, i crediti servono a pareggiare. I GM bot pensano alla loro franchigia: chiedono un vantaggio dal −3,5% al +11,5% secondo progetto, classifica, momento della stagione, cassa e gusti (chi ha bisogno di crediti svende un po', chi è in corsa da metà anno paga di più un giocatore pronto e lascia un giovane sotto prezzo). Coefficiente giovani 🌱: chi è al 1° o 2° anno NBA e già produce vale più del valore Dreamers, nel draft e negli scambi. Prezzi del draft: più squadre ci sono, più costano le stelle.</p>
 <p><b>Giocatori esplosi 💥 e delusioni</b>: se un giocatore fa almeno 2 partite enormi nelle ultime 6 (molto sopra la sua media di prima, con minuti veri), per i bot vale di più, fino al +40%. Conta di più se è giovane (fino a 23 anni o al 1°-2° anno NBA), meno a 24-29 anni, quasi niente oltre. È una frenesia che passa in fretta: ogni partita normale dopo l'ultima enorme la dimezza, e in 12 giorni senza un'altra partita enorme sparisce. Se invece le partite enormi diventano 3 o 4 è una conferma e regge di più. Al contrario, chi di solito produce e nelle ultime 3 fa meno del 60% della sua media perde subito valore (fino al −25%). I bot che seguono la forma del momento si gasano (e si deprimono) di più, anche per i giocatori delle altre squadre, e diventano compratori disposti a pagare di più. Il proprietario che ama tenersi i suoi giocatori se lo tiene stretto (\"adesso non si muove\") e, se gli fai una proposta, chiede un prezzo ancora più alto del normale. I GM approfittatori invece lo vendono al prezzo del momento (valore di mercato più la maggiorazione), ma solo in cambio di un giocatore già fatto: più grande di almeno 2 anni e con un valore di mercato pari almeno all'80% di quel prezzo. Chi delude, invece, lo scaricano in fretta e a sconto. Ogni GM ha anche il suo umore del giorno, quindi le valutazioni cambiano da un giorno all'altro. Vale allo stesso modo per tutti: bot, te e le persone vere della lega.</p>
 <p><b>I bot si ricordano</b>: se hai proposto, chiesto o offerto un giocatore a un bot e nelle partite successive quel giocatore cambia passo (media su o giù di almeno il 30%), il bot ti riscrive: per un suo giocatore che vola ti chiede cosa sei disposto a dare adesso (l'approfittatore ti manda subito la proposta al prezzo nuovo); per uno che delude te lo ripropone a meno; per un tuo giocatore che gli offrivi e che vola, adesso lo vuole lui. Al massimo 2 messaggi così al giorno.</p>
-<p><b>Simpatia dei bot</b>: ogni bot ha verso di te un coefficiente da −100 a +100, che vedi come emoji in cima alla sua chat (❤️ ti adora, 🙂 simpatia, 😐 neutro, 😒 ti sopporta poco, 😠 non ti sopporta). Parte da un po' di carattere suo, sale con gli scambi fatti insieme, i complimenti e le scuse, scende con gli insulti, i messaggi urlati e le offerte al ribasso; col tempo le parole si dimenticano. Cambia solo il tono in chat (più caldo o più freddo): prezzi e decisioni sugli scambi restano gli stessi. Chiedigli «ti sto simpatico?» per sapere il numero. Vale uguale per ogni persona vera della lega.</p>
+<p><b>Simpatia dei bot</b>: ogni bot ha verso di te un coefficiente da −100 a +100, che vedi come emoji in cima alla sua chat (❤️ ti adora, 🙂 simpatia, 😐 neutro, 😒 ti sopporta poco, 😠 non ti sopporta). Parte da un po' di carattere suo, sale con gli scambi fatti insieme, i complimenti e le scuse, scende con gli insulti, i messaggi urlati e le offerte al ribasso; col tempo le parole si dimenticano. Cambia solo il tono in chat (più caldo o più freddo): prezzi e decisioni sugli scambi restano gli stessi. Chiedigli «ti sto simpatico?» per sapere il numero. Nella chat di gruppo conta di più: se insulti (o lodi, o chiedi scusa a) un bot preciso, lui ti risponde davanti a tutti, i suoi amici bot si schierano e ti giudicano un po' anche loro, e poi in privato se lo ricorda. Vale uguale per ogni persona vera della lega.</p>
 <p><b>Proposte dei bot</b>: ogni mezza giornata (mattina e pomeriggio/sera, mai di notte) ti arrivano da 2 a 4 proposte, distanziate tra loro, finché il mercato è aperto. Ogni bot ne tiene aperta al massimo una alla volta e in tutto non ne restano aperte più di 9.</p>
 <p><b>Premi di fine anno</b>: regular season (più crediti a chi arriva dietro) e playoff per piazzamento finale; la tabella con i premi di questa lega è in cima. Con la stagione NBA nuova la dinastia riparte con le rose di fine anno e le casse.</p></div>`}
 
@@ -7741,7 +7741,7 @@ function simpMotivo(b,lv){const p=simpParti(b);const v=[];
 const pkR=a=>a[Math.floor(Math.random()*a.length)];
 function pkNo(r,a){r.ul=r.ul||[];const L=a.filter(x=>!r.ul.includes(x));const x=pkR(L.length?L:a);r.ul.push(x);if(r.ul.length>40)r.ul.shift();return x}
 function simpTono(b,txt){try{if(typeof txt!=="string"||!txt||!G||!ME||!BOT.includes(b))return txt;const r=simpSt(b);
-  if(r.re){const re=r.re;r.re="";const x=pkNo(r,SIMP_RE[re]||[]);if(x){r.lt=Date.now();return x+" "+txt}}
+  if(r.gre){const g=r.gre;r.gre="";const x=pkNo(r,SG_DM[g]||[]);if(x){r.lt=Date.now();return x+" "+txt}}if(r.re){const re=r.re;r.re="";const x=pkNo(r,SIMP_RE[re]||[]);if(x){r.lt=Date.now();return x+" "+txt}}
   const lv=SIMP_LV(simp(b));if(!lv)return txt;if(Date.now()-(r.lt||0)<20000)return txt;
   const pr=Math.abs(lv)===2?.55:.35;if(Math.random()>pr)return txt;const k=String(lv);
   /* solo a frase finita (niente «…» o «:» che continuano nella bolla dopo), e l'apertura solo davanti a una frase con la maiuscola */
@@ -7763,6 +7763,51 @@ function simpRisposta(b,t){try{if(!BOT.includes(b)||!SIMP_Q.test(t||""))return f
   x+=`<br><small>${SIMP_ICO[k]} simpatia verso di te: ${p.tot>0?"+":""}${p.tot}</small>`;
   const r=simpSt(b);r.re="";r.lt=Date.now();say(b,b,x);return true}catch(e){return false}}
 
+/* ============ (11/12/2026, Francesco) SIMPATIA NEL GRUPPO: se nella chat di gruppo insulti (o lodi, o chiedi scusa a) un bot preciso,
+   lui risponde davanti a tutti, i suoi amici bot si schierano, e la simpatia cambia di più che in privato (davanti a tutti brucia di più).
+   Poi in privato se lo ricorda. Solo tono: prezzi e decisioni restano gli stessi. ============ */
+const SG_POOL={
+ ins:{
+  "2":["Da te non me l'aspettavo, davvero.","Pensavo fossimo amici. Mi sbagliavo?","Proprio tu? E davanti a tutti?","Ok, questa me la segno. E detta da te fa male.","Scherzi, vero? Dimmi che scherzi.","Così, in pubblico? Ci sono rimasto male.","Dopo tutto quello che abbiamo fatto insieme… complimenti.","Mi aspettavo di tutto, ma non da te.","Ne parliamo in privato, che è meglio. E non sono contento."],
+  "1":["Ehi, piano con le parole, eh.","Ma che ti prende oggi?","Davanti a tutti? Non era il caso.","Calma, frate. Siamo qui per giocare.","Questa non mi è piaciuta per niente.","Dai, non è da te.","Ok, oggi hai la luna storta. Passerà.","Pensavo ci fosse più rispetto, tra noi.","Respira. Poi rileggi quello che hai scritto."],
+  "0":["Bello parlare forte nel gruppo, eh?","In privato sei più educato, ho notato.","Le parole volano, i punti restano.","Prendo nota. Con calma.","Se volevi attenzione, ce l'hai.","Grazie per la pubblicità gratuita 😏","Tutto qui? Pensavo meglio.","Ok, adesso tutti sanno come la pensi. Contento?","Mi segno anche questa.","Ah, siamo a questo punto? Bene."],
+  "-1":["Ecco, appunto. Non mi stupisce.","Da te non mi aspettavo altro.","Continua pure, mi fai solo pubblicità.","Rosichi, frate? Si sente fin qui.","Ogni volta che scrivi mi ricordi perché non mi piaci.","Il solito. Non cambi mai.","Sempre gentile, tu 🙄","Bravo, così tutti vedono chi sei.","Ok, sei sulla mia lista. Anzi, ci eri già."],
+  "-2":["Dal mio peggior nemico non mi aspettavo altro 😂","Abbaia pure, io intanto faccio il mio.","Più mi insulti, più mi diverto.","Ma guarda chi parla. Proprio tu.","Lo sanno tutti che ce l'hai con me. Ora anche per iscritto.","Scrivi, scrivi. Tanto non cambia niente.","Che novità. Il gruppo intero è sorpreso, guarda 😴","Insultami ancora, dai: mi carica.","Con te è guerra da un pezzo. Lo sappiamo."]},
+ comp:{
+  "2":["Visto? Lo dice anche lui 😎","Grazie! Davanti a tutti vale doppio ❤️","Ecco perché tu sei il mio preferito.","Lo dicevo io che tra noi c'è feeling 🤝","Troppo buono, lo scrivo nel diario della stagione.","Sentito, gente? Prendete esempio."],
+  "1":["Grazie, troppo gentile 😄","Visto? C'è chi apprezza.","Lo prendo e me lo tengo.","Grazie! Ricambio volentieri.","Bello leggerlo, davvero.","Finalmente qualcuno con buon gusto 😎"],
+  "0":["Grazie. Non me l'aspettavo.","Oh, un complimento. Me lo segno.","Grazie, gentile.","Mh, grazie. Cosa vuoi in cambio? 😄","Accetto volentieri.","Bene, si comincia a ragionare."],
+  "-1":["Complimenti in pubblico… cosa vuoi in cambio? 🤨","Grazie. Ma non mi fido lo stesso.","Strano sentirlo da te. Ma ok.","Vediamo se lo pensi anche domani.","Mh. Grazie, credo.","È un inizio. Piccolo, ma è un inizio."],
+  "-2":["Da te? Puzza di trappola 😂","Grazie, ma non basta un complimento per sistemare le cose.","Ah, ora sono bravo? Comodo.","Lo dici solo perché ti serve qualcosa.","Bel tentativo. Non abbocco.","Ci vuole ben altro, ma lo segno."]},
+ scuse:{
+  "2":["Scuse accettate, figurati. Tra noi non cambia niente 🤝","Dai, già dimenticato.","Lo sapevo che eri tu, quello vero. Pace."],
+  "1":["Scuse pubbliche accettate. Questo è stile.","Ok, chiusa qui. Pace 🤝","Apprezzo che tu l'abbia scritto davanti a tutti."],
+  "0":["Va bene, accetto. Davanti a tutti vale di più.","Ok. Ripartiamo da qui.","Scuse accettate. La prossima volta conta fino a dieci."],
+  "-1":["Mh. Le accetto, ma non dimentico.","Ok, è un passo. Piccolo.","Va bene. Vediamo se durano."],
+  "-2":["Scuse? Da te? Le metto in cornice 😂","Le accetto per educazione, non per convinzione.","Ok. Ma ci vorrà ben altro."]}};
+const SG_AMICO={
+ ins:["Ehi, con i {n} non si scherza. Sono amici miei.","Prenditela con qualcun altro: i {n} sono dei nostri.","Io sto con i {n}. Sempre.","Piano con le parole: chi tocca i {n} tocca anche me.","I {n} non si toccano, frate.","Calma. I {n} non meritano questo.","Siamo tutti testimoni, eh. I {n} hanno ragione a prendersela."],
+ comp:["Ben detto, i {n} se lo meritano.","Giusto, i {n} sono gente seria.","Confermo tutto sui {n} 👏"],
+ scuse:["Bravo, così si fa.","Bene, pace fatta. Ora torniamo a giocare.","Finalmente un po' di stile 👏"]};
+const SG_SPETT=["👀","Popcorn 🍿","Uh, si scalda il gruppo 🔥","Ragazzi, calma 😅","Questa la screenshotto 📸","Ahia.","Mamma mia che clima 😂","Io non c'ero, eh 🙈","Si mette male 😬","Ok, questa è da archivio."];
+const SG_DM={ins:["Dopo quello che mi hai scritto davanti a tutti, ti rispondo per dovere.","Ancora mi brucia quello che hai scritto nel gruppo.","Dopo la scenata nel gruppo? Va bene, sentiamo.","Il gruppo l'ha letto, eh. E anch'io."],comp:["Ancora grazie per le parole nel gruppo 😄","Quello che hai scritto nel gruppo mi ha fatto piacere."],scuse:["Le scuse nel gruppo le ho apprezzate.","Bene le scuse davanti a tutti, ripartiamo."]};
+function sgFmt(x,b){return x.replace(/\{n\}/g,TM[b].nick)}
+/* chi è nominato nel messaggio (nome, città, nome senza la s finale) */
+function sgTarget(t0){const t=nrm(t0);let tg=[];try{tg=tgTrova(t0).filter(x=>BOT.includes(x))}catch(e){}return BOT.filter(b=>{if(tg.includes(b))return true;const n=nrm(TM[b].nick);return t.includes(n)||(n.length>4&&t.includes(n.replace(/s$/,"")))||(TM[b].city&&nrm(TM[b].city).length>3&&t.includes(nrm(TM[b].city)))})}
+function simpGruppo(t0){try{if(!G||!ME||typeof t0!=="string")return null;const t=t0.toLowerCase(),tg=sgTarget(t0);if(!tg.length||tg.length>2)return null;
+  const re=SIMP_INS.test(t)?"ins":SIMP_SCUSE.test(t)?"scuse":SIMP_COMP.test(t)&&!SIMP_Q.test(t)?"comp":"";if(!re)return null;const out=[];
+  tg.forEach(b=>{const r=simpSt(b),oggi=new Date().toISOString().slice(0,10);if(r.day!==oggi){r.day=oggi;r.dv=0}
+    const v=re==="ins"?-12:re==="scuse"?(r.d<0?8:3):4,nv=Math.max(-24-r.dv,Math.min(12-r.dv,v));r.dv+=nv;r.d=Math.max(-50,Math.min(50,r.d+nv));r.gre=re;
+    const lv=String(SIMP_LV(simp(b)));out.push([b,pkNo(r,SG_POOL[re][lv])]);
+    /* gli amici si schierano (e un po' ti giudicano anche loro) */
+    let am=[];try{am=(amici(b)||[]).filter(x=>BOT.includes(x)&&!tg.includes(x))}catch(e){}
+    am.forEach(a=>{const ra=simpSt(a);ra.d=Math.max(-50,Math.min(50,ra.d+(re==="ins"?-3:1)))});
+    const a=am[Math.floor(Math.random()*am.length)];if(a&&Math.random()<(re==="ins"?.8:.4))out.push([a,sgFmt(pkR(SG_AMICO[re]),b)])});
+  if(re==="ins"&&Math.random()<.5){const sp=BOT.filter(x=>!out.some(o=>o[0]===x));const s=sp[Math.floor(Math.random()*sp.length)];if(s)out.push([s,pkR(SG_SPETT)])}
+  return out.slice(0,3)}catch(e){console.error(e);return null}}
+
+/* aggancio in cima: prima di tutte le altre risposte del gruppo */
+if(typeof JOBS!=="undefined")JOBS.grp=(J0=>function(th,p){let sg=null;try{sg=simpGruppo(p.t)}catch(e){}if(sg&&sg.length){aiPiano("GRP",p.t,sg);return}return J0(th,p)})(JOBS.grp);
 /* ============ LIVE: ogni minuto rilegge i dati live dell'app e ridisegna ============ */
 let LTIMER=null;
 let QTIMER=null,QSIG="";
