@@ -1926,7 +1926,7 @@ function dChiudi(){if(!DS||!DS.done||G.base)return;G.base={};G.cfg.dd=oggiIT();O
 /* (8/12) PARTENZA DA STANOTTE: se il draft è finito a turno del Dreamers già iniziato, la lega può partire subito con un turno ridotto
    (dalle partite di stanotte alla fine di quel turno) e poi prosegue con i turni normali. Il calendario dei turni del Dreamers non cambia. */
 const elD=d=>/^(8|11)\//.test(dIt(d)),dalD=d=>(elD(d)?"dall'":"dal ")+dIt(d),ilD=d=>(elD(d)?"l'":"il ")+dIt(d),delD=d=>(elD(d)?"dell'":"del ")+dIt(d),alD=d=>(elD(d)?"all'":"al ")+dIt(d);
-function kdOk(){if(!G||!G.base||G.cfg.pre||G.cfg.kd)return null;const k=curK();if(k>=k0()||k<1||k>NREG)return null;const W=week(k);if(W.closed)return null;
+function kdOk(){if(!G||!G.base||G.cfg.pre||G.cfg.kd)return null;/* (11/12) lega con persone vere già pubblicata: l'inizio è deciso, niente «parti da stanotte» */if(G.pub&&typeof STDL==="function"&&STDL())return null;const k=curK();if(k>=k0()||k<1||k>NREG)return null;const W=week(k);if(W.closed)return null;
   const o=oggiUS(),via=(TV.days[o]||[]).some(g=>g[5]==="L"||g[5]==="F"),d=via?dAdd(o,1):o,e=TURNI[k-1][1];if(d>e)return null;
   const nG=[];for(let x=d;x<=e;x=dAdd(x,1))if((TV.days[x]||[]).length)nG.push(x);if(!nG.length)return null;return{k,d,e,n:nG.length}}
 function kdGo(){const x=kdOk();if(!x)return null;const k1=G.cfg.k0;G.cfg.k0=x.k;G.cfg.kd=x.d;(G.cassa||[]).forEach(c=>{if(c.k===k1&&/dopo il draft/.test(c.c||""))c.k=x.k});
