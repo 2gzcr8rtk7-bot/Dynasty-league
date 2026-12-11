@@ -7476,7 +7476,10 @@ function stGioc(){if(!BDV.F)BDV.F=F0();const F=BDV.F,q=(BDV.f.q||"").toLowerCase
   ${tot>D.length?`<button class="cdbtn alt" data-cd="fmore">Mostra altri (${tot-D.length})</button>`:""}
   <p class="note">Medie a partita del periodo scelto (NBA, stagione ${H(G.cfg.season)}). <b>List.</b> = listone dell'app (valore ÷ 100, per difetto). <b>🔨 Asta</b> sui free agent: dichiari chi svincoli e la tua offerta, poi i GM bot rilanciano o mettono X.</p>`}
 /* (11/12/2026, Francesco) valore complessivo della squadra già nella lista: stesso calcolo della scheda «Valore squadra» (somma dei valori di oggi di tutta la rosa) */
-function sqValore(t){const now=Date.now();let N=0;(roseNow()[t]||[]).forEach(n=>{const o=PL[n];if(!o)return;const gv=o.gv||1;let v=null;try{if(LB_MAN[n]==null&&lbMio(n))v=valAt(n,now)}catch(e){v=null}v=v==null?(o.D0!=null?o.D0*gv:null):v*gv;if(v!=null&&isFinite(v))N+=v});return N}
+/* (11/12/2026, Francesco) VALORE con le clausole: chi è già ceduto con clausola non conta più per chi lo cede, chi arriva con clausola conta già per chi lo riceve.
+   La POTENZA (e tutto il resto: formazione, punteggi) resta sulla rosa di oggi, dove gioca ancora chi parte con la clausola. */
+function roseVal(t){const R=(roseNow()[t]||[]).filter(n=>{const d=impDove(n);return!d||d===t});try{for(const n of impSet().keys())if(impDove(n)===t&&!R.includes(n)&&PL[n])R.push(n)}catch(e){}return R}
+function sqValore(t){const now=Date.now();let N=0;roseVal(t).forEach(n=>{const o=PL[n];if(!o)return;const gv=o.gv||1;let v=null;try{if(LB_MAN[n]==null&&lbMio(n))v=valAt(n,now)}catch(e){v=null}v=v==null?(o.D0!=null?o.D0*gv:null):v*gv;if(v!=null&&isFinite(v))N+=v});return N}
 /* (11/12/2026, Francesco) POTENZA della squadra accanto al valore: stesso motore e stessa riga del Dreamers (potSim/sqRiga nell'app),
    con le regole e i giocatori di questa lega: punti attesi in un turno tipo, oggi (senza gli OUT) e a rosa piena */
 let BPOT=null;
@@ -8579,7 +8582,7 @@ function prevLB(t,k){const key=[G&&G.cfg.seed,G&&G.rev,(G&&G.mosse||[]).length,T
   let r=null;try{if(typeof drPrevisione==="function"){const O=Object.assign(lbPrevOv(t,t),{drStand:()=>[],drPO:()=>null,segInfo:n=>({t:null,own:"",nba:PL[n]?PL[n].nba:"",kind:"T"}),ruoloDi:n=>PL[n]?PL[n].r:"F"});r=lbConOv(O,()=>drPrevisione(t,k))}}catch(e){console.error(e);r=null}
   return PVLB.m[c]=r&&r.score!=null&&isFinite(r.score)?r:null}
 /* ---- STATISTICHE · SQUADRA: la pagina «effsquadra» dell'originale (previsione con dettaglio, valore squadra con le percentuali, periodo, filtri, statistiche avanzate) con la rosa della lega Bleepers ---- */
-function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.drTeamData,badge:W.badge,valAt:W.valAt,spFuori:W.spFuori};let h="";
+function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.drTeamData,badge:W.badge,valAt:W.valAt,spFuori:W.spFuori,valRoster:W.valRoster};let h="";
   try{const R=(roseNow()[t]||[]).filter(n=>PL[n]),st=classifica().find(x=>x.t===t)||{n:0,pf:0};let rec=null;
     for(let j=k0();j<=NT;j++){const Wj=week(j);if(!Wj.closed)continue;const p=pairs(j).find(x=>x.includes(t));if(!p)continue;const v=squadra(j,t,Wj).score,o=p[0]===t?p[1]:p[0];if(!rec||v>rec.v)rec={v,j,o}}
     ORD.forEach(x=>{const c=TM[x];TEAMS[K(x)]={nick:c.nick,name:c.name,city:c.city,bg:c.bg,fg:"#fff",txt:"#fff",trim:c.trim}});
@@ -8588,7 +8591,7 @@ function origSq(t){const K=x=>"bd"+x,W=window,sv={drForm:W.drForm,drTeamData:W.d
     W.drTeamData=()=>({S:{n:st.n,pf:st.pf,w:st.w,l:st.l},recG:rec?{pf:rec.v,g:kL(rec.j),opp:K(rec.o)}:null});
     W.badge=(k,cls)=>String(k).startsWith("bd")&&T16[String(k).slice(2)]?badgeT(String(k).slice(2)):sv.badge(k,cls);
     /* (9/12/2026) valore squadra con TUTTI i giocatori della rosa: chi ha il valore di Francesco segue la sua storia; gli altri (e le correzioni a mano) usano il valore della lega Bleepers */
-    W.valAt=(n,ts)=>{const o=PL[n];if(!o)return sv.valAt(n,ts);const gv=o.gv||1;let v=null;if(LB_MAN[n]==null&&lbMio(n))v=sv.valAt(n,ts);return v==null?(o.D0!=null?o.D0*gv:null):v*gv};
+    W.valRoster=x=>x===K(t)?roseVal(t).map(n=>[n,0,PL[n].r,PL[n].nba,PL[n].q]):null;W.valAt=(n,ts)=>{const o=PL[n];if(!o)return sv.valAt(n,ts);const gv=o.gv||1;let v=null;if(LB_MAN[n]==null&&lbMio(n))v=sv.valAt(n,ts);return v==null?(o.D0!=null?o.D0*gv:null):v*gv};
     effSq=K(t);effSqPick=false;h=vEffSquadra()}
   catch(e){console.error(e);h=""}
   finally{Object.assign(W,sv);ORD.forEach(x=>{delete TEAMS[K(x)]});delete ROSTER[K(t)];try{effSq=null}catch(e){}}
