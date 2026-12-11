@@ -6783,8 +6783,20 @@ function stGioc(){if(!BDV.F)BDV.F=F0();const F=BDV.F,q=(BDV.f.q||"").toLowerCase
   <p class="note">Medie a partita del periodo scelto (NBA, stagione ${H(G.cfg.season)}). <b>List.</b> = listone dell'app (valore ÷ 100, per difetto). <b>🔨 Asta</b> sui free agent: dichiari chi svincoli e la tua offerta, poi i GM bot rilanciano o mettono X.</p>`}
 /* (11/12/2026, Francesco) valore complessivo della squadra già nella lista: stesso calcolo della scheda «Valore squadra» (somma dei valori di oggi di tutta la rosa) */
 function sqValore(t){const now=Date.now();let N=0;(roseNow()[t]||[]).forEach(n=>{const o=PL[n];if(!o)return;const gv=o.gv||1;let v=null;try{if(LB_MAN[n]==null&&lbMio(n))v=valAt(n,now)}catch(e){v=null}v=v==null?(o.D0!=null?o.D0*gv:null):v*gv;if(v!=null&&isFinite(v))N+=v});return N}
-function stSqPick(){const V={};ORD.forEach(t=>V[t]=sqValore(t));const P=ORD.slice().sort((a,b)=>V[b]-V[a]);
-  return`<button class="gback" data-cd="stat" data-k="">‹ Statistiche</button>${HDR("Squadre",`<em>in ordine di valore</em>`)}<div class="sqpklist">${P.map(t=>{const c=TM[t];return`<div class="sqpk" data-cd="stt" data-t="${t}" role="button" tabindex="0"><span class="sqpkw" style="--tc:${c.bg}">${badgeT(t)}</span><span class="sqpkn"><b>${c.nick}</b><small>${c.city}</small></span><span class="sqpkv"><small>${P.indexOf(t)+1}° · valore</small><b>${Math.round(V[t]).toLocaleString("it-IT")}</b></span><i>›</i></div>`}).join("")}</div><div style="height:22px"></div>`}
+/* (11/12/2026, Francesco) POTENZA della squadra accanto al valore: stesso motore e stessa riga del Dreamers (potSim/sqRiga nell'app),
+   con le regole e i giocatori di questa lega: punti attesi in un turno tipo, oggi (senza gli OUT) e a rosa piena */
+let BPOT=null;
+function sqPotenza(){const W0=window,k=effK(),key=new Date().toISOString().slice(0,13)+"|"+k+"|"+(G&&G.cfg&&G.cfg.season)+"|"+ORD.join()+"|"+JSON.stringify(roseNow()).length+"|"+Object.keys(INJ).length;if(BPOT&&BPOT.key===key)return BPOT.R;const R={};
+  try{if(typeof W0.potSim!=="function")return R;const W=week(Math.min(NT,k)),nbas=[...new Set(LIST.map(o=>o.nba).filter(Boolean))],GD=W0.potGD(TURNI.slice(0,NREG),nbas),ST=(W0.STAGIONI||{})["2025/26"]||{};
+    ORD.forEach(t=>{const names=(roseNow()[t]||[]).filter(n=>PL[n]),H={},AV={},AVo={};
+      names.forEach(n=>{const o=PL[n],cur=(o.g||[]).filter(x=>(x.min||0)>0&&x.v!=null),ref=(ST[n]||[]).filter(x=>x[3]!=null&&(x[2]||0)>0).map(x=>+x[3]);
+        H[n]=W0.potStoria(cur.map(x=>+x.v),ref);const av=W0.potAv(o.nba,new Set(cur.map(x=>x.d))),ij=INJ[n]&&INJ[n].stato&&INJ[n].stato!=="ok"?INJ[n].stato:null;
+        AV[n]=ij?Math.max(av,.85):av;AVo[n]=ij?(ij==="out"?0:((W0.POT_INJ||{})[ij]??.6)*AV[n]):av});
+      const score=A=>squadra(Math.min(NT,k),t,{...W,acc:A,closed:true}).score||0,o=W0.potSim({names,H,AV:AVo,GD,score,seed:t,NS:300}),p=W0.potSim({names,H,AV,GD,score,seed:t,NS:300});R[t]={oggi:o,piena:Math.max(o,p)}})}catch(e){console.error(e)}
+  BPOT={key,R};return R}
+function stSqPick(){const V={},P=sqPotenza(),so=BDV.sqs||"v";ORD.forEach(t=>V[t]=sqValore(t));const rv=ORD.slice().sort((a,b)=>V[b]-V[a]),rp=ORD.slice().sort((a,b)=>((P[b]||{}).oggi||0)-((P[a]||{}).oggi||0)),ord=so==="p"&&Object.keys(P).length?rp:rv;
+  const rows=ord.map(t=>{const c=TM[t];return window.sqRiga?window.sqRiga({attr:`data-cd="stt" data-t="${t}"`,bg:c.bg,badge:badgeT(t),nick:c.nick,city:c.city,val:V[t],pot:P[t],rv:rv.indexOf(t)+1,rp:rp.indexOf(t)+1,sort:so}):""}).join("");
+  return`<button class="gback" data-cd="stat" data-k="">‹ Statistiche</button>${HDR("Squadre",`<em>in ordine di ${so==="p"?"potenza":"valore"}</em>`)}<div class="sqsort" role="group" aria-label="Ordina le squadre"><button type="button" data-cd="sqsort" data-k="v" aria-pressed="${so!=="p"}">Per valore</button><button type="button" data-cd="sqsort" data-k="p" aria-pressed="${so==="p"}">Per potenza</button></div><div class="sqpklist">${rows}</div><p class="note sqnota"><b>Valore</b> = somma dei valori di oggi della rosa. <b>Potenza</b> = punti attesi in un turno tipo di questa lega, con le regole vere (4 guardie, 4 ali, 2 centri, capitano ×1,5, panchina ×½): rendimento recente di ogni giocatore, quanto spesso gioca, partite di un turno medio del calendario. Il numero grande è la potenza di <b>oggi</b> (chi è OUT vale 0, chi è in dubbio gioca meno); <b>piena</b> = rosa tutta sana. Stesso calcolo del Dreamers, provato a ritroso sui 12 turni già giocati là: sbaglia in media di 30 punti a turno (la media semplice dei PDK di 45) e la squadra più potente ha vinto 3 scontri diretti su 4. Sul singolo turno conta molto anche il calendario: per quello c'è la Previsione.</p><div style="height:22px"></div>`}
 function stSquadra(t){if(!roseBase())return needRose();{const h=origSq(t);if(h)return h}const c=TM[t],kc=kNow();let k=BDV.stk||kc;k=Math.max(k0(),Math.min(NT,k));const W=week(k),R=roseAt(k)[t],tc=`style="--tc:${c.bg}"`;
   const pj=proiez(k,t,W),st=classifica().find(x=>x.t===t);let ng=0;R.forEach(n=>sett(n,W).forEach(y=>{if(y&&y.st!=="P")ng++}));
   const inj=(infermeria(kc)[t]||[]).length;let sn=0,sp=0;R.forEach(n=>{const o=PL[n];if(!o)return;const v=o.g.map(x=>x.v);if(v.length>=5){sn+=v.slice(-4).reduce((a,b)=>a+b,0)/4;const pr=v.slice(0,-4);sp+=pr.reduce((a,b)=>a+b,0)/pr.length}});const tp=sp?(sn/sp-1)*100:null,tcl=tp==null?"":tp>=1?"up":tp<=-1?"dn":"";
@@ -7098,6 +7110,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="pl"){BDV.pl=d.n;BDV.fa=null;BDV.spn=null}
   else if(a==="plx"){BDV.pl=null;BDV.fa=null;BDV.spn=null}
   else if(a==="stat"){BDV.stat=d.k;BDV.flim=null}
+  else if(a==="sqsort"){BDV.sqs=d.k==="p"?"p":"v"}
   else if(a==="stt"){BDV.stat="sqt";BDV.stt=d.t;BDV.stk=null}
   else if(a==="stk"){BDV.stk=Math.max(k0(),Math.min(NT,(BDV.stk||kNow())+ +d.d));top=false}
   else if(a==="snd"){const o=oggiUS(),Nn=notti().filter(x=>x<=o&&hRighe(x).some(y=>y.x)),i=Nn.indexOf(BDV.snd)+ +d.d;if(Nn[i])BDV.snd=Nn[i];top=false}
