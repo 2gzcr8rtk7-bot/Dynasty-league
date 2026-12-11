@@ -3563,7 +3563,7 @@ const JOBS={
  prop(b2,P){const r=valuta(b2,P.dai,P.ricevi,P.cr,P.kv);if(r.ok&&STDL()){uffPend({tipo:"tr",a:ME,b:b2,da:P.dai,ricevi:P.ricevi,cr:P.cr||0,...(P.kv?{kv:P.kv}:{})});say(b2,b2,"Per me va bene 🤝 Mandalo a ufficializzare: finché non è pubblicato per tutti non vale.");BDV.msg=uffMsg()}else if(r.ok){const x=eseguiScambio(ME,b2,P.dai,P.ricevi,P.cr,P.kv);if(x.ok){say(b2,b2,pk(["Affare fatto! 🤝","Ci sto. Stretta di mano 🤝","Andata, è tuo. Trattami bene "+P.ricevi[0]+".","Ok, chiudiamo qui prima che cambi idea 😅","Mi piace. Affare 🤝","Va bene, "+P.ricevi[0]+" è tuo. Non farmi pentire."],"ac",b2,P.dai.join())+" "+valeTxt(x));BDV.msg={ok:1,t:`✅ I ${TM[b2].nick} accettano: scambio fatto.`}}else say(b2,b2,"Ci starei, ma "+x.motivo)}else if(r&&!r.ok){/* (9/12/2026) CONTROPROPOSTA: se dice no, il bot propone la sua versione (giocatore diverso o crediti diversi) */try{if(gmRifiuto(b2,P,r))return;if(r.cnt){carta(b2,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,r.txt);return}if(r.txt){const u=r.ev?umore(b2,r.ev,P.dai,P.ricevi,compB(b2,P.ricevi,P.dai)+(P.cr||0)):"";say(b2,b2,r.txt+(u&&!/No:/.test(r.txt)?` (${u})`:""))}}catch(e){console.error(e)}}
    else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:r.cnt.kv||P.kv||null});else say(b2,b2,r.txt)},
  q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
- txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}try{if(BOT.includes(th)){simpMsg(th,p.t);if(simpRisposta(th,p.t))return}}catch(e){console.error(e)}try{if(BOT.includes(th)&&lqHa(th,p.t)){aiTxt(th,p);return}}catch(e){console.error(e)}try{if(lxRef(th,p.t))return}catch(e){console.error(e)}try{if(ctxDM(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
+ txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}try{if(BOT.includes(th)){simpMsg(th,p.t);if(simpRisposta(th,p.t))return}}catch(e){console.error(e)}try{if(BOT.includes(th)){const r=dmPlus(th,p.t);if(r){say(th,th,r);return}const rs=dmRiscrivi(p.t);if(rs)p=Object.assign({},p,{t:rs})}}catch(e){console.error(e)}try{if(BOT.includes(th)&&lqHa(th,p.t)){aiTxt(th,p);return}}catch(e){console.error(e)}try{if(lxRef(th,p.t))return}catch(e){console.error(e)}try{if(ctxDM(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
  grp(th,p){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]))}
 };
 /* (9/12) risposte veloci: dopo 1-2 secondi compare "sta scrivendo", dopo altri 1-2 secondi arriva la risposta */
@@ -7710,7 +7710,7 @@ const SIMP_SCUSE=/\b(scusa|scusami|scusate|perdonami|perdono|mi dispiace|chiedo 
 const SIMP_GRAZIE=/\b(grazie|grazi[eo] mille|ti ringrazio|thanks|thx)\b/i;
 function simpMsg(b,t0){try{if(!BOT.includes(b)||typeof t0!=="string")return;const r=simpSt(b),oggi=new Date().toISOString().slice(0,10);if(r.day!==oggi){r.day=oggi;r.dv=0}
   const t=t0.toLowerCase();let v=0,re="";
-  if(SIMP_INS.test(t)){v=-8;re="ins"}else if(SIMP_SCUSE.test(t)){v=r.d<0?6:2;re="scuse"}else if(SIMP_COMP.test(t)&&!SIMP_Q.test(t)){v=3;re="comp"}else if(SIMP_GRAZIE.test(t)){v=1;re="grazie"}
+  if(SIMP_INS.test(t)){v=-8;re="ins"}else if(SIMP_SCUSE.test(t)&&!/(scusa|scusami|perdona)( (il|per il|se))? ?(ritardo|disturbo|disturbo|ti disturbo|l'ora)/.test(t)){v=r.d<0?6:2;re="scuse"}else if(SIMP_COMP.test(t)&&!SIMP_Q.test(t)){v=3;re="comp"}else if(SIMP_GRAZIE.test(t)){v=1;re="grazie"}
   if(t0.length>=12&&t0===t0.toUpperCase()&&/[A-Z]{6,}/.test(t0)){v-=2;re=re||"urla"}
   if(!v)return;const nv=Math.max(-24-r.dv,Math.min(12-r.dv,v));r.dv+=nv;r.d=Math.max(-50,Math.min(50,r.d+nv));r.re=re}catch(e){}}
 /* ---- frasi ---- */
@@ -7741,7 +7741,7 @@ function simpMotivo(b,lv){const p=simpParti(b);const v=[];
 const pkR=a=>a[Math.floor(Math.random()*a.length)];
 function pkNo(r,a){r.ul=r.ul||[];const L=a.filter(x=>!r.ul.includes(x));const x=pkR(L.length?L:a);r.ul.push(x);if(r.ul.length>40)r.ul.shift();return x}
 function simpTono(b,txt){try{if(typeof txt!=="string"||!txt||!G||!ME||!BOT.includes(b))return txt;const r=simpSt(b);
-  if(r.gre){const g=r.gre;r.gre="";const x=pkNo(r,SG_DM[g]||[]);if(x){r.lt=Date.now();return x+" "+txt}}if(r.re){const re=r.re;r.re="";const x=pkNo(r,SIMP_RE[re]||[]);if(x){r.lt=Date.now();return x+" "+txt}}
+  if(r.gre){const g=r.gre;r.gre="";const x=pkNo(r,SG_DM[g]||[]);if(x){r.lt=Date.now();return x+" "+txt}}if(r.re){const re=r.re;r.re="";if(/\b(grazie|figurati|prego|di niente|ci mancherebbe|piacere|quando vuoi|scuse accettate|tranquill|nessun problema)\b/i.test(txt))return txt;const x=pkNo(r,SIMP_RE[re]||[]);if(x){r.lt=Date.now();return x+" "+txt}}
   const lv=SIMP_LV(simp(b));if(!lv)return txt;if(Date.now()-(r.lt||0)<20000)return txt;
   const pr=Math.abs(lv)===2?.55:.35;if(Math.random()>pr)return txt;const k=String(lv);
   /* solo a frase finita (niente «…» o «:» che continuano nella bolla dopo), e l'apertura solo davanti a una frase con la maiuscola */
@@ -7808,6 +7808,121 @@ function simpGruppo(t0){try{if(!G||!ME||typeof t0!=="string")return null;const t
 
 /* aggancio in cima: prima di tutte le altre risposte del gruppo */
 if(typeof JOBS!=="undefined")JOBS.grp=(J0=>function(th,p){let sg=null;try{sg=simpGruppo(p.t)}catch(e){}if(sg&&sg.length){aiPiano("GRP",p.t,sg);return}return J0(th,p)})(JOBS.grp);
+/* ============ (11/12/2026, Francesco) CERVELLO DM, BLOCCO 1: domande che i bot prima sbagliavano o non capivano.
+   Ogni risposta usa i dati veri (rose, medie, ultime 5, classifica, sfide, cassa, debiti, regole) e ha più varianti. ============ */
+const DMN=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9@ ]/g," ").replace(/\s+/g," ").trim();
+const DM_RUOLO={G:"guardie",F:"ali",C:"centri"},DM_RUOLO1={G:"guardia",F:"ala",C:"centro"},DM_NTIT={G:4,F:4,C:2};
+const dmL5=n=>{const g=(PL[n]&&PL[n].g)||[];const L=g.slice(-5);return L.length?L.reduce((a,x)=>a+(x.v||0),0)/L.length:null};
+const dmAvg=n=>PL[n]&&PL[n].avg||0;
+const dmF1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1).replace(".",",");
+const dmSur=n=>{try{return lxSur(n)}catch(e){return String(n).split(" ").slice(-1)[0]}};
+const dmRosa=x=>(roseNow()[x]||[]).filter(n=>PL[n]);
+const dmPk=a=>a[Math.floor(Math.random()*a.length)];
+/* forza per ruolo: somma delle medie dei titolari di quel ruolo */
+function dmForzaRuolo(x){const L=dmRosa(x),o={};for(const r of["G","F","C"])o[r]=L.filter(n=>PL[n].r===r).map(dmAvg).sort((a,b)=>b-a).slice(0,DM_NTIT[r]).reduce((a,v)=>a+v,0)/DM_NTIT[r];return o}
+function dmRuoliRel(x){const me=dmForzaRuolo(x),all=ORD.map(dmForzaRuolo),o={};for(const r of["G","F","C"]){const v=all.map(z=>z[r]).sort((a,b)=>a-b),med=v[Math.floor(v.length/2)]||1;o[r]=me[r]/med-1}return o}
+function dmUltimaNotte(){try{const R=roseNow(),oggi=lqOggi();for(let i=1;i<=6;i++){const d=dAdd(oggi,-i);const L=[];ORD.forEach(t=>(R[t]||[]).forEach(n=>{const g=PL[n]&&PL[n].byD&&PL[n].byD[d];if(g&&g.v!=null)L.push({n,t,v:g.v,g})}));if(L.length)return{d,L:L.sort((a,b)=>b.v-a.v)}}}catch(e){}return null}
+const dmChi=(x,b)=>x===ME?"tu":x===b?"noi":`i ${TM[x].nick}`;
+const dmDi=(x,b)=>x===ME?"tuo":x===b?"mio":`dei ${TM[x].nick}`;
+function dmSfida(b,x){try{const k=effK(),P=pairs(k),p=P.find(z=>z.includes(x));if(!p)return null;const o=p[0]===x?p[1]:p[0],W=week(k);let a=null,c=null;try{a=proiez(k,x,W);c=proiez(k,o,W)}catch(e){}return{k,o,a,c,casa:p[0]===x}}catch(e){return null}}
+function dmPlus(b,t0){const t=DMN(t0);if(!t||!BOT.includes(b))return null;const P=TM[b],ve=(typeof VE==="function"?VE(b):"")||"";
+  const mio=/\b(mio|mia|miei|mie|io|ho|mi|sto)\b/.test(t)&&!/\b(tuo|tua|tuoi|tue|vostr)/.test(t),x=mio?ME:b;
+  /* tormentoni NBA (prima di tutto: i nomi delle leggende non sono giocatori della lega) */
+  if(/\b(lebron|jordan|kobe|kareem|magic|bird|shaq|goat)\b/.test(t)&&!/\b(quanto|scambi|ti do|prendo|vendi)\b/.test(t)){
+    return dmPk(["Jordan. Sei finali, sei anelli, zero discussioni. Però LeBron ha giocato per vent'anni a quel livello, e questo non lo fa nessuno.","LeBron, per la longevità. Ma se mi serve un tiro all'ultimo secondo, chiamo Jordan.","Il GOAT è chi fa punti nella NOSTRA lega, frate 😏 Detto questo: Jordan.","Kobe. Mamba mentality, e chi non è d'accordo può scrivermi in privato… ah, già lo fai 😂","Domanda da bar, risposta da bar: Jordan. Domanda da GM: chi è in forma questa settimana?","Io sono della scuola anni '90: Jordan. Ma ogni volta che lo dico qualcuno mi tira fuori le statistiche di LeBron."])}
+  /* ci penso / ti faccio sapere */
+  if(/^(ok |va bene |allora )?(ci penso|ci penso su|ci devo pensare|fammi pensare|ci rifletto|ti faccio sapere|ti so dire|ne parliamo dopo|ci aggiorniamo|vediamo dopo|devo pensarci)\b/.test(t))
+    return dmPk(["Pensaci pure. La proposta resta lì, ma non per sempre ⏳","Prenditi il tempo che ti serve. Io intanto guardo le partite.","Ok, ma non dormirci troppo sopra: il mercato corre.","Va bene. Se cambi idea, sai dove trovarmi "+ve,"Pensaci. Però ricordati che anche gli altri mi scrivono 😏","Tranquillo, rifletti. Le cose fatte di fretta in fantabasket finiscono male."]);
+  /* grazie secco (prima finiva su un giocatore: «mille» → Miller) */
+  if(/^(grazie|grazie mille|mille grazie|grazie davvero|grazie ancora|ti ringrazio|thanks|thx|grazie di tutto|grazie lo stesso)( (amico|frate|fratello|bro|davvero|ancora|mille))?$/.test(t))
+    return dmPk(["Figurati 😉","Ci mancherebbe.","Di niente, è un piacere.","Prego! Quando vuoi.","Figurati, tra GM ci si aiuta. Quasi sempre 😏","Ma figurati. Torna quando hai un'offerta "+ve]);
+  /* scusa il ritardo */
+  if(/(scusa|scusami|perdona) (il|per il) (ritardo|disturbo)|scusa se (ti )?disturbo|scusa l ora/.test(t))
+    return dmPk(["Tranquillo, il mercato non scappa 😄","Figurati, nessun disturbo. Dimmi.","Nessun problema. Anzi, mi hai trovato sveglio.","Ma va', qui si scrive a ogni ora. Dimmi tutto."]);
+  /* da dove vieni */
+  if(/(da dove vieni|di dove sei|dove (abiti|vivi|stai di casa)|da che citta|che citta sei|dove giochi)/.test(t)){const c=P.city;
+    return dmPk([`Da ${c}, frate. Si sente dal modo in cui tratto, no? ${ve}`,`${c}, sempre e per sempre. Il nome ${P.nick} non l'abbiamo scelto a caso.`,`Sono di ${c}. Vieni a trovarci, ma lascia a casa le offerte al ribasso 😏`,`${c}! Lì il basket è una cosa seria.`])}
+  /* progetto: ricostruisci o vinci */
+  if(/(vuoi vincere il titolo|punti al titolo|vuoi lo scudetto|stai ricostruendo|ricostruisci|in ricostruzione|ricostruzione|tank|vuoi vincere (subito|adesso|quest)|punti al titolo|sei in corsa|che progetto|il tuo progetto|vendi o compri|compri o vendi|che piani hai|i tuoi piani|obiettiv)/.test(t)){
+    const S=statoB(b),pos=S.p?`${S.p}°`:"";
+    if(S.f==="compra")return dmPk([`Ricostruire? No, io sono qui per vincere adesso. ${pos?`Sono ${pos} e `:""}voglio rinforzarmi subito ${ve}`,`Vinco adesso, il futuro lo penso a fine stagione. ${pos?`Da ${pos} si può puntare in alto.`:""}`,`Il mio progetto è semplice: titolo. Compro chi è in forma e chi mi fa fare punti adesso.`,`Sono in corsa${pos?` (${pos})`:""}: chi mi serve per vincere lo pago. I giovani li lascio a chi ricostruisce.`]);
+    if(S.f==="vende")return dmPk([`Diciamo che guardo più in là. ${pos?`Da ${pos} `:""}Preferisco giovani e crediti a chi ha 30 anni.`,`Sì, sto costruendo per il futuro. I veterani sono in vetrina, i ragazzi no.`,`Ricostruzione, ma intelligente: vendo chi ha il valore al massimo e compro chi crescerà.`,`Quest'anno semino, il prossimo raccolgo 🌱`]);
+    return dmPk([`Sono nel mezzo: niente smontaggi, ma niente follie. Scambi di convenienza sì.`,`Ancora presto per decidere. Vedo come va la classifica e poi scelgo: vincere o ricostruire.`,`Per ora tengo il piede in due scarpe: se arriva l'affare giusto lo faccio, in un senso o nell'altro.`])}
+  /* giocatore preferito / pupilli */
+  if(/(giocatore preferito|il tuo preferito|tuo pupillo|tuoi pupilli|chi ti piace di piu|chi sogni|chi vorresti (prendere|avere)|il tuo sogno|chi ami)/.test(t)){
+    const L=dmRosa(b).sort((u,v)=>dmAvg(v)-dmAvg(u)),pu=(typeof pupilli==="function"?pupilli(b):[])||[];
+    return `${dmPk(["Dei miei? Facile:","In casa mia il preferito è","Tra quelli che ho, il cuore dice"])} ${L[0]||"nessuno"}${L[0]?` (${dmF1(dmAvg(L[0]))} di media)`:""}. ${pu.length?dmPk([`Fuori casa invece ho un debole per ${pu.join(", ")}.`,`E se potessi, prenderei ${pu.join(", ")}.`,`I miei pallini in giro per la lega: ${pu.join(", ")} 👀`]):""}`.trim()}
+  /* debiti */
+  if(/(hai debiti|sei indebitat|debiti|devi crediti|quanto devi|chi ti deve|ti devono)/.test(t)){const D=(G.debiti||[]).filter(d=>d.da===x||d.a===x),dev=D.filter(d=>d.da===x).reduce((a,d)=>a+d.v,0),cre=D.filter(d=>d.a===x).reduce((a,d)=>a+d.v,0);
+    const chi=x===ME?"Tu":"Io";if(!dev&&!cre)return `${chi==="Io"?"Io debiti zero":"Tu debiti zero"}. ${x===b?`In cassa ho ${saldo(b)} crediti, tutti miei.`:""}`.trim();
+    return `${chi==="Io"?"Io":"Tu"}${dev?` devo${x===ME?"i":""} ${dev} crediti`:""}${dev&&cre?" e":""}${cre?` ${x===ME?"devi":"devo"} ricevere ${cre} crediti`:""} (portafoglio e post-Draft). ${x===b?`In cassa adesso ho ${saldo(b)} crediti.`:""}`.replace(/(Io|Tu) (devi|devo) ricevere/,"$1 $2 ricevere").trim()}
+  /* miglior / peggior giocatore di una rosa */
+  if(/(miglior|piu forte|il numero uno|il piu bravo|peggior|piu scars|piu debole|il piu brocco|chi delude di piu)/.test(t)&&/(giocator|rosa|squadra|tuo|mio|tua|mia|hai|ho)/.test(t)&&!/(free agent|lega|della lega|nba|di sempre|svincolat)/.test(t)){
+    const L=dmRosa(x).filter(n=>((PL[n].g||[]).length>=3)).sort((u,v)=>dmAvg(v)-dmAvg(u));if(!L.length)return null;const peg=/(peggior|scars|debole|brocco|delude)/.test(t),n=peg?L[L.length-1]:L[0],l5=dmL5(n);
+    const chi=x===ME?"tuo":"mio";return peg?dmPk([`Il ${chi} più debole è ${n}: ${dmF1(dmAvg(n))} di media${l5!=null?`, ${dmF1(l5)} nelle ultime 5`:""}. ${x===b?"Non dirlo in giro 🤫":"Io lo metterei in panchina."}`,`${n}. ${dmF1(dmAvg(n))} di media: ${x===b?"lo so, lo so, ci sto lavorando":"è lui l'anello debole"}.`])
+      :dmPk([`Il ${chi} migliore è ${n}: ${dmF1(dmAvg(n))} di media${l5!=null?`, ${dmF1(l5)} nelle ultime 5`:""}. ${x===b?"E non è in vendita, prima che chiedi 😏":"Tienilo stretto."}`,`${n}, senza dubbi: ${dmF1(dmAvg(n))} a sera.${x===b?" Il mio gioiello "+ve:""}`])}
+  /* punti di forza e deboli: miei o tuoi */
+  if(/(punto debole|punti deboli|reparto debole|dove sei debole|dove sono debole|cosa mi manca|che mi manca|dove devo migliorare|dove sono scoperto|dove sei scoperto|punto di forza|punti di forza|reparto forte|dove sei forte|dove sono forte)/.test(t)){
+    const x2=/(mi manca|sono debole|sono scoperto|sono forte|devo migliorare)/.test(t)?ME:x,o=dmRuoliRel(x2),ord=["G","F","C"].sort((u,v)=>o[u]-o[v]),forte=/(forza|forte)/.test(t),r=forte?ord[2]:ord[0],pc=Math.round(o[r]*100),tu=x2===ME;
+    return forte?`${tu?"Il tuo":"Il mio"} reparto migliore sono le ${DM_RUOLO[r]}: ${pc>=0?"+":""}${pc}% rispetto alla media della lega. ${dmPk(["Lì siamo coperti.","Lì non si discute.","È da lì che arrivano i punti."])}`
+      :`${tu?"A te mancano":"A me mancano"} soprattutto ${DM_RUOLO[r]}: ${pc}% rispetto alla media della lega. ${tu?dmPk(["Se cerchi, cerca lì.","Io partirei da lì.","Lì devi intervenire."]):dmPk(["Se hai qualcosa in quel ruolo, parliamone 👀","È lì che cerco rinforzi.","Lo so, ci sto lavorando."])}`}
+  /* capitano */
+  if(/(capitano|chi fa il capitano|chi e il capitano)/.test(t)){const L=dmRosa(x).sort((u,v)=>dmAvg(v)-dmAvg(u));if(!L.length)return null;
+    return `${x===ME?"Il tuo":"Il mio"} capitano (il migliore del turno vale ×1,5) sulla carta è ${L[0]}: ${dmF1(dmAvg(L[0]))} di media. ${L[1]?`Se lui non gioca, tocca a ${dmSur(L[1])}.`:""}`.trim()}
+  /* sfida: pronostico */
+  if(/(pensi di vincere|vincerai|vinci (la sfida|il turno|questa settimana|contro)|chi vince (la sfida|il turno|stanotte|stasera|tra noi|questa settimana|la partita)|come finisce (la sfida|il turno)|pronostic[oa] (della |sulla )?sfida|come va la sfida|come sta andando la sfida|stai vincendo|sto vincendo)/.test(t)){
+    const S=dmSfida(b,x);if(!S)return x===b?"Questo turno riposo, quindi niente sfida.":null;const a=S.a,c=S.c,ok=a!=null&&c!=null,av=TM[S.o].nick;
+    if(!ok)return `${x===ME?"Tu giochi":"Noi giochiamo"} contro ${S.o===ME?"di te":S.o===b?"di noi":"i "+av}. Troppo presto per i numeri.`;
+    const vin=a>=c,dist=Math.abs(a-c),contro=S.o===ME?"te":S.o===b?"noi":`i ${av}`;
+    const base=`Proiezione: ${x===ME?"tu":TM[x].nick} ${dmF1(a)} – ${dmF1(c)} ${S.o===ME?"tu":S.o===b?TM[b].nick:av}.`;
+    if(x===b)return `${base} ${vin?dmPk([dist>20?"La porto a casa tranquillo 😎":"Sono avanti, ma è tirata.","Davanti io. Ma non canto vittoria.","Sulla carta vinco io "+ve]):dmPk([dist>20?"Dura, lo ammetto. Ma i miracoli nel basket succedono.":"Sono dietro di poco: basta una notte buona.","Sotto, per ora. Ma ho ancora partite.","Mi tocca rincorrere. Ci sta."])}${S.o===ME?dmPk([" E contro di te ci tengo il doppio."," Tra noi due, poi, non si fanno prigionieri 😏",""]):""}`;
+    return `${base} ${vin?dmPk(["Sulla carta sei avanti, complimenti.","Ce la fai, se non ti si rompe nessuno.","Favorito tu."]):dmPk(["Ti vedo sotto, onestamente.","Dura, ma non impossibile.","Ti serve una notte da fenomeni."])}`}
+  /* come va la tua squadra / stagione */
+  if(/(come (sta andando|va|procede) (la tua squadra|la squadra|la stagione|il campionato|la tua stagione|il tuo anno)|come state andando|come ti sta andando|come ti va la stagione|come sei messo)/.test(t)&&!/\b(mia|mio)\b/.test(t)){
+    let st=[];try{st=classifica()}catch(e){}const i=st.findIndex(z=>z.t===b),r=st[i]||{},S=dmSfida(b,b),gio=r.w+r.l>0;
+    return `${i>=0?`Sono ${i+1}° su ${st.length}`:"Siamo lì"}${gio?` con ${r.w} vinte e ${r.l} perse`:""}. ${S&&S.a!=null?`Questo turno contro ${S.o===ME?"di te":"i "+TM[S.o].nick}: proiezione ${dmF1(S.a)} – ${dmF1(S.c)}.`:""} ${dmPk(["Si può fare meglio, ma non mi lamento.","La squadra gira, il mercato pure.","Ci sono giorni sì e giorni no. Oggi è un giorno sì "+ve,"Contento a metà: voglio di più."])}`.replace(/\s+/g," ").trim()}
+  /* regole: speciali, clausola, mercato, regular season */
+  if(/(trade speciale|trade speciali|speciale|speciali)/.test(t)&&/(quanto cost|come funzion|cos e|cosa sono|regol|quanto dura|spiegami|che sono)/.test(t)){try{return `Trade speciali: 30 (${SP[30].dur} turni, ${SP[30].cr} crediti), 40 (${SP[40].dur} turni, ${SP[40].cr} crediti), 50 (tutta la stagione, ${SP[50].cr} crediti). Entra un free agent; chi esce resta in rosa ma non gioca fino alla scadenza. ${dmPk(["Io la tengo come ultima carta.","Costa, ma a volte salva la stagione.","Usala bene: è un jolly."])}`}catch(e){}}
+  if(/clausol/.test(t)&&/(come funzion|cos e|cosa e|spiegami|che vuol dire|regol|a cosa serve)/.test(t))
+    return `La clausola: lo scambio è ufficiale subito, ma i giocatori passano dal turno che scegli (o a fine stagione). Fino ad allora restano dove sono e giocano per la squadra di prima. I crediti invece si muovono subito. ${dmPk(["Comoda per chi vuole il presente e il futuro insieme.","Io la uso per prendere un giocatore oggi e darlo… domani 😏","Attento: chi arriva con la clausola lo puoi girare solo con un'altra clausola da quel turno."])}`;
+  if(/(quando chiude il mercato|chiusura del mercato|fine del mercato|chiude il mercato|trade deadline|deadline|fino a quando si puo scambiare|fino a quando posso scambiare)/.test(t)){try{const W=week(NREG);return `Il mercato resta aperto fino alla fine del turno ${kL(NREG)}, cioè fino al ${lqD(W.end)}. Dopo, rose bloccate fino ai playoff. ${dmPk(["C'è tempo, ma non troppo.","Chi aspetta l'ultimo giorno di solito paga di più 😏",""])}`.trim()}catch(e){}}
+  if(/(quando finisce la regular season|fine della regular season|finisce la stagione regolare|quando iniziano i playoff|quando cominciano i playoff|quando partono i playoff|inizio dei playoff)/.test(t)){try{const W=week(NREG),W2=week(NREG+1);return `La regular season finisce con il turno ${kL(NREG)} (${lqD(W.end)}); i playoff partono dal ${lqD(W2.start)}. Mancano ${Math.max(0,NREG-effK())} turni.`}catch(e){}}
+  /* ieri sera / stanotte com'è andata */
+  if(/(chi ha vinto ieri|risultati di ieri|com e andata (ieri|stanotte)|come e andata (ieri|stanotte)|ieri sera|partite di ieri|chi ha fatto di piu (ieri|stanotte)|hai visto (la partita|le partite|ieri|stanotte)|visto che partita|chi e stato il migliore (ieri|stanotte)|migliore di ieri)/.test(t)){const U=dmUltimaNotte();if(!U)return "Nelle ultime notti i nostri non hanno giocato.";
+    const top=U.L.slice(0,3).map(z=>`${dmSur(z.n)} ${dmF1(z.v)} (${TM[z.t].nick})`).join(" · "),mie=U.L.filter(z=>z.t===b),tue=U.L.filter(z=>z.t===ME);
+    return `Notte del ${lqD(U.d)}, i migliori della lega: ${top}.${mie.length?` Dei miei il migliore è stato ${dmSur(mie[0].n)} con ${dmF1(mie[0].v)}.`:""}${tue.length?` Dei tuoi ${dmSur(tue[0].n)} con ${dmF1(tue[0].v)}.`:""} ${dmPk(["Che nottata 🔥","Le ho viste tutte, ovviamente.","Ho dormito poco, ma ne valeva la pena.",""])}`.trim()}
+  /* i miei punti */
+  if(/(quanti punti (ho fatto|faccio|sto facendo|ho)|quanto ho fatto|il mio punteggio|quanto sto facendo|quanto ho totalizzato|quanti punti abbiamo fatto|quanti punti hai fatto|quanto hai fatto)/.test(t)){const chi=/(hai fatto|quanto hai)/.test(t)?b:ME,k=effK(),scor=/(scorso|ultimo|passato|precedente)/.test(t);
+    let kk=scor?k-1:k;let v=null;try{v=lqScoreK(kk,chi)}catch(e){}if(!v&&!scor&&k>1){try{const v2=lqScoreK(k-1,chi);if(v2){return `Questo turno non è ancora partito. Il turno scorso ${chi===ME?"hai":"ho"} fatto ${dmF1(v2)} punti.`}}catch(e){}}if(v==null)return scor?"Il turno scorso la lega non era ancora partita.":"Il turno non è ancora iniziato: per ora siamo tutti a zero.";
+    return `${chi===ME?"Tu":"Io"} ${scor?"il turno scorso":"in questo turno"} ${chi===ME?"hai":"ho"} fatto ${dmF1(v)} punti.`}
+  /* record di PDK */
+  if(/(chi ha fatto piu pdk|piu pdk|miglior prestazione|record (di )?pdk|partita piu alta|massimo stagionale|chi ha il record)/.test(t)){const L=[];ORD.forEach(tt=>dmRosa(tt).forEach(n=>{const g=(PL[n].g||[]).reduce((a,z)=>z.v>(a?a.v:-1)?z:a,null);if(g)L.push({n,t:tt,v:g.v,d:g.d})}));L.sort((a,b)=>b.v-a.v);if(!L.length)return null;
+    return `Le partite più alte della stagione tra i giocatori della lega: ${L.slice(0,3).map(z=>`${dmSur(z.n)} ${dmF1(z.v)} PDK (${TM[z.t].nick}, ${lqD(z.d)})`).join(" · ")}.`}
+  /* chi è in calo / freddo */
+  if(/(chi e in calo|chi sta calando|chi e freddo|chi e in crisi|chi delude|chi e sotto media|chi sta andando male|chi e spento)/.test(t)){const L=[];ORD.forEach(tt=>dmRosa(tt).forEach(n=>{const a=dmAvg(n),l=dmL5(n);if(a>=15&&l!=null&&(PL[n].g||[]).length>=8)L.push({n,t:tt,a,l,q:l/a})}));L.sort((u,v)=>u.q-v.q);if(!L.length)return null;
+    return `In calo (ultime 5 contro media): ${L.slice(0,4).map(z=>`${dmSur(z.n)} ${dmF1(z.l)} su ${dmF1(z.a)} (${z.t===ME?"tuo":z.t===b?"mio":TM[z.t].nick})`).join(" · ")}. ${dmPk(["Comprare basso? Dipende dal fegato.","Momento no. O occasione, dipende dai punti di vista 😏",""])}`.trim()}
+  /* consigli veri */
+  if(/(cosa mi consigli|che mi consigli|consigliami|un consiglio|chi dovrei prendere|chi mi conviene prendere|chi prenderesti al posto mio|cosa faresti al posto mio|cosa faresti tu)/.test(t)){
+    const o=dmRuoliRel(ME),r=["G","F","C"].sort((u,v)=>o[u]-o[v])[0];let fa=[];try{fa=liberi().filter(z=>!z.fuori&&PL[z.n]&&PL[z.n].r===r).sort((u,v)=>dmAvg(v.n)-dmAvg(u.n)).slice(0,2).map(z=>`${z.n} (${dmF1(dmAvg(z.n))})`)}catch(e){}
+    const mieiR=dmRosa(b).filter(n=>PL[n].r===r).sort((u,v)=>dmAvg(v)-dmAvg(u)).slice(0,2);
+    return `Consiglio da amico${simp(b)<-15?" (si fa per dire)":""}: ti mancano ${DM_RUOLO[r]} (${Math.round(o[r]*100)}% sotto la media della lega). ${fa.length?`Tra i free agent guarderei ${fa.join(" e ")}.`:""} ${mieiR.length?`E se vuoi, io ho ${mieiR.map(dmSur).join(" e ")}… parliamone 😏`:""}`.replace(/\s+/g," ").trim()}
+  if(/(chi dovrei vendere|chi mi conviene vendere|chi venderesti al posto mio|di chi mi libero|chi taglio)/.test(t)){
+    const L=dmRosa(ME).filter(n=>(PL[n].g||[]).length>=5).map(n=>({n,a:dmAvg(n),l:dmL5(n),age:PL[n].age||25})).sort((u,v)=>(u.l||u.a)-(v.l||v.a));if(!L.length)return null;const z=L[0],vec=dmRosa(ME).filter(n=>(PL[n].age||0)>=31&&dmAvg(n)>=20).sort((u,v)=>(PL[v].age||0)-(PL[u].age||0))[0];
+    return `Io venderei ${z.n}: ${dmF1(z.a)} di media${z.l!=null?` e ${dmF1(z.l)} nelle ultime 5`:""}. ${vec?`E se ricostruisci, ${dmSur(vec)} a ${PL[vec].age} anni vale adesso più che mai.`:""}`.trim()}
+  /* età della rosa */
+  if(/(eta media|quanti anni ha la tua rosa|squadra giovane|squadra vecchia|il piu giovane|il piu vecchio|piu anziano)/.test(t)){const L=dmRosa(x).filter(n=>PL[n].age);if(!L.length)return null;const m=L.reduce((a,n)=>a+PL[n].age,0)/L.length,y=L.slice().sort((u,v)=>PL[u].age-PL[v].age);
+    return `${x===ME?"La tua":"La mia"} rosa ha ${dmF1(m)} anni di media: il più giovane è ${y[0]} (${PL[y[0]].age}), il più vecchio ${y[y.length-1]} (${PL[y[y.length-1]].age}).`}
+  /* voto alla squadra */
+  if(/(che voto (dai|daresti)|dai un voto|voto alla mia|voto della mia|giudica la mia|giudizio sulla mia|da 1 a 10)/.test(t)){const all=ORD.map(z=>({z,v:dmRosa(z).map(dmAvg).sort((a,b)=>b-a).slice(0,10).reduce((a,v)=>a+v,0)})).sort((u,v)=>v.v-u.v),i=all.findIndex(z=>z.z===ME),v=Math.max(4,Math.min(10,Math.round((10-i*6/Math.max(1,all.length-1))*2)/2));
+    const s=simp(b),v2=s<=-40?Math.max(3,v-1):s>=40?Math.min(10,v+.5):v;
+    return `${String(v2).replace(".",",")}. Sulla carta sei ${i+1}° su ${all.length} per forza dei titolari.${v2!==v?(v2<v?" Mezzo punto in meno perché mi stai antipatico 😏":" Mezzo punto in più perché mi stai simpatico 😄"):""}`}
+  return null}
+/* sinonimi: frasi diverse che vogliono dire una cosa che il bot già sa fare */
+const DM_RISCR=[[/(di cosa hai bisogno|di che hai bisogno|cosa ti serve|che ti serve|cosa ti manca|che ti manca|cosa vuoi comprare|cosa compri|che cerchi|chi cerchi|cosa stai cercando)/,"cosa cerchi?"],
+ [/(chi vendi|cosa vendi|chi metti sul mercato|chi e sul mercato|chi e trattabile|chi posso prendere da te|chi mi dai)/,"chi è in vendita?"],
+ [/(quanti soldi hai|quanto hai in cassa|com e la cassa|quanta grana|quanti cr hai)/,"quanti crediti hai?"]];
+function dmRiscrivi(t0){const t=DMN(t0);for(const[re,s]of DM_RISCR)if(re.test(t)&&t.split(" ").length<=8)return s;return null}
+
 /* ============ LIVE: ogni minuto rilegge i dati live dell'app e ridisegna ============ */
 let LTIMER=null;
 let QTIMER=null,QSIG="";
