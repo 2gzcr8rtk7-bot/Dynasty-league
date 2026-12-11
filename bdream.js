@@ -239,6 +239,23 @@ const dv=n=>{const o=PL[n];return o?o.D:0};const tpt=v=>{try{return vtPts(v)}cat
 const mval=n=>{const o=PL[n];if(!o)return 0;return tpt(o.D)};
 const injOut2=n=>{try{if(G&&!G.base&&HUM.length)return false;return injOut(n)}catch(e){return false}};
 const trend=o=>{const v=o.g.map(x=>x.v);if(v.length<6)return 1;const l=v.slice(-5).reduce((a,b)=>a+b,0)/5,m=v.reduce((a,b)=>a+b,0)/v.length;return m>0?Math.max(.6,Math.min(1.5,l/m)):1};
+/* (11/12/2026, Francesco) COEFFICIENTE ESPLOSIONE: un giocatore che nelle ultime 3 partite ne fa almeno 2 molto sopra la sua media di prima
+   (almeno +60% e +10 PDK, e almeno 25 PDK), giocando almeno 25 minuti, "esplode". Quanto conta dipende dall'età: pieno fino a 23 anni (o nei primi 2 anni NBA),
+   metà fino a 27, un quarto a 28-29, quasi niente dai 30 (per un veterano è una bella serata, non una scoperta). Se i minuti salgono è più credibile (+10%).
+   Dura finché le partite belle sono recenti: piena per 7 giorni, poi si spegne entro 14 se non conferma; se conferma, entra man mano nella sua media e nel valore della domenica.
+   Al massimo +40%. Come lo usano i GM: vedi bv (chi lo ha in rosa e chi lo vuole comprare). */
+const ESPC={};
+function espl(n){const o=PL[n];if(!o)return 0;const key=n+"|"+o.g.length+"|"+oggiUS();if(key in ESPC)return ESPC[key];let r=0;
+  try{const g=o.g.filter(x=>(x.min||0)>0);if(g.length>=6){const last=g.slice(-3),prev=g.slice(0,-3).slice(-15),base=prev.reduce((s,x)=>s+x.v,0)/prev.length,
+    big=last.filter(x=>x.v>=25&&x.v>=Math.max(base*1.6,base+10)),minL=last.reduce((s,x)=>s+x.min,0)/last.length;
+    if(big.length>=2&&minL>=25){const mL=last.reduce((s,x)=>s+x.v,0)/last.length,st=Math.min(1,(mL/Math.max(8,base)-1)/1.2),a=o.age||25,yr=o.yr||9,af=a<=23||yr<=2?1:a<=27?.5:a<=29?.25:.08;
+      const gg=Math.round((Date.parse(oggiUS())-Date.parse(big[big.length-1].d))/864e5),dec=gg<=7?1:gg>=14?0:(14-gg)/7,mPrev=prev.reduce((s,x)=>s+x.min,0)/prev.length,mf=mPrev&&minL/mPrev>=1.15?1.1:1;
+      r=Math.max(0,Math.min(.4,.38*st*af*dec*mf))}}}catch(e){}return ESPC[key]=r}
+/* chi approfitta dell'esplosione per vendere al massimo (i GM "bastian contrari", che non si fidano della forma) */
+const esplVende=b=>(TM[b].P.form||0)<0;
+/* quanto pesa l'esplosione per il GM b: se ce l'ha in rosa e non è un approfittatore, se lo tiene stretto (×1,3: «voglio vedere cosa succede»);
+   l'approfittatore lo valuta al prezzo pieno del momento e lo vende a chi glielo paga con un giocatore già fatto; chi compra paga di più se segue la forma */
+function esplK(b,n){const e=espl(n);if(!e)return 1;const own=(roseNow()[b]||[]).includes(n),f=TM[b].P.form||0;return 1+e*(own?(f<0?1:1.5):Math.max(.15,Math.min(1.1,.4+1.2*f)))}
 /* come VALUTA un giocatore il GM bot b (il suo carattere) */
 function bv(b,n){const o=PL[n];if(!o)return 0;const P0=TM[b].P,P={...P0,p:Pp(b)},w=Math.max(.15,Math.min(.75,.42+.25*P.p));
   let v=tpt(o.D);{const pr=(val(n)/CREF)/Math.max(.05,Math.pow(o.D/DREF,.85));v*=Math.pow(Math.max(.75,Math.min(1.25,pr)),Math.max(0,.15+.3*P.p))}
@@ -246,7 +263,7 @@ function bv(b,n){const o=PL[n];if(!o)return 0;const P0=TM[b].P,P={...P0,p:Pp(b)}
   else{if(a>=29)v*=1+.08*P.p;if(a<=21&&(o.yr||9)>2)v*=1-.12*P.p}
   if(ygB(b))v*=a<=20?1.15:a<=22?1.08:a>=29?.9:1;/* (10/12) progetto giovane */
   v*=P.role[o.r]||1;if(P.star!==1)v=1000*Math.pow(Math.max(0,v)/1000,1+(P.star-1)*.4);
-  if(P.form)v*=Math.pow(trend(o),P.form);
+  {const ek=esplK(b,n);if(ek!==1)v*=ek;else if(P.form)v*=Math.pow(trend(o),P.form)}/* (11/12) esplosione al posto della forma semplice */
   if(injOut2(n))v*=1-.35*Math.max(0,P.p)+(b==="SHA"?.15:0);
   if(b==="BIS"&&a>=30)v*=1.06;if(b==="OWL"&&o.g.length&&a<=21)v*=1.08;if(b==="RAT"&&o.best)v*=Math.min(1.15,.92+o.best/400);if(b==="MUS"&&o.g.length>=8){const m=o.g.reduce((s,x)=>s+x.min,0)/o.g.length;v*=Math.min(1.08,.9+m/180)}
   if(b==="BAR"){const pr=prezzi()[n]||1;v*=Math.min(1.12,Math.max(.88,1+(mval(n)/Math.max(1,pr)/Math.max(.01,prezzi.avg||1)-1)/6))}
@@ -2228,6 +2245,10 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
        Un giorno su 3 si guarda prima la ragnatela (prima anche della caccia ai giovani e degli altri giri), poi il resto (così i giri possibili non vengono sempre "mangiati" dalle coppie) */
     const ragn=()=>{try{const cy=ragnaBot(usati)||cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,cy.cr||{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}};
     const ragP=rng("cyf",d)<.35;if(ragP)ragn();
+    /* (11/12/2026) ESPLOSIONI: il GM approfittatore che ha in rosa un giocatore appena esploso prova a venderlo al massimo
+       a chi lo vuole di più (chi segue la forma), ma solo in cambio di un giocatore già fatto (più vecchio di almeno 2 anni) che valga, per lui, quasi quanto il prezzo pieno del momento */
+    try{BOT.filter(a2=>!usati.has(a2)&&esplVende(a2)).forEach(a2=>{const L=(roseNow()[a2]||[]).filter(n=>espl(n)>=.12).sort((x,y)=>espl(y)-espl(x));for(const n of L){if(rng("esv",a2,n,d)>.55)continue;
+      const T=BOT.filter(t=>t!==a2&&!usati.has(t)).sort((p,q)=>bv(q,n)-bv(p,n)).slice(0,4);for(const t of T){const s2=scambioBot(a2,t,null,null,{vend:n,comp:{age:(PL[n].age||22)+2,mv:mvT(n)*(1+espl(n))*.8}});if(s2){bbEsegui(a2,t,s2,{[a2]:`vende ${n} al massimo dopo le sue partite enormi, in cambio di un giocatore già fatto`,[t]:`compra ${n}, il giovane appena esploso`});usati.add(a2);usati.add(t);ch=true;return}}}})}catch(e){console.error(e)}
     try{if(cacciaGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(fidGiro(usati,d))ch=true}catch(e){console.error(e)}
     try{if(ponteGiro(usati,d))ch=true}catch(e){console.error(e)}
@@ -2316,7 +2337,7 @@ function cicliBot(skip,O){O=O||{};const R=roseNow(),k=effK(),T=BOT.filter(t=>!sk
 function scambioBot(a,b,foc,inc,O){O=O||{};/* inc = giocatore che a vuole per forza cedere (il giocatore in più) */const R=roseK(KV),k=effK();/* con una clausola attiva (KV) si ragiona sulle rose di quel turno: si può girare chi arriverà */let best=null;const A=(R[a]||[]).filter(n=>!spFuoriB(n,a,k)),B=(R[b]||[]).filter(n=>!spFuoriB(n,b,k)),oA=(R[a]||[]).filter(n=>spFuoriB(n,a,k)),oB=(R[b]||[]).filter(n=>spFuoriB(n,b,k)),cA=capB(a),cB=capB(b);
   /* tra bot: i crediti (anche promessi sui premi futuri) pareggiano i valori, i giocatori fuori per speciale entrano come aggiunte; si chiude solo se a tutti e due arriva qualcosa più in linea col proprio progetto */
   const prova=(da,ri)=>{prova1(da,ri,null);if(attivi(da).length&&attivi(ri).length)prova1(da,ri,0)};/* con i crediti che pareggiano, oppure secco (senza crediti): lì vale la tolleranza */
-  const prova1=(da,ri,cr0)=>{if(inc&&!da.includes(inc))return;if(O.tgt&&!ri.includes(O.tgt))return;if(O.vend&&!da.includes(O.vend))return;if([...da,...ri].some(n=>mossoDaPoco(n)))return;if(ri.some(n=>tornaDa(n,a))||da.some(n=>tornaDa(n,b)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n),0))/CRP();if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=cr0!=null?cr0:Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;if(cr0!=null&&Math.abs(raw)<2)return;
+  const prova1=(da,ri,cr0)=>{if(inc&&!da.includes(inc))return;if(O.tgt&&!ri.includes(O.tgt))return;if(O.vend&&!da.includes(O.vend))return;if(O.comp&&!ri.some(x=>PL[x]&&(PL[x].age||0)>=O.comp.age&&mvT(x)>=O.comp.mv))return;/* (11/12) chi vende un giocatore esploso vuole in cambio uno già fatto */if([...da,...ri].some(n=>mossoDaPoco(n)))return;if(ri.some(n=>tornaDa(n,a))||da.some(n=>tornaDa(n,b)))return;const raw=(ri.reduce((s,n)=>s+mvT(n),0)-da.reduce((s,n)=>s+mvT(n)*(O.vend===n?1+espl(n):1),0))/CRP();/* (11/12) l'esploso si vende al prezzo del momento */if(Math.abs(raw)>75&&(attivi(da).length||attivi(ri).length))return;/* troppa differenza: non si pareggia coi crediti */let cr=cr0!=null?cr0:Math.max(-60,Math.min(60,Math.round(raw)));if(Math.abs(cr)<2)cr=0;if(cr0!=null&&Math.abs(raw)<2)return;
     /* il giocatore in più in rosa (reintegro dello speciale): a ogni giro senza compratori il bot chiede meno crediti, fino a darlo per un giocatore peggiore senza conguaglio */
     if(inc&&cr0==null&&cr<0&&G.svend&&G.svend[inc]){cr=Math.round(cr*Math.max(0,1-.22*G.svend[inc].r));if(Math.abs(cr)<2)cr=0}
     /* vendita secca di chi è fuori per speciale: prezzo = valore del giocatore (Burries sotto speciale è andato a 110 cr nel Dreamers).
@@ -2456,6 +2477,7 @@ function chatTick(){if(!G||!G.base||!ME)return false;
   try{if(sfTick())ch=true}catch(e){console.error(e)}
   try{if(umTick())ch=true}catch(e){console.error(e)}
   try{if(coTick())ch=true}catch(e){console.error(e)}
+  try{if(offTick())ch=true}catch(e){console.error(e)}
   try{if(rpTick())ch=true}catch(e){console.error(e)}
   try{if(gmTick())ch=true}catch(e){console.error(e)}
   if(ch)gSave();return ch}
@@ -2472,16 +2494,17 @@ const compB=(b,daBot,aBot)=>{const c=compens(b,ME,daBot,aBot);return c?(c.a===b?
 /* il bot b cerca lo scambio più furbo con Francesco: prende chi gli piace di più, dà chi vale meno per lui che per il mercato, e usa i crediti per far quadrare */
 function offertaBot(b,forza,only,opt){const O=opt||{},EX=new Set(O.excl||[]);const k=effK();if(k>NREG||!ME)return null;const R=roseNow(),mine=(R[ME]||[]).filter(n=>!spFuoriB(n,ME,k)),his=(R[b]||[]).filter(n=>!spFuoriB(n,b,k));
   const pend=new Set((STDL()?[]:G.offerte||[]).filter(o=>o.stato==="aperta").flatMap(o=>[...o.da,...o.ricevi]));
-  const PU=pupilli(b),INC=incedibile(b),BU=vuoleVincere(b)?bisogno(b):null,TK=tankB(b),bu=n=>BU&&PL[n]&&PL[n].r===BU.r?1:0,want=(only?mine.filter(n=>only.includes(n)):mine.filter(n=>!pend.has(n))).sort((x,y)=>(PU.includes(y)?1:0)-(PU.includes(x)?1:0)||(bu(y)&&ora(y)>ora(x)?1:0)-(bu(x)&&ora(x)>ora(y)?1:0)||fit(b,y)-fit(b,x)).slice(0,8),give=his.filter(n=>!pend.has(n)&&n!==INC).sort((x,y)=>(TK?ora(y)-ora(x):0)||fit(b,x)-fit(b,y)).slice(0,8);
+  const PU=O.giv?[]:pupilli(b),INC=O.giv?null:incedibile(b),BU=vuoleVincere(b)?bisogno(b):null,TK=tankB(b),bu=n=>BU&&PL[n]&&PL[n].r===BU.r?1:0,want=(only?mine.filter(n=>only.includes(n)):mine.filter(n=>!pend.has(n))).sort((x,y)=>(PU.includes(y)?1:0)-(PU.includes(x)?1:0)||(bu(y)&&ora(y)>ora(x)?1:0)-(bu(x)&&ora(x)>ora(y)?1:0)||fit(b,y)-fit(b,x)).slice(0,8),give=his.filter(n=>!pend.has(n)&&n!==INC).sort((x,y)=>(TK?ora(y)-ora(x):0)||fit(b,x)-fit(b,y)).slice(0,8);
   /* chi ha un buco cerca soprattutto lì: nella lista entrano i tuoi giocatori di quel ruolo che giocherebbero titolari da lui, e i suoi dello stesso ruolo da dare in cambio */
-  {const SU=surplus(b);if(SU.length&&!only)SU.filter(n=>!pend.has(n)&&!give.includes(n)).forEach(n=>give.unshift(n))}
+  if(O.giv){give.length=0;O.giv.filter(n=>his.includes(n)&&!pend.has(n)).forEach(n=>give.push(n))}/* (11/12) proposta su un suo giocatore preciso (es. l'esploso da vendere) */
+  {const SU=O.giv?[]:surplus(b);if(SU.length&&!only)SU.filter(n=>!pend.has(n)&&!give.includes(n)).forEach(n=>give.unshift(n))}
   /* (10/12) B · CHI RICOSTRUISCE: i tuoi giovani nel suo mirino vanno in cima, e offre per primi i suoi veterani in vendita */
   let CZ=new Set();try{if(!only&&faseB(b)==="vende"){const C=cacciaB(b).filter(x=>x.t===ME&&!pend.has(x.n)&&cmOk(b,x.n,ME)).map(x=>x.n);CZ=new Set(C);C.slice().reverse().forEach(n=>{const i=want.indexOf(n);if(i>=0)want.splice(i,1);want.unshift(n)});want.splice(8);
     pianoR(b).vendo.filter(n=>his.includes(n)&&!pend.has(n)&&n!==INC).slice(0,3).reverse().forEach(n=>{const i=give.indexOf(n);if(i>=0)give.splice(i,1);give.unshift(n)})}}catch(e){}
   if(BU&&!only){mine.filter(n=>!pend.has(n)&&PL[n].r===BU.r&&!want.includes(n)).sort((x,y)=>ora(y)-ora(x)).slice(0,3).forEach(n=>want.push(n));his.filter(n=>!pend.has(n)&&n!==INC&&PL[n].r===BU.r&&!give.includes(n)).sort((x,y)=>ora(x)-ora(y)).slice(0,2).forEach(n=>give.push(n))}
   let best=null;const cap=capB(b),capMe=Math.min(80,capCr(ME)),VC0=vuoleCr(b),ST=statoB(b);const oMe=(R[ME]||[]).filter(n=>spFuoriB(n,ME,k)&&!pend.has(n)),oHe=(R[b]||[]).filter(n=>spFuoriB(n,b,k)&&!pend.has(n));
   /* la proposta nasce dai VALORI: i due pacchetti devono essere vicini (entro il 25% in punti trade), i crediti servono solo a pareggiare, e al bot resta il vantaggio della sua soglia (da -5% a +10%) */
-  const tryO=(da,ricevi)=>{if(EX.size&&EX.has(da.join()+"|"+ricevi.join()))return;if(!stessiRuoli(da,ricevi))return;if(!quoteOk2(attivi(mine.filter(n=>!ricevi.includes(n)).concat(da))))return;const inn=ricevi.reduce((s,n)=>s+mvT(n),0),out=da.reduce((s,n)=>s+mvT(n),0);if(Math.abs(inn-out)/Math.max(inn,out,1)>.25)return;
+  const tryO=(da,ricevi)=>{if(EX.size&&EX.has(da.join()+"|"+ricevi.join()))return;if(O.comp&&!ricevi.some(x=>PL[x]&&(PL[x].age||0)>=O.comp.age&&mvT(x)>=O.comp.mv))return;if(!stessiRuoli(da,ricevi))return;if(!quoteOk2(attivi(mine.filter(n=>!ricevi.includes(n)).concat(da))))return;const inn=ricevi.reduce((s,n)=>s+mvT(n),0),out=da.reduce((s,n)=>s+mvT(n)*(O.giv&&O.giv.includes(n)?1+espl(n):1),0);/* (11/12) l'esploso al prezzo del momento */if(Math.abs(inn-out)/Math.max(inn,out,1)>.25)return;
     /* il bot pensa alla SUA franchigia: parte chiedendo più della soglia (dal 2% al 5% in più), poi trattando può scendere */
     const th=soglia(b,ricevi,da,0),need=out*(1+th+.02+.03*rng("mg",b,da.join(),ricevi.join(),oggiIT()))-inn;let cr=0;if(need>0){cr=-Math.ceil(need/CRP());if(-cr>capMe)return}else cr=Math.min(cap,Math.floor(-need/CRP()));if(cr<2)cr=0;
     const ev=tEv(b,ricevi,da,-cr);if(!ev.ok)return;const pIn=ricevi.reduce((s,n)=>s+val(n),0),pOut=da.reduce((s,n)=>s+val(n),0)||1;
@@ -2489,12 +2512,12 @@ function offertaBot(b,forza,only,opt){const O=opt||{},EX=new Set(O.excl||[]);con
   /* scambio della misura chiesta: secco (1 per 1), doppio, triplo, quadruplo */
   if(O.n){const comb=(a,kk)=>{const r=[];const f=(s,cc)=>{if(cc.length===kk){r.push(cc);return}for(let i=s;i<a.length;i++)f(i+1,cc.concat([a[i]]))};f(0,[]);return r};
     const wl=want.slice(0,O.n>2?5:7),gl=give.slice(0,O.n>2?6:7),A=comb(wl,O.n),B=comb(gl,O.n);for(const r of A)for(const d of B)tryO(d,r);
-    if(!best)return null;return{da:best.da,ricevi:best.ricevi,cr:best.cr,why:perche(b,best.da,best.ricevi,best.cr)}}
+    if(!best)return null;return{da:best.da,ricevi:best.ricevi,cr:best.cr,why:percheOf(b,best.da,best.ricevi,best.cr)}}
   for(const x of want)for(const y of give){tryO([y],[x]);for(const o of oHe)tryO([y,o],[x]);for(const o of oMe)tryO([y],[x,o])}
   if(!best||forza){for(let i=0;i<3;i++)for(let j=i+1;j<4;j++)for(let p=0;p<4;p++)for(let q=p+1;q<5;q++)if(want[i]&&want[j]&&give[p]&&give[q])tryO([give[p],give[q]],[want[i],want[j]])}
-  if(!best)return null;return{da:best.da,ricevi:best.ricevi,cr:best.cr,why:perche(b,best.da,best.ricevi,best.cr)}}
+  if(!best)return null;return{da:best.da,ricevi:best.ricevi,cr:best.cr,why:percheOf(b,best.da,best.ricevi,best.cr)}}
 /* il motivo, detto con il carattere del GM */
-function perche(b,da,ricevi,cr){const P=TM[b].P,x=PL[ricevi[0]],y=PL[da[0]],R=[],ST=statoB(b),vc=cr<0?vuoleCr(b):null;
+function percheOf(b,da,ricevi,cr){const P=TM[b].P,x=PL[ricevi[0]],y=PL[da[0]],R=[],ST=statoB(b),vc=cr<0?vuoleCr(b):null;
   if(vc)R.push(vc);if(pupilli(b).includes(ricevi[0]))R.push(`${ricevi[0]} lo seguo da settimane: è un mio pallino`);
   if(ST.f==="compra"&&ST.mom!=="inizio"&&x.age>=y.age+2&&val(ricevi[0])>val(da[0]))R.push(`sono ${ST.p}° e mi gioco il titolo: mi serve uno pronto come ${ricevi[0]}, in cambio ti lascio un giovane`);
   else if(giovB(ricevi[0])&&P.p<.5)R.push(`${ricevi[0]} è al ${x.yr}° anno NBA e fa già questi numeri: in una dinastia giocatori così valgono oro`);
@@ -3311,7 +3334,7 @@ const GMRUOLO=[[/\b(playmaker|play|regista|guardi[ae]|esterni?|piccol[oi]|tirato
 function gmRuolo(b,t){if(!/\b(serve|servirebbe|cerco|cercavo|cerchi|hai|avresti|avanza|vendi|cedi|manca|voglio|vorrei|prenderei|bisogno|offri|scambieresti|daresti)\b/.test(t))return false;const m=GMRUOLO.find(([re])=>re.test(t));if(!m)return false;const r=m[1];
   const R=roseNow(),his=(R[b]||[]).filter(n=>PL[n]&&PL[n].r===r&&!spFuoriB(n,b,effK())),inc=incedibile(b),top=(R[b]||[]).slice().sort((x,y)=>bv(b,y)-bv(b,x)).slice(0,2),s=Date.now()%97;
   if(!his.length){say(b,b,`In ${RNP[r]} sono corto pure io, niente da darti.`);return true}
-  const L=his.sort((x,y)=>mval(y)-mval(x)).slice(0,4).map(n=>{const tag=n===inc?"incedibile, non chiedermelo":top.includes(n)?"è un mio pilastro: costa carissimo":injOut2(n)?"è fermo, ma te lo lascio a meno":hot(n)>val(n)*1.15?"è in forma, prezzo pieno":fit(b,n)<-.05?"non è centrale nel mio progetto: trattabile":"trattabile";return`• <b>${H(n)}</b> (${f1(val(n))}): ${tag}`});
+  const L=his.sort((x,y)=>mval(y)-mval(x)).slice(0,4).map(n=>{const tag=n===inc?"incedibile, non chiedermelo":espl(n)>=.12?(esplVende(b)?"è al massimo: se mi dai un giocatore già fatto ne parliamo":"è appena esploso: voglio vedere cosa succede, adesso non si muove"):top.includes(n)?"è un mio pilastro: costa carissimo":injOut2(n)?"è fermo, ma te lo lascio a meno":hot(n)>val(n)*1.15?"è in forma, prezzo pieno":fit(b,n)<-.05?"non è centrale nel mio progetto: trattabile":"trattabile";return`• <b>${H(n)}</b> (${f1(val(n))}): ${tag}`});
   say(b,b,gmDi(b,`${pk([`In ${RNP[r]} ho questi:`,`${RNP[r][0].toUpperCase()+RNP[r].slice(1)}? Ecco cosa c'è:`,`Ti faccio vedere le mie ${r==="C"?"torri":"carte"}:`],"gmru",b,s)}<br>${L.join("<br>")}<br>${pk(["Dimmi chi ti interessa e ti dico cosa voglio.","Scegli un nome e parliamo di prezzo.","Chi ti piace? Ti dico subito cosa mi serve in cambio."],"gmru2",b,s)}`,"ok"));return true}
 
 /* ---------- numeri a parole e abbreviazioni ---------- */
@@ -5317,6 +5340,37 @@ function coParere(b,t0,s){const L=ltPros();if(!L.length)return null;const u=nrm(
   const q=v.lv===2?pk([`Lo voglio, e sono disposto a spendere: fino a ${coTond(v.mx)} crediti ci arrivo`,`Alla Lottery ci vado forte su di lui, anche ${coTond(v.mx)} crediti`],"cvcoq2",s):v.lv===1?pk([`Mi interessa, ma a cifre moderate: oltre i ${coTond(v.mx)} non vado`,`Se resta sui ${coTond(v.mx)} crediti ci provo, sopra lo lascio`],"cvcoq1",s):coNo(b,i,s);
   return`${nn}? ${pos} ${ult} ${q} ${VE(b)}`.replace(/\s+/g," ").trim()}
 
+/* (11/12/2026) PROPOSTE OGNI MEZZA GIORNATA — chiesto da Francesco: i bot devono essere attivi e scriverti 2-4 proposte ogni mezza giornata
+   (mattina fino alle 14, pomeriggio/sera dopo; di notte niente). Le proposte partono distanziate (da pochi minuti a mezz'ora l'una dall'altra)
+   e vengono calcolate al momento dell'invio, così tengono conto dei valori di quel momento.
+   Priorità: 1) se hai un giocatore appena esploso, chi lo vuole di più si fa avanti; 2) chi ha un esploso e ama vendere al massimo te lo offre
+   in cambio di un giocatore già fatto (più grande e di valore vero); 3) gli altri, pescati in base a quanto sono attivi. */
+const offSlot=()=>{const h=sfH(Date.now());return h<8?null:oggiIT()+(h<14?"m":"s")};
+function offPiano(){const R=roseNow(),ap=(G.offerte||[]).filter(o=>o.stato==="aperta"&&o.scade>=oggiIT()),C=CH(),
+    busy=new Set(ap.map(o=>o.b).concat((C.jobs||[]).filter(j=>j.kind==="offx").map(j=>j.th))),room=Math.max(0,9-ap.length);
+  if(!room)return[];const N=Math.min(room,2+Math.floor(Math.random()*3)),P=[],usa=b=>{busy.add(b);return b},libero=b=>!busy.has(b)&&BOT.includes(b);
+  /* 1) i tuoi esplosi: si fanno avanti quelli che li valutano di più */
+  (R[ME]||[]).filter(n=>espl(n)>=.12).sort((x,y)=>espl(y)-espl(x)).forEach(n=>{BOT.filter(libero).sort((x,y)=>bv(y,n)-bv(x,n)).slice(0,2).forEach((b,i)=>{if(P.length<N&&(i===0||Math.random()<.5))P.push({b:usa(b),m:"hype",n})})});
+  /* 2) chi ha un esploso e lo vende al massimo */
+  BOT.filter(b=>libero(b)&&esplVende(b)).forEach(b=>{const n=(R[b]||[]).filter(x=>espl(x)>=.12).sort((x,y)=>espl(y)-espl(x))[0];if(n&&P.length<N&&Math.random()<.7)P.push({b:usa(b),m:"vendo",n})});
+  /* 3) gli altri, i più attivi più spesso */
+  const W=BOT.filter(libero).map(b=>({b,w:Math.random()*(.5+(TM[b].P.act||0))})).sort((x,y)=>y.w-x.w);for(const x of W){if(P.length>=N)break;P.push({b:usa(x.b),m:"std"})}
+  return P}
+function offTick(){if(!G||!G.base||!ME||!BOT.length)return false;try{if(effK()>NREG)return false}catch(e){return false}
+  const sl=offSlot();if(!sl)return false;const C=CH();C.offx=C.offx||{};if(C.offx[sl])return false;C.offx[sl]=1;
+  Object.keys(C.offx).forEach(k=>{if(k.slice(0,10)<dAdd(oggiIT(),-7))delete C.offx[k]});
+  const P=offPiano();if(!P.length)return true;C.jobs=C.jobs||[];let t=Date.now()+60000+Math.floor(Math.random()*6*60000);
+  P.forEach(p=>{C.jobs.push({th:p.b,kind:"offx",p:{m:p.m,n:p.n||null},at:t,t0:Date.now()});t+=5*60000+Math.floor(Math.random()*35*60000)});return true}
+JOBS.offx=(b,p)=>{if(!G||!G.base||!ME||effK()>NREG)return;if((G.offerte||[]).some(o=>o.b===b&&o.stato==="aperta"&&o.scade>=oggiIT()))return;
+  const R=roseNow();let o=null,pre=null;const me=TM[ME].nick;
+  try{if(p.m==="hype"&&p.n&&(R[ME]||[]).includes(p.n)){o=offertaBot(b,true,[p.n]);if(o)pre=pk([`Ciao ${me}! Ho visto cosa sta facendo <b>${H(p.n)}</b> e non voglio arrivare tardi. `,`${me}, parliamo di <b>${H(p.n)}</b>: lo seguo da qualche partita e adesso mi sono deciso. `,`Ok ${me}, <b>${H(p.n)}</b> ha fatto il botto e io ci provo subito. `],"oxh",b,p.n+oggiIT())}
+    else if(p.m==="vendo"&&p.n&&(R[b]||[]).includes(p.n)){o=offertaBot(b,true,null,{giv:[p.n],comp:{age:(PL[p.n].age||0)+2,mv:mvT(p.n)*(1+espl(p.n))*.8}});if(o)pre=pk([`${me}, <b>${H(p.n)}</b> è al massimo e io so quando vendere. Ma voglio uno già fatto in cambio. `,`Ciao ${me}! <b>${H(p.n)}</b> adesso vale oro: te lo cedo, però mi dai un giocatore vero, non una scommessa. `,`${me}, le quotazioni di <b>${H(p.n)}</b> non saranno mai così alte: lo vendo, ma solo per uno già pronto. `],"oxv",b,p.n+oggiIT())}}catch(e){console.error(e)}
+  if(!o)try{o=offertaBot(b)||offertaBot(b,true)}catch(e){o=null}
+  /* niente di sensato da questo GM: la proposta la fa un altro bot libero, così le 2-4 a mezza giornata arrivano davvero */
+  if(!o){const C=CH(),busy=new Set((G.offerte||[]).filter(x=>x.stato==="aperta"&&x.scade>=oggiIT()).map(x=>x.b).concat((C.jobs||[]).filter(j=>j.kind==="offx").map(j=>j.th)));
+    for(const b2 of BOT.filter(x=>x!==b&&!busy.has(x)).sort(()=>Math.random()-.5).slice(0,5)){try{o=offertaBot(b2)||offertaBot(b2,true)}catch(e){o=null}if(o){b=b2;break}}}
+  if(!o)return;if(pre)o.pre=pre;mandaOfferta(b,o);try{o.ricevi.forEach(n=>cmSet(b,n,ME))}catch(e){}};
+
 /* ============ CAPIRE DI COSA STAI PARLANDO (Francesco, 11/12/2026)
    Ogni messaggio dei bot ha un argomento (sfida del turno, mercato, infortuni, forma, classifica): se lo scrive il modulo che lo genera
    è segnato sul messaggio, altrimenti si capisce dal testo. Quando rispondi:
@@ -6997,6 +7051,8 @@ function vReg(){return`<div class="drrs cdreg"><h4>Bleepers · regolamento</h4>$
 <p><b>Trade speciali</b>: 30 (${SP[30].dur} turni, ${SP[30].cr} cr), 40 (${SP[40].dur} turni, ${SP[40].cr} cr), 50 (tutta la stagione, ${SP[50].cr} cr). Entra un free agent, chi esce resta in rosa ma non gioca fino alla scadenza; finita la speciale la rosa torna a ${NROSA} con uno svincolo.</p>
 <p><b>Lottery</b> (sezione Lottery, a stagione finita, codice per avviarla): in palio i primi 60 del big board di Tankathon per il Draft NBA. Asta a crediti come quella normale, base = listone dell'app (valore ÷ 100, per difetto: per i prospetti il loro valore stimato da rookie, es. 1100 = 11 cr), crediti dalla cassa, <b>senza commissione</b>. Si chiama a turno dall'ultima alla prima della regular season, poi si ricomincia; <b>massimo 3 prospetti</b> a testa. Chi chiama dice chi svincolerebbe (o se usa lo slot rookie) e quale prospetto mette all'asta. Le <b>ultime 8 della regular season</b> hanno uno <b>slot rookie</b> in più, solo per i rookie di quell'anno: con lo slot non svincolano nessuno e la rosa sale a ${NROSA+1}. Chi vince l'asta (anche se non l'ha chiamata) sceglie chi svincolare o se usare lo slot; lo svincolato torna tra i liberi. Si può chiamare anche un <b>free agent</b> (senza la commissione da ${COMM} crediti): conta nei 3 nomi, ma lo slot rookie vale solo per i rookie. Il rookie entra in rosa appena compare nei dati NBA. <b>Crediti</b>: alla Lottery si usano i crediti della cassa meno i debiti post-Draft (es. 600 in cassa e 30 di post-Draft: all\'asta ne puoi usare 570). Finita la Lottery si pagano tutti i post-Draft; i debiti di portafoglio non bloccano niente e si pagano solo se dopo la Lottery ci sono ancora i crediti, altrimenti al primo momento utile.</p>
 <p><b>Scambi</b>: stessi valori del calcolatore Dreamers (aggiornati la domenica); ogni giocatore che esce deve tornare con uno dello stesso ruolo, i crediti servono a pareggiare. I GM bot pensano alla loro franchigia: chiedono un vantaggio dal −5% al +10% secondo progetto, classifica, momento della stagione, cassa e gusti (chi ha bisogno di crediti svende un po', chi è in corsa da metà anno paga di più un giocatore pronto e lascia un giovane sotto prezzo). Coefficiente giovani 🌱: chi è al 1° o 2° anno NBA e già produce vale più del valore Dreamers, nel draft e negli scambi. Prezzi del draft: più squadre ci sono, più costano le stelle.</p>
+<p><b>Giocatori esplosi 💥</b>: se un giocatore fa almeno 2 partite enormi nelle ultime 3 (molto sopra la sua media, con minuti veri), per i bot vale di più, fino al +40%. Conta di più se è giovane (fino a 23 anni o al 1°-2° anno NBA), meno se ha già 27-29 anni, quasi niente oltre; l'effetto si spegne se per due settimane non si ripete. I bot che si gasano per la forma del momento alzano la valutazione anche dei giocatori delle altre squadre e diventano compratori disposti a pagare di più. Il proprietario che ama tenersi i suoi giocatori se lo tiene stretto ("adesso non si muove") e, se gli fai una proposta, chiede un prezzo ancora più alto del normale; i GM approfittatori invece lo vendono al massimo, al prezzo del momento (valore di mercato più la maggiorazione dell'esplosione), ma solo in cambio di un giocatore già fatto: più grande di almeno 2 anni e con un valore di mercato pari almeno all'80% di quel prezzo. Vale allo stesso modo per tutti: bot, te e le persone vere della lega.</p>
+<p><b>Proposte dei bot</b>: ogni mezza giornata (mattina e pomeriggio/sera, mai di notte) ti arrivano da 2 a 4 proposte, distanziate tra loro, finché il mercato è aperto. Ogni bot ne tiene aperta al massimo una alla volta e in tutto non ne restano aperte più di 9.</p>
 <p><b>Premi di fine anno</b>: regular season (più crediti a chi arriva dietro) e playoff per piazzamento finale; la tabella con i premi di questa lega è in cima. Con la stagione NBA nuova la dinastia riparte con le rose di fine anno e le casse.</p></div>`}
 
 /* ============ LIVE: ogni minuto rilegge i dati live dell'app e ridisegna ============ */
@@ -7874,6 +7930,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx,tgTrova,tgPulisci,tgRisp,tgFatti,coTick,coDiscuti,coSettimana,coParere,coNotte,coBoard,CO,ctxTema,ctxSfida,ctxMerc,ctxDM,ctxGRP,ctxDMtema,tagMio}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx,tgTrova,tgPulisci,tgRisp,tgFatti,coTick,coDiscuti,coSettimana,coParere,coNotte,coBoard,CO,ctxTema,ctxSfida,ctxMerc,ctxDM,ctxGRP,ctxDMtema,tagMio,offTick,offPiano,espl,esplK,esplVende}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
