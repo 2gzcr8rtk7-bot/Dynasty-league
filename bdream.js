@@ -2451,6 +2451,7 @@ function chatTick(){if(!G||!G.base||!ME)return false;
   try{if(injTick())ch=true}catch(e){console.error(e)}
   try{if(cvTick())ch=true}catch(e){console.error(e)}
   try{if(rivTick())ch=true}catch(e){console.error(e)}
+  try{if(sfTick())ch=true}catch(e){console.error(e)}
   try{if(rpTick())ch=true}catch(e){console.error(e)}
   try{if(gmTick())ch=true}catch(e){console.error(e)}
   if(ch)gSave();return ch}
@@ -4708,6 +4709,254 @@ function rpTick(){if(!G||!G.base||!ME)return false;const C=CH(),RP=C.rp=C.rp||{}
         else{const r=rivPick(z.t,altri(s,z.t)).find(rvParla);if(!r)continue;say("GRP",r,fill(pk(RPX.statAltro,"rpo",s),O),{...card,...(z.t===ME?{tag:1}:{})})}}}}
   for(const x in RP)if(x.slice(0,10)<dAdd(o,-5))delete RP[x];
   return ch}
+
+/* ============ L'AVVERSARIO DEL TURNO TI SCRIVE IN PRIVATO (Francesco, 11/12/2026)
+   Il bot che ti affronta nello scontro diretto ti scrive in privato, ognuno col suo temperamento
+   (esaltato, rabbioso, moderato, finto umile, scaramantico, analitico, di poche parole), sempre sui fatti veri:
+   - prima del turno: il pronostico coi numeri (proiezioni, % di vittoria, partite da giocare, scontri diretti, i tuoi infortunati)
+   - la mattina dopo ogni notte: il punto della sfida (chi l'ha portato avanti, chi ti ha tradito, quanto manca)
+   - in diretta: i sorpassi e le partite clamorose (sue o tue)
+   - infortuni: se si rompe uno tuo gode, se si rompe uno suo si lamenta o gufa i tuoi
+   - la vigilia dell'ultima notte: la gufata mirata sul tuo giocatore chiave
+   - a fine turno: reazione diversa per risultato, scarto e temperamento (e a volte un secondo messaggio dopo)
+   Le risposte ai tuoi messaggi restano quelle di sempre (AI + offline). Ogni evento esce una volta sola;
+   di notte (1:30-7:30 in Italia) scrive solo se ci sono partite in corso, altrimenti aspetta la mattina ============ */
+const SFT_NOME={esaltato:"esaltato",rabbioso:"rabbioso",moderato:"moderato",umile:"finto umile",gufo:"scaramantico",analitico:"analitico",secco:"di poche parole"};
+function sfTemp(b){const s=gmStile(b),h=rng("sft",b),q=(...L)=>L[Math.min(L.length-1,Math.floor(h*L.length))];
+  return s==="sbruffone"?"esaltato":s==="sanguigno"?q("rabbioso","esaltato"):s==="analitico"?q("analitico","analitico","umile"):s==="tirchio"?q("gufo","analitico","rabbioso"):s==="paziente"?q("moderato","umile"):s==="simpatico"?q("umile","gufo","esaltato"):s==="laconico"?"secco":q("moderato","esaltato","umile","rabbioso","gufo")}
+const sfPart=n=>n===1?"1 partita":n+" partite";
+const SF=()=>{const C=CH();return C.sf=C.sf||{done:{},wp:{},inj:null,n:{}}};
+/* l'avversario bot del turno k (le persone vere non le facciamo parlare) */
+function sfAvv(k){try{const p=pairs(k).find(x=>x.includes(ME));if(!p)return null;const b=p[0]===ME?p[1]:p[0];return BOT.includes(b)?b:null}catch(e){return null}}
+const sfLive=()=>{const o=oggiUS();return[dAdd(o,-1),o].some(d=>(TV.days[d]||[]).some(g=>g[5]==="L"))};
+const sfH=t=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Rome",hour:"numeric",minute:"numeric",hourCycle:"h23"}).format(new Date(t)).split(":");return +p[0]+ +p[1]/60};
+/* di notte non si scrive (se non c'è niente in campo): il messaggio slitta alla mattina */
+function sfOra(t,...k){const h=sfH(t);if(h>=1.5&&h<7.5&&!sfLive())return t+Math.round((7.5-h)*36e5)+Math.round((10+rng("sfo",...k)*70)*60000);return t}
+/* più messaggi di fila, come si scrive davvero: la pausa dipende da quanto è lungo il messaggio */
+function sfManda(b,L,t0,s){L=L.filter(x=>x&&(typeof x==="string"?x.trim():x.t));if(!L.length)return t0;let t=sfOra(t0,s);
+  L.forEach((x,i)=>{const m=typeof x==="string"?{t:x}:x;if(i)t+=(m.dopo||0)+Math.round(2200+String(m.t).replace(/<[^>]+>/g,"").length*(110+rng("sfm",s,i)*120));sayAt(b,b,m.t,t,m.o||{})});return t}
+const sfF=(s,O)=>dlF(s,O).replace(/\s+([.,!?])/g,"$1").replace(/\s{2,}/g," ").trim();
+/* la forma: media delle ultime 5 partite finite */
+const sfF5=n=>{const L=(PL[n]&&PL[n].g||[]).filter(x=>!x.lv&&x.min>0).slice(-5);return L.length>=3?L.reduce((a,x)=>a+x.v,0)/L.length:null};
+const sfAvg=n=>(PL[n]&&PL[n].avg)||0;
+/* tutti i fatti della sfida, dal punto di vista del bot b */
+function sfStato(k,b){const W=week(k),A=squadra(k,b,W),B=squadra(k,ME,W),o=oggiUS(),R=roseAt(k)||{};
+  const rest=t=>{let g=0;(R[t]||[]).forEach(n=>{if(spFuoriB(n,t,k)||injOut2(n))return;sett(n,W).forEach(x=>{if(x&&!x.fin&&!x.lv&&x.st!=="P")g++})});return g};
+  let pa=null,pb=null;try{pa=proiez(k,b,W);pb=proiez(k,ME,W)}catch(e){}
+  let nl=0;for(let i=0;i<W.len;i++){const d=dAdd(W.start,i),L=TV.days[d]||[];if(!L.length)continue;if(d>o||L.every(g=>g[5]!=="F"&&g[5]!=="L"&&g[5]!=="P"))nl++}
+  const best=S=>S.top.filter(x=>x.e!=null&&!x.cal).sort((p,q)=>q.e-p.e)[0]||null;
+  const flop=S=>S.top.filter(x=>x.e!=null&&!x.cal&&sfAvg(x.n)>=16).map(x=>({...x,q:x.e/sfAvg(x.n)})).filter(x=>x.q<.8).sort((p,q)=>p.q-q.q)[0]||null;
+  const pw=W.closed?null:wpTurno(k,b,ME),H2=rvH2h(b,ME);
+  return{k,W,A,B,sa:A.score||0,sb:B.score||0,pa,pb,pw,ra:rest(b),rb:rest(ME),nl,bA:best(A),bB:best(B),fA:flop(A),fB:flop(B),h2:H2.L.length?H2:null}}
+/* i giocatori chiave: il migliore sano (per le gufate) */
+function sfChiave(t,k,ex){const R=(roseAt(k)||{})[t]||[];return R.filter(n=>PL[n]&&n!==ex&&!injOut2(n)&&!spFuoriB(n,t,k)).sort((p,q)=>val(q)-val(p))[0]||null}
+function sfO(b,S,x){const O={me:TM[ME].nick,e:VE(b),k:kL(S.k),sa:f1(S.sa),sb:f1(S.sb),d:f1(Math.abs(S.sa-S.sb)),pa:S.pa==null?"—":f1(S.pa),pb:S.pb==null?"—":f1(S.pb),pw:S.pw==null?50:Math.max(1,Math.min(99,S.pw)),pq:S.pw==null?50:Math.max(1,Math.min(99,100-S.pw)),pra:sfPart(S.ra),prb:sfPart(S.rb),nl:S.nl,ra:S.ra,rb:S.rb,len:S.W.len,nt:S.W.nights};
+  O.pwT=O.pw<=3?"serve un miracolo":O.pw>=97?"è praticamente fatta":O.pw+"% per me";
+  if(S.h2){O.h=S.h2.wa+"-"+S.h2.wb;O.hw=S.h2.wa>S.h2.wb?"per me":S.h2.wa<S.h2.wb?"per te":"pari"}return Object.assign(O,x||{})}
+const sfNotti=n=>n===1?"una notte":n+" notti";
+
+/* ---------- le voci: apertura (fatti dentro) e chiusura, per temperamento e situazione ---------- */
+const SFX={
+ pre:{
+  esaltato:{fav:["Turno {k}: io e te, {me}. Ti preparo il funerale 😂","Frate, questa settimana ti asfalto. Già deciso 🔥","Eccoci {me}! La settimana più bella dell'anno: quella in cui ti batto 😎","Sveglia {me}, questa settimana si gioca contro di me. Mi dispiace per te 😈"],
+   und:["Dicono che sei favorito tu. Dicono 😏","Sulla carta vinci tu? La carta la uso per accendere il barbecue 🔥","Favorito tu? Perfetto, così godo il doppio quando ti batto 😎"],
+   par:["Sfida vera questa settimana {me}! Pronto a soffrire? 😈","Si balla {me}! Io sono carichissimo 🔥","Turno {k}, io contro te. Ho già l'adrenalina a mille 🚀"]},
+  rabbioso:{fav:["Questa settimana tocca a noi. E non voglio sentire scuse","Turno {k} contro di te. Ho fame, sappilo","Contro di te questa settimana. Preparati, perché non faccio prigionieri"],
+   und:["Ho visto le proiezioni. Non mi interessano","Tutti ti danno favorito. Mi fa solo arrabbiare di più 😤","Sfavorito io? Vediamo a fine turno chi ride"],
+   par:["Settimana contro di te. Niente regali","Senti, questa la voglio vincere. Punto","Turno {k}. Ho il sangue agli occhi, ti avverto"]},
+  moderato:{fav:["Ciao {me}, questa settimana tocca a noi. Bella sfida","Ehi, turno {k} insieme. In bocca al lupo, sul serio 🤝","Ciao! Siamo avversari questa settimana. Che sia una bella partita"],
+   und:["Ciao! Questa settimana parti avanti tu, mi pare","Ehi {me}, sulla carta sei più forte tu. Ci proverò","Ciao {me}. Sfida difficile per me questa, ma me la gioco"],
+   par:["Ciao {me}, sfida equilibrata questa settimana","Turno {k}: mi sembra una sfida apertissima","Ehi! Io e te questa settimana. Sarà tirata"]},
+  umile:{fav:["Ciao {me}… io contro di te? Ho già perso, figurati 🙏","Oddio, tocca a te questa settimana. Pietà 😇","Ciao! Sono già contento se non mi umili troppo 🙈"],
+   und:["Ciao {me}, sei favorito tu ovviamente. Io sono qui per imparare 🙏","Tocca a me sfidare il più forte. Che onore 😇"],
+   par:["Ciao {me}! Io contro di te… speriamo bene 🙏","Ehi, sfidarti è sempre un piacere. Anche se perdo 😇"]},
+  gufo:{fav:["Ciao {me}. Non dico niente su questa settimana, che porta male 🤫","Turno {k}, io e te. Ho già messo il corno rosso sul telefono 🌶️","Settimana contro di te: ho già lavato la maglia fortunata 👕"],
+   und:["Mi danno sfavorito. Meglio così: la sfortuna non mi trova 😏","Sfavorito io? Ottimo. Gli sfavoriti non li gufa nessuno 🤫"],
+   par:["Turno {k}. Calzini spaiati, sale sulla porta: io sono pronto 🧂","Ciao {me}. Questa settimana rito completo, ti avverto 🧿"]},
+  analitico:{fav:["Turno {k}. Ti mando i numeri:","Ho fatto girare il modello sulla nostra sfida 📊","Analisi pre-partita, come sempre:"],
+   und:["Turno {k}. Numeri onesti, anche se non mi sorridono:","Ho fatto girare il modello. Non mi piace, ma eccolo 📊"],
+   par:["Turno {k}. Il modello dice moneta:","Analisi pre-partita 📊"]},
+  secco:{fav:["Turno {k}. Vinco io.","Questa settimana: io.","{pw}%. Ciao."],und:["Favorito tu. Vedremo.","Turno {k}. Vedremo."],par:["Turno {k}. Si gioca.","Io e te. Ok."]}},
+ preCh:{
+  esaltato:{fav:["Prepara le scuse 😎","Ho già lo screen della vittoria in canna 📸","Ci vediamo a fine turno. Porta i fazzoletti 😂"],und:["Le favorite cadono sempre, frate 😏","Mettiti comodo e guarda come si ribalta un pronostico 🔥"],par:["Che vinca il migliore. Cioè io 😎","Pop-corn pronti 🍿"]},
+  rabbioso:{fav:["E non lamentarti dopo","Niente scuse a fine turno"],und:["Ti faccio rimangiare le proiezioni","Le proiezioni me le stampo e le brucio"],par:["Vediamo chi ha più fame","E non provocarmi"]},
+  moderato:{fav:["Comunque il turno è lungo, si vedrà","Buona settimana 🤝"],und:["Ci proverò fino all'ultimo","Buona fortuna, ma non troppa 😄"],par:["Buon turno! 🤝","Divertiamoci"]},
+  umile:{fav:["Spero almeno di fare una figura dignitosa 🙈","Se vinco sarà solo fortuna, eh 😇"],und:["Tu non preoccuparti, ce la fai sicuro 🙏","Sono già contento di esserci 😇"],par:["Che vinca il più forte. Cioè tu 😇"]},
+  gufo:{fav:["Tocco ferro 🔩","Non rispondermi \"vinci tu\", porta sfiga 🤫"],und:["Tu intanto non nominarmi, grazie 🧿","Ho già un cero pronto. Indovina per chi 🕯️"],par:["Ferro di cavallo appeso. Si parte 🧲","Sale grosso, non fino. Fidati 🧂"]},
+  analitico:{fav:["Il resto è rumore statistico 📈","I numeri non mentono"],und:["Ma la varianza esiste 📉","Il modello sbaglia una volta su tre. Spero sia questa"],par:["Moneta. Vediamo da che parte cade"]},
+  secco:{fav:[""],und:[""],par:[""]}},
+ notte:{
+  esaltato:{su:["Buongiorno {me}! Hai visto il risultato? 😂","SVEGLIA {me}! Siamo {sa} a {sb} 😎","Caffè e punteggio: io avanti. Che bella giornata ☀️","Buongiorno! Dormito bene? Io benissimo 😂"],giu:["Ok, stanotte hai avuto culo. Ammettilo","Goditela finché dura, {me}","Calmo eh, il bello deve ancora venire 🔥"],pari:["Che sfida frate!! {sa} a {sb} 🔥","Punto a punto! Mi piace da morire 😈"]},
+  rabbioso:{su:["Visto? {sa} a {sb}. E siamo solo all'inizio","Te lo dicevo. {sa}-{sb}","{sa} a {sb}. Abituati"],giu:["{sa} a {sb}. Non commentare.","Stanotte mi hanno tradito tutti. Tutti.","Non scrivermi oggi, che sono nero 😤"],pari:["{sa} a {sb}. Preparati, che stanotte si fa sul serio","Punto a punto. Non mi fai paura"]},
+  moderato:{su:["Buongiorno! Per ora sono avanti, ma è lunga","Ciao {me}, notte buona per me: {sa} a {sb}"],giu:["Buongiorno! Notte tua, complimenti","Ciao, stanotte sei andato forte. Bravo"],pari:["Buongiorno, sfida apertissima: {sa} a {sb}","Che equilibrio, eh? {sa} a {sb}"]},
+  umile:{su:["Ehm… sono avanti io? Non capisco come 😇","Scusa, non volevo 🙈 {sa} a {sb}"],giu:["Come previsto, sei più forte tu 🙏","Lo sapevo che finiva così. Tu sei di un altro livello 😇"],pari:["Ancora in partita? Io? Miracolo 🙏 {sa} a {sb}"]},
+  gufo:{su:["Non dico niente. Niente. 🤫","Shhh. Non guardo neanche il punteggio, porta male"],giu:["Lo sapevo: stanotte avevo dimenticato il corno rosso 😩","Ti ho visto, eh. Mi gufi 🦉"],pari:["{sa} a {sb}. Sale sulla porta e calzini al contrario, stanotte non si scherza 🧂"]},
+  analitico:{su:["Report di stanotte 📊","Aggiornamento del modello:"],giu:["Report di stanotte. Non bellissimo 📉","Numeri di stanotte:"],pari:["Report: sfida in equilibrio 📊"]},
+  secco:{su:["{sa}-{sb}. 😏","Avanti io. {sa}-{sb}."],giu:["{sa}-{sb}. Vedremo.","Ok. {sa}-{sb}."],pari:["{sa}-{sb}."]}},
+ notteCh:{
+  esaltato:{su:["Prepara le scuse 😎","Screen fatto 📸","Tu intanto prega 🙏😂"],giu:["Stanotte ti ribalto, segnatelo 🔥","Il bello arriva adesso"],pari:["Che spettacolo 🍿"]},
+  rabbioso:{su:["E non è finita","E stanotte allungo"],giu:["Ma stanotte ti prendo","Non esultare, ti conviene"],pari:["Stanotte non dormo"]},
+  moderato:{su:["Comunque è ancora lunga","Vediamo stanotte"],giu:["Mi tocca rimontare","Stanotte provo a recuperare"],pari:["Sarà una bella lotta"]},
+  umile:{su:["Sicuramente stanotte ribalti tu 😇"],giu:["Io faccio il tifo per non prendere troppi punti 🙏"],pari:["Già essere qui è un onore 😇"]},
+  gufo:{su:["Tocco ferro 🔩"],giu:["Stanotte giro la sedia al contrario 🪑"],pari:["Ho acceso un cero. Indovina per chi 🕯️"]},
+  analitico:{su:["Il modello mi dà al {pw}%"],giu:["Il modello mi dà al {pw}%. Rientrabile"],pari:["{pw}% contro {pq}%: moneta"]},
+  secco:{su:[""],giu:[""],pari:[""]}},
+ sw:{
+  esaltato:{su:["🔴 Lo vedi il live?! {pw}% per me 🚀","🔴 SALGO {me}! {pw}% 😂","🔴 Guarda la sfida, {me}. Guardala bene: {pw}% 😎"],flip:["🔴 SORPASSOOOO {me}!!! 🔄","🔴 Ribaltata! Mettiti comodo 😂","🔴 E ADESSO? Davanti io, {pw}% 🚀"],giu:["🔴 Ok ok, momento tuo. Dura poco","🔴 Calma… è solo un momento"]},
+  rabbioso:{su:["🔴 {pw}%. Adesso ridi?","🔴 Ecco. {pw}% per me. Come doveva essere"],flip:["🔴 Sorpasso. E adesso zitto","🔴 Davanti io. Te l'avevo detto o no?"],giu:["🔴 Ma che stanno facendo i miei? 😤","🔴 Spengo tutto. Anzi no, guardo e soffro","🔴 Scendo al {pw}%. Non scrivermi"]},
+  moderato:{su:["🔴 Si sta girando a mio favore: {pw}%","🔴 Bella rimonta, adesso {pw}% per me"],flip:["🔴 Ti ho passato! Che partita","🔴 Sorpasso! Sfida bellissima"],giu:["🔴 Stai andando forte, {pq}% per te adesso","🔴 Bel momento tuo, complimenti"]},
+  umile:{su:["🔴 {pw}%?? Ma chi, io? 😇"],flip:["🔴 Oddio, sono passato avanti. Scusa 🙈"],giu:["🔴 Ecco, tutto normale: vinci tu 🙏"]},
+  gufo:{su:["🔴 Non guardo, non guardo… {pw}% 🤫"],flip:["🔴 Sorpasso. Non dite niente o si rompe la magia 🤫"],giu:["🔴 Chi mi sta gufando?? Sei tu, vero? 🦉"]},
+  analitico:{su:["🔴 Live: {pw}% di vittoria per me (+{dp})"],flip:["🔴 Inversione: ora {pw}% per me"],giu:["🔴 Live: scendo al {pw}% (−{dp})"]},
+  secco:{su:["🔴 {pw}%."],flip:["🔴 Avanti io."],giu:["🔴 Mh."]}},
+ suo:{esaltato:["🔴 {n} a {v}!!! Guardalo {me}, guardalo 🔥","🔴 Hai acceso la TV? {n}: {v} PDK 😂","🔴 {n} {v}!!! Questo te lo sogni stanotte 😈"],rabbioso:["🔴 {n} a {v}. Questo è il mio uomo","🔴 {n}: {v}. Altro da dire?"],moderato:["🔴 {n} sta facendo una partita enorme: {v}","🔴 Che serata per {n}: {v} 😮"],umile:["🔴 {n} a {v}… sarà fortuna, sicuro 😇"],gufo:["🔴 {n} a {v}. Non lo nomino più, sennò si ferma 🤫"],analitico:["🔴 {n}: {v} PDK in {m}', {r} al minuto. Fuori scala 📈"],secco:["🔴 {n}. {v}."]},
+ tuo:{esaltato:["🔴 Ma {n} che cavolo fa?! {v}… ok, rispetto 😤","🔴 {n} a {v}. Fallo uscire, ti prego 😂"],rabbioso:["🔴 {n} a {v}. Proprio stanotte?? 😤","🔴 Qualcuno fermi {n}. {v}. Contro di me, ovviamente 😤"],moderato:["🔴 Complimenti, {n} a {v}. Che giocatore","🔴 {n} stanotte è immarcabile. Chapeau 🎩"],umile:["🔴 {n} a {v}. Visto? Te l'avevo detto che eri più forte 🙏"],gufo:["🔴 {n} a {v}… adesso basta però. Crampo, crampo, crampo 🦵"],analitico:["🔴 {n}: {v} in {m}'. Un'anomalia a tuo favore: non si ripeterà 📉"],secco:["🔴 {n}. Basta."]},
+ mioOut:{esaltato:["AHAHAHAH {n} OUT{tp}!!! 😂","Hai visto? {n} è fuori{tp}. Mi è venuto da ballare 💃","{me}… {n} out{tp}. Sto stappando lo champagne 🍾"],
+  rabbioso:["{n} fuori{tp}. Mi dispiace? No.","{n} out. Il karma esiste, e ti conosce bene","Bene. {n} out{tp}. Finalmente una cosa giusta in questa lega"],
+  moderato:["Ho visto di {n}{tp}… mi spiace davvero. Però, egoisticamente, per la nostra sfida mi aiuta 😅","Brutta notizia {n}{tp}. Gli auguro di tornare presto. Magari dopo il nostro turno 😅"],
+  umile:["Oh no, {n}{tp}! Che peccato… 😇","Mi dispiace tantissimo per {n}{tp}. Davvero. Non sto ridendo. Davvero 🙈"],
+  gufo:["{n} out{tp}. Non è stato il mio cero, giuro 🕯️😇","Ho acceso un cero ieri sera e stamattina {n} è fuori{tp}. Coincidenze? 🕯️","Te l'avevo detto di non fare il gradasso. {n} out{tp} 🧿"],
+  analitico:["{n} out{tp}: sono circa {pv} PDK in meno nella tua proiezione. Il modello mi sale al {pw}% 📊","Aggiorno i numeri: senza {n} la tua proiezione scende a {pb}. Io ora al {pw}%"],
+  secco:["{n} out. 😏","Peccato per {n}. (No.)"]},
+ mioOutCh:{esaltato:["E proprio nella settimana contro di me 😂","Dio esiste ed è tifoso mio 🙏😂","Vuoi che ti presti un mio panchinaro? Ah no 😂"],rabbioso:["Adesso vediamo chi parla","Così impari a fare il fenomeno"],moderato:["Comunque in bocca al lupo a lui"],umile:["(sto ridendo, sì 😂)","Comunque io ho pregato per lui 🙏 …più o meno"],gufo:["Il rito funziona, l'ho sempre detto 🧿"],analitico:[""],secco:[""]},
+ mioDub:{esaltato:["{n} in dubbio? Accendo un cero. Al contrario 🕯️😈","Ho letto {n} in dubbio… stanotte tifo infermeria 😈"],rabbioso:["{n} in dubbio. Spero proprio che stia fuori","{n} acciaccato? Bene."],moderato:["Ho letto che {n} è in dubbio. Speriamo niente di grave","{n} in dubbio, eh? Speriamo si rimetta. Ma non troppo in fretta 😅"],umile:["{n} in dubbio? Ma no, giocherà sicuro, è fortissimo 😇"],gufo:["{n} in dubbio. Sto facendo i riti. Tutti 🧂🕯️🧿","{n} in dubbio. Calzini al contrario e TV spenta: si fa il possibile 🧦"],analitico:["{n} in dubbio: se salta, la mia % sale di qualche punto. Lo seguo 👀"],secco:["{n} in dubbio. 🙏"]},
+ suoOut:{esaltato:["Mi si è rotto {n}{tp}… ok. Tanto ti batto lo stesso 😤","{n} fuori. E allora? La mia panchina vale la tua squadra 😎"],
+  rabbioso:["{n} out{tp}. Non ridere. Non. Ridere.","Proprio adesso {n}. Ma che ho fatto di male?! 😤","{n} si è rotto. Ci mancava solo questa 😡"],
+  moderato:["Mi si è fermato {n}{tp}. Pazienza, fa parte del gioco","{n} fuori. Si complica, ma ci provo lo stesso"],
+  umile:["{n} out{tp}. Vedi? Adesso vinci tu sicuro 😇"],
+  gufo:["{n} out{tp}. Qualcuno mi ha gufato. E so chi sei 🦉","Me l'hai gufato tu {n}, ammettilo 🦉"],
+  analitico:["{n} out{tp}: perdo circa {pv} PDK di proiezione. Scendo al {pw}% 📉"],
+  secco:["{n} out. Pazienza.","{n}. Fuori. Vabbè."]},
+ gufa:{esaltato:["Però occhio al tuo {x}: il karma gira, frate 😈","Adesso tocca al tuo {x}, me lo sento 😈"],rabbioso:["Spero si rompa anche il tuo {x}, così siamo pari","E ora tifo contro il tuo {x}. Con tutto me stesso"],moderato:["Speriamo almeno che il tuo {x} non giochi la partita della vita 😅"],umile:["Sempre che il tuo {x} stia bene… 😇 (incrocio le dita)"],gufo:["Adesso tocca al tuo {x}: il cero è già acceso 🕯️","Ho già iniziato col tuo {x}. Rito della luna piena 🌕"],analitico:["Restano i tuoi minuti: {x} ne ha giocati {mm} nelle ultime. Le gambe non sono infinite"],secco:[""]},
+ suoBack:{esaltato:["{n} è tornato!!! Adesso sono affari tuoi 😏","Rientra {n}! Trema, {me} 🔥"],rabbioso:["{n} è tornato. Adesso si fa sul serio","Rientra {n}. Ti è finita la pacchia"],moderato:["Buone notizie per me: rientra {n}","{n} di nuovo disponibile. La sfida cambia"],umile:["È tornato {n}… ma tanto vinci tu lo stesso 😇"],gufo:["{n} è tornato. Non ne parliamo, che si rompe di nuovo 🤫"],analitico:["Rientra {n}: +{pv} PDK di proiezione. Ora sono al {pw}% 📈"],secco:["{n} è tornato. 😏"]},
+ mioBack:{esaltato:["Ho visto che ti rientra {n}. Peccato, stavo così bene 🙄","Ti è tornato {n}… vabbè, era troppo bello 😂"],rabbioso:["Ti rientra {n}. Che sfortuna","{n} è tornato. Uffa."],moderato:["Bentornato a {n}, sul serio","Rientra {n}, ora sei al completo. Meglio così, più gusto"],umile:["Che bello, rientra {n}! (piango dentro) 😇"],gufo:["Ti rientra {n}. Ho sbagliato rito, evidentemente 🧿"],analitico:["Rientra {n}: la tua proiezione sale a {pb}. Mi tocca ricalcolare"],secco:["{n} rientra. Mh."]},
+ vig:{esaltato:["Ultima notte, {me}. Prepara i fazzoletti 😂","Stanotte si chiude. Io ho già lo screen pronto 📸"],rabbioso:["Ultima notte. Se perdo spacco il telefono","Stanotte o mai più. {sa} a {sb}"],moderato:["Ultima notte, siamo {sa} a {sb}. Che vinca il migliore 🤝","Si decide tutto stanotte: {sa} a {sb}. Bella sfida comunque"],umile:["Ultima notte… sicuramente vinci tu. Ma io prego lo stesso 🙏"],gufo:["Ultima notte. Ho preparato tutto: corno, sale, ferro di cavallo 🧲","Stanotte calzini spaiati e TV spenta. Rito completo 🧿"],analitico:["Ultima notte: {sa}-{sb}, {pra} mie contro {prb} tue. {pwT}"],secco:["Ultima notte.","Stanotte. {sa}-{sb}."]},
+ vigG:{esaltato:["Stanotte tifo {opp}. Contro il tuo {x}, ovviamente 😈","Il tuo {x} stanotte contro {opp}: speriamo si scordi le scarpe a casa 👟"],rabbioso:["Il tuo {x} stanotte deve fare zero. Zero","Stanotte guardo solo {x}. E tifo {opp} come un pazzo"],moderato:["Stanotte il tuo {x} contro {opp}… speriamo non faccia la partita della vita 😅"],umile:["Spero che il tuo {x} faccia tanti punti! (no) 😇"],gufo:["{x} stanotte: cinque falli in dieci minuti, lo sento 🙏","Spero che a {x} venga il mal di pancia prima della palla a due 😇","Il tuo {x} contro {opp}. Il cero l'ho comprato grande 🕯️"],analitico:["Variabile chiave: il tuo {x} contro {opp}. Se resta sotto i {pv}, vinco io"],secco:["Forza {opp}."]},
+ anEx:{mioOut:["{n} out{tp}: circa {pv} PDK in meno nella tua proiezione. Non cambia l'esito, ma mi consola 📊","{n} out{tp}: circa {pv} PDK in meno per te. Il margine per me resta ampio 📈"],
+  suoOut:["{n} out{tp}: perdo circa {pv} PDK di proiezione. Già era dura, adesso è matematica 📉","{n} out{tp}: perdo circa {pv} PDK di proiezione. Margine ancora ampio, nessun panico 📈"],
+  suoBack:["Rientra {n}: +{pv} PDK di proiezione. Non basta, ma aiuta 📈","Rientra {n}: +{pv} PDK di proiezione. A questo punto è chiusa 📈"],
+  mioBack:["Rientra {n}: la tua proiezione sale a {pb}. Il risultato non cambia","Rientra {n}: la tua proiezione sale a {pb}. Non basta, per fortuna 📈"]},
+ fin:{
+  esaltato:{W:{foto:["AHAHAHAHAH DI {d}!!! DI {d} PUNTI {me} 😂😂","Fotofinish e vinco io. Il destino ha scelto 😎"],corto:["Vintaaaa! {sa} a {sb} 🔥","Te l'avevo detto o no? {sa}-{sb} 😎"],netto:["Partita chiusa, discorso chiuso. {sa} a {sb} 😎","{sa} a {sb}! Che settimana ragazzi 🔥"],asf:["ASFALTATO. {sa} a {sb}. Ti mando il numero del carro attrezzi 🚜","+{d}. Non so neanche cosa dire. Anzi sì: AHAHAHA 😂"]},
+   L:{foto:["Di {d}?!? DI {d}??? Non ci credo","Ho perso di {d} punti. Lo screen non lo voglio vedere"],corto:["Ok, hai vinto. Ma al ritorno ti ribalto, giuro 😤"],netto:["Ok, stavolta meritavi. Ma al ritorno vedi 🔥"],asf:["Va bene, mi hai asfaltato. Goditela, che non ricapita 😤"]}},
+  rabbioso:{W:{foto:["Di {d}. Ma vinco io. Questo conta","Sofferta, ma mia. {sa}-{sb}"],corto:["Vinta. Te l'avevo detto che avevo fame","{sa} a {sb}. Mia."],netto:["{sa} a {sb}. Lezione imparata?"],asf:["{sa} a {sb}. Non c'è altro da aggiungere"]},
+   L:{foto:["Di {d} punti. DI {d}. Non scrivermi per una settimana","Ma ti rendi conto? {d} punti. Spacco tutto 😡"],corto:["Persa. Non ho voglia di parlarne"],netto:["Ok. Hai vinto. Contento?"],asf:["…","Non dire niente. Niente."]}},
+  moderato:{W:{foto:["Vinta di {d}, sul filo. Bella partita davvero 🤝","Che sfida! Per {d} punti… mi sento quasi in colpa"],corto:["Vinta, {sa} a {sb}. Partita bella, complimenti anche a te"],netto:["Turno mio stavolta, {sa}-{sb}. Ci rifacciamo al ritorno 🤝"],asf:["Settimana fortunata per me, {sa}-{sb}. Capita a tutti la settimana storta"]},
+   L:{foto:["Persa per {d}. Peccato, ma bravo","Che beffa, {d} punti. Complimenti comunque 🤝"],corto:["Hai vinto tu, meritato. Complimenti"],netto:["Bravo, hai giocato meglio. {sa}-{sb}"],asf:["Mi hai dato una lezione. Complimenti, davvero"]}},
+  umile:{W:{foto:["Ho vinto io? Di {d}? Che fortuna sfacciata 🙈","Scusa, scusa, scusa. Di {d} punti 😇"],corto:["Vinta… non so come. Tu sei più forte, lo sappiamo tutti 😇"],netto:["{sa} a {sb}... sono il primo a non crederci 🙏"],asf:["Ehm. {sa} a {sb}. Ti giuro che non volevo 😇🙈"]},
+   L:{foto:["Per {d} punti… vabbè, era giusto così 🙏"],corto:["Hai vinto, come previsto. Sei di un altro livello 😇"],netto:["Lo sapevo. Lezione ricevuta 🙏"],asf:["Mi hai distrutto. Me lo meritavo 😇"]}},
+  gufo:{W:{foto:["Di {d}!! Visto? Il rito funziona 🧿","Calzini spaiati: confermati per sempre 🧦 Vinta di {d}"],corto:["Vinta. Il corno rosso non si tocca più 🌶️"],netto:["Vinta. E non dico altro, che porta male 🤫"],asf:["{sa} a {sb}. Ho trovato il rito definitivo 🕯️"]},
+   L:{foto:["Di {d}... chi mi ha gufato?? Sei stato tu 🦉","Te l'ho detto che mi gufavi. {d} punti!"],corto:["Persa. Ho dimenticato il rito di mezzanotte, colpa mia 🤦"],netto:["Questa settimana malocchio pesante. Mi serve un esorcista 🧿"],asf:["Butto via la maglia fortunata. Non funziona più 😩"]}},
+  analitico:{W:{foto:["Finale: {sa}-{sb}, +{d}. Margine minimo, ma nelle previsioni 📊"],corto:["Finale {sa}-{sb}. Modello confermato 📊"],netto:["{sa}-{sb}: +{d}. Esito coerente con le proiezioni 📈"],asf:["{sa}-{sb}, +{d}. Fuori da ogni intervallo di confidenza 📈"]},
+   L:{foto:["{sa}-{sb}: −{d}. Dentro il margine d'errore. Varianza 📉"],corto:["Finale {sa}-{sb}. Errore del modello, lo ricalibro"],netto:["{sa}-{sb}. Settimana sotto media, i numeri lo spiegano 📉"],asf:["{sa}-{sb}. Anomalia statistica. Capita una volta su venti 📉"]}},
+  secco:{W:{foto:["{sa}-{sb}. 😏"],corto:["Vinta. Ciao."],netto:["👋"],asf:["{sa}-{sb}. 👋"]},L:{foto:["Di {d}. Ok."],corto:["Ok. Bravo."],netto:["Persa. Ciao."],asf:["Bravo."]}}},
+ finDopo:{
+  esaltato:{W:["Ti mando lo screen, così lo guardi prima di dormire 📸","Comunque ora lo scrivo anche nel gruppo, eh 😂","Settimana prossima offro io. Da vincitore 😎"],L:["Comunque goditela, che la prossima volta ti distruggo 🔥","Al ritorno ti faccio vedere io 😤"]},
+  rabbioso:{W:["E ora dimmi chi è il più forte","Settimana prossima ti saluto dall'alto 😏"],L:["Comunque {f} mi ha tradito. Lo vendo domani","Questa me la lego al dito. Al ritorno ti distruggo","E non mandarmi screen, che ti blocco 😤","Ho spento il telefono. Cioè, quasi"]},
+  moderato:{W:["Alla prossima! 🤝","Bella sfida, davvero. Al ritorno sarà dura"],L:["Alla prossima, al ritorno mi rifaccio 🤝","Ci rivediamo al ritorno 💪"]},
+  umile:{W:["Comunque sei forte eh. Quasi quanto me 😇","PS: ho già incorniciato lo screen. Per umiltà 🙈"],L:["Grazie per la lezione 🙏"]},
+  gufo:{W:["Il rito lo tengo segreto. Non chiedere 🤫","Non ti dico cosa ho fatto stanotte. Ma ha funzionato 🧿"],L:["Settimana prossima cambio rito. Tu stai lontano 🦉"]},
+  analitico:{W:["Ti giro il report completo se vuoi 📊"],L:["Il modello mi dà favorito al ritorno. Ci vediamo lì 📈"]},
+  secco:{W:[""],L:[""]}}};
+
+/* ---------- gli eventi ---------- */
+function sfFattiPre(b,S,T,s){const F=[],O=sfO(b,S),stat=O.pw>=58?"fav":O.pw<=42?"und":"par";
+  if(S.pa!=null&&S.pb!=null)F.push(stat==="fav"?`Le proiezioni dicono ${O.pa} a ${O.pb} per me, ${O.pw}% di vittoria`:stat==="und"?`Sulla carta sei avanti tu: ${O.pb} a ${O.pa}, ${O.pq}% per te`:`Proiezioni quasi pari: ${O.pa} io, ${O.pb} tu`);
+  if(Math.abs(S.ra-S.rb)>=3)F.push(S.ra>S.rb?`ho ${sfPart(S.ra)} da giocare contro le tue ${S.rb}`:`hai più partite tu, ${S.rb} contro ${S.ra}`);
+  const myInj=((roseAt(S.k)||{})[ME]||[]).filter(n=>PL[n]&&injOut2(n)&&sfAvg(n)>=18).sort((p,q)=>sfAvg(q)-sfAvg(p))[0];if(myInj)F.push(`e tu hai ${cvP(myInj)} fuori 😬`);
+  const st=((roseAt(S.k)||{})[b]||[]).filter(n=>PL[n]&&!injOut2(n)).map(n=>({n,f:sfF5(n)})).filter(x=>x.f!=null&&x.f>=24&&x.f>=sfAvg(x.n)*1.15).sort((p,q)=>q.f-p.f)[0];if(st)F.push(`${cvP(st.n)} viaggia a ${f1(st.f)} di media nelle ultime 5`);
+  if(S.h2)F.push(`scontri diretti ${O.h} ${O.hw}`);
+  if(T==="umile"&&stat==="fav")F[0]=F[0]+"… ma figurati, le proiezioni sbagliano sempre 🙈";
+  if(T==="gufo"&&stat==="fav")F[0]=F[0]+" (ma non ditelo ad alta voce 🤫)";
+  return{F,stat}}
+function sfCap(x){x=String(x).replace(/^e\s+/i,"");return x.charAt(0).toUpperCase()+x.slice(1)}
+function sfPre(b,k,s,t0){const S=sfStato(k,b),T=sfTemp(b),{F,stat}=sfFattiPre(b,S,T,s),O=sfO(b,S),L=[];
+  L.push(sfF(pk(SFX.pre[T][stat],"cvsfp"+T+stat,s),O));
+  if(T==="analitico")L.push(F.slice(0,4).map(x=>"• "+sfCap(x)).join("<br>"));
+  else if(T==="secco"){if(F[0]&&rng("sfps",s)<.5)L.push(sfCap(F[0].split(",")[0])+".")}
+  else{const n=T==="esaltato"||T==="rabbioso"?2:Math.min(F.length,rng("sfpn",s)<.5?2:3);if(F.length)L.push(sfCap(F.slice(0,n).join(", "))+".")}
+  const ch=pk(SFX.preCh[T][stat],"cvsfpc"+T,s);if(ch)L.push(sfF(ch,O)+cvTic(b,s,"sfp"));
+  return sfManda(b,L,t0,s)}
+/* la mattina dopo una notte del turno */
+function sfNotte(b,k,d,s,t0){const S=sfStato(k,b),T=sfTemp(b),O=sfO(b,S),df=S.sa-S.sb,st=df>=8?"su":df<=-8?"giu":"pari",R=roseAt(k)||{},L=[];
+  const nt=t=>(R[t]||[]).map(n=>({n,x:PL[n]&&PL[n].byD[d]})).filter(z=>z.x&&!z.x.lv&&z.x.min>0);
+  const mia=nt(b).sort((p,q)=>q.x.v-p.x.v)[0],tua=nt(ME).sort((p,q)=>q.x.v-p.x.v)[0],flopT=nt(ME).filter(z=>sfAvg(z.n)>=18&&z.x.min>=18&&z.x.v<=sfAvg(z.n)*.6).sort((p,q)=>p.x.v/sfAvg(p.n)-q.x.v/sfAvg(q.n))[0];
+  L.push(sfF(pk(SFX.notte[T][st],"cvsfn"+T+st,s),O));if(T==="secco")return sfManda(b,L,t0,s);
+  const F=[];if(!/\{sa\}/.test(L[0])&&!L[0].includes(O.sa))F.push(`dopo ${sfNotti(S.W.nights)} su ${S.W.len} siamo ${O.sa} a ${O.sb}`);
+  if(mia&&mia.x.v>=30)F.push(st==="giu"?`almeno ${cvP(mia.n)} ci ha messo ${f1(mia.x.v)}`:`${cvP(mia.n)} stanotte ${f1(mia.x.v)} ${pk(["🔥","💪","😎",""],"sfne",s)}`.trim());
+  if(flopT&&st!=="giu")F.push(pk([`il tuo ${cvP(flopT.n)} si è fermato a ${f1(flopT.x.v)} in ${Math.round(flopT.x.min)} minuti 😂`,`grazie a ${cvP(flopT.n)}: ${f1(flopT.x.v)}, un regalo 🎁`,`${cvP(flopT.n)} a ${f1(flopT.x.v)}: ma gioca per me? 😏`],"cvsfnf",s));
+  else if(tua&&tua.x.v>=35&&st!=="su")F.push(pk([`${cvP(tua.n)} con ${f1(tua.x.v)} mi ha fatto male`,`quel ${cvP(tua.n)} da ${f1(tua.x.v)}… ok, chapeau`],"cvsfnt",s));
+  if(S.nl>0&&Math.abs(S.ra-S.rb)>=3)F.push(S.ra>S.rb?`e mi restano ${sfPart(S.ra)} contro le tue ${S.rb} 😏`:`anche se a te restano più partite: ${S.rb} contro ${S.ra}`);
+  else if(S.nl>0)F.push(`${S.nl===1?"manca una notte":"mancano "+S.nl+" notti"}`);
+  if(T==="analitico"){L.push([`Punteggio: ${O.sa}-${O.sb}`,...F.slice(1).map(sfCap),`Probabilità: ${O.pw}% io, ${O.pq}% tu`].map(x=>"• "+x).join("<br>"))}
+  else if(F.length)L.push(sfCap(F.slice(0,T==="moderato"?2:3).join(", "))+".");
+  const ch=T==="analitico"&&(O.pw<=8||O.pw>=92)?(O.pw<=8?"Serve un miracolo statistico 📉":"Il modello la dà per chiusa 📈"):pk(SFX.notteCh[T][st],"cvsfnc"+T,s);if(ch)L.push(sfF(ch,O)+cvTic(b,s,"sfn"));
+  return sfManda(b,L,t0,s)}
+/* in diretta: la % si sposta, o qualcuno fa una partita clamorosa */
+function sfSw(b,k,ev,p,q,s){const S=sfStato(k,b),T=sfTemp(b),O=sfO(b,S,{pw:p,pq:100-p,dp:Math.abs(p-q)}),L=[sfF(pk(SFX.sw[T][ev],"cvsfw"+T+ev,s),O)];
+  if(T!=="secco"&&rng("sfw2",s)<.6)L.push(`${ev==="giu"?"Per ora":"Live:"} ${O.sa} a ${O.sb}${S.nl>1?`, e mancano ${S.nl} notti`:""}`);
+  if(ev!=="giu"&&T==="esaltato"&&rng("sfwb",s)<.3)L[0]=bestia(1,.4,s,"sfw")+L[0];
+  return sfManda(b,L,Date.now()+Math.max(4000,Math.round(ritG(b,s)/8)),s)}
+function sfGioc(b,k,chi,n,x,s){const T=sfTemp(b),m=Math.round(x.min||0),O={n:cvP(n),v:f1(x.v),m,r:m?f1(x.v/m):"—",me:TM[ME].nick};const L=[sfF(pk(SFX[chi][T],"cvsfg"+chi+T,s),O)];
+  if(chi==="suo"&&T==="esaltato")L[0]=bestia(1,.35,s,"sfg")+L[0];
+  return sfManda(b,L,Date.now()+Math.max(3000,Math.round(ritG(b,s)/8)),s)}
+/* infortuni: ev = out | dub | back, mio = il giocatore è dell'utente */
+function sfInj(b,k,n,ev,mio,s){const S=sfStato(k,b),T=sfTemp(b),x=(typeof INJ!=="undefined"&&INJ&&INJ[n])||{},tp=x.tipo&&String(x.tipo).length<=40?` (${String(x.tipo).toLowerCase()})`:"";
+  const key=mio?(ev==="out"?"mioOut":ev==="dub"?"mioDub":"mioBack"):(ev==="out"?"suoOut":ev==="back"?"suoBack":null);if(!key)return null;
+  const O=sfO(b,S,{n:cvP(n),tp,pv:Math.round(val(n))}),ex=T==="analitico"&&(O.pw<=8||O.pw>=92)&&SFX.anEx[key]?SFX.anEx[key][O.pw<=8?0:1]:null,L=[sfF(ex||pk(SFX[key][T],"cvsfi"+key+T,s),O)];
+  if(key==="mioOut"){const c=pk(SFX.mioOutCh[T],"cvsfic"+T,s);if(c&&rng("sfic",s)<.75)L.push(c);if(T!=="secco"&&T!=="analitico"&&S.pa!=null&&S.pb!=null&&rng("sfip",s)<.6)L.push(S.pa>=S.pb?`Senza di lui sei a ${O.pb} di proiezione, io a ${O.pa} 😏`:S.pa>=S.pb*.88?`Senza di lui la tua proiezione scende a ${O.pb}. Io sono a ${O.pa}: ti sento vicino 😏`:`Sei ancora avanti nelle proiezioni (${O.pb} a ${O.pa}), ma adesso ci credo un po' di più`)}
+  if(key==="suoOut"){const xx=sfChiave(ME,k);if(xx){const mm=(()=>{const G2=(PL[xx].g||[]).filter(z=>!z.lv&&z.min>0).slice(-3);return G2.length?Math.round(G2.reduce((a,z)=>a+z.min,0)/G2.length):30})();const g=pk(SFX.gufa[T],"cvsfig"+T,s);if(g&&rng("sfig",s)<.8)L.push(sfF(g,{x:cvP(xx),mm}))}}
+  if(T==="esaltato"&&key==="mioOut")L.unshift(risata(s,"sfi"));
+  return sfManda(b,L,Date.now()+Math.max(6000,Math.round(ritG(b,s)/4)),s)}
+/* la vigilia dell'ultima notte */
+function sfVig(b,k,dl,s,t0){const S=sfStato(k,b),T=sfTemp(b),O=sfO(b,S),L=[sfF(pk(SFX.vig[T],"cvsfv"+T,s),O)];
+  const R=(roseAt(k)||{})[ME]||[],gi=R.filter(n=>PL[n]&&!injOut2(n)&&!spFuoriB(n,ME,k)).map(n=>({n,g:gOf(PL[n].nba,dl)})).filter(z=>z.g).sort((p,q)=>val(q.n)-val(p.n))[0];
+  if(gi&&(T!=="moderato"||rng("sfvm",s)<.5)){const casa=gi.g[1]===PL[gi.n].nba,opp=casa?gi.g[0]:gi.g[1],on=(TV.teams[opp]||[opp])[0];L.push(sfF(pk(SFX.vigG[T],"cvsfvg"+T,s),{x:cvP(gi.n),opp:H(on),pv:Math.round(val(gi.n))}))}
+  return sfManda(b,L,t0,s)}
+/* fine turno */
+function sfFine(b,k,s,t0){const W=week(k),T=sfTemp(b),sa=squadra(k,b,W).score||0,sb=squadra(k,ME,W).score||0,S=sfStato(k,b),O=sfO(b,S),m=Math.abs(sa-sb),r=sa>=sb?"W":"L",tier=m<3?"foto":m<12?"corto":m<35?"netto":"asf",L=[];
+  let first=sfF(pk(SFX.fin[T][r][tier],"cvsff"+T+r+tier,s),O);if(r==="W"&&T==="esaltato"&&tier!=="corto")first=bestia(1,.45,s,"sff")+first;
+  const card={tp:"res",k,a:r==="W"?b:ME,b:r==="W"?ME:b,sa:Math.max(sa,sb),sb:Math.min(sa,sb),d:dAdd(W.end,1)};
+  L.push({t:first,o:(r==="W"&&(T==="esaltato"||T==="rabbioso"||(T==="gufo"&&tier!=="netto")))?{k:"scr",x:card}:{}});
+  if(T!=="secco"){const F=[];
+    if(r==="W"){if(S.bA&&S.bA.e>=30)F.push(pk([`${cvP(S.bA.n)} con ${f1(S.bA.e)} ha fatto la differenza`,`grazie a ${cvP(S.bA.n)}: ${f1(S.bA.e)} nella sua partita migliore`],"cvsfff",s));if(S.fB&&tier!=="asf")F.push(pk([`e il tuo ${cvP(S.fB.n)} fermo a ${f1(S.fB.e)} mi ha dato una mano 😏`,`e ${cvP(S.fB.n)} a ${f1(S.fB.e)}, ringrazialo da parte mia`],"cvsffb",s))}
+    else{if(S.bB&&S.bB.e>=30)F.push(pk([`il tuo ${cvP(S.bB.n)} da ${f1(S.bB.e)} mi ha ucciso`,`quel ${cvP(S.bB.n)} da ${f1(S.bB.e)}… non lo voglio più vedere`],"cvsffl",s));if(S.fA)F.push(pk([`e il mio ${cvP(S.fA.n)} fermo a ${f1(S.fA.e)}. Non ne parliamo`,`e ${cvP(S.fA.n)} a ${f1(S.fA.e)}: lo metto in castigo`],"cvsffm",s))}
+    if(T==="umile"&&r==="W")F.length=Math.min(F.length,1);
+    if(F.length)L.push(sfCap(F.join(", "))+".");
+    const h=rvH2h(b,ME);if(h.L.length>=2&&rng("sffh",s)<.6)L.push(h.wa>h.wb?`Scontri diretti: ${h.wa}-${h.wb} per me${T==="esaltato"?" 😎":""}`:h.wa<h.wb?`Scontri diretti ancora ${h.wb}-${h.wa} per te${r==="W"?", ma mi avvicino":""}`:`Scontri diretti ${h.wa}-${h.wb}: tutto in parità`);
+    else{try{const pb=pos(b),pm=pos(ME);if(pb&&pm&&!isPO(k))L.push(r==="W"?`In classifica ora sono ${pb}°, tu ${pm}°${pb<pm?" 😏":""}`:`Tu ora sei ${pm}°, io ${pb}°`)}catch(e){}}}
+  let t=sfManda(b,L,t0,s);
+  /* il secondo messaggio, a freddo: chi rosica ci ripensa, chi vince infierisce, il finto umile si tradisce */
+  const p2=T==="rabbioso"&&r==="L"?.85:T==="umile"&&r==="W"?.7:T==="secco"?0:.45,dopo=pk(SFX.finDopo[T][r],"cvsffd"+T+r,s);
+  if(dopo&&rng("sffd",s)<p2){const f=r==="L"&&S.fA?cvP(S.fA.n):S.A&&S.A.top[0]?cvP(S.A.top[0].n):"il mio capitano";t=sfManda(b,[sfF(dopo,{f})],t+Math.round((T==="rabbioso"?40:12)*60000*(.6+rng("sffw",s))),s+"d")}
+  return t}
+
+/* ---------- il giro: ogni volta che la chat si aggiorna ---------- */
+function sfTick(){if(!G||!G.base||!ME||!BOT.length)return false;const V=SF(),D=V.done,o=oggiUS(),now=Date.now(),oi=oggiIT();let ch=false;
+  const n0=V.n[oi]||0,ok=()=>(V.n[oi]||0)<6,conta=()=>{V.n[oi]=(V.n[oi]||0)+1;ch=true};for(const x in V.n)if(x<dAdd(oi,-3))delete V.n[x];
+  const k=curK();if(k<k0()||k>NT)return false;
+  /* 1) fine turno (il turno prima, chiuso da poco) */
+  for(const kk of[k-1,k]){if(kk<k0())continue;const W=week(kk);if(!W.closed||D["f"+kk]||dAdd(W.end,2)<o)continue;D["f"+kk]=1;const b=sfAvv(kk);if(!b)continue;
+    sfFine(b,kk,"sff"+kk+G.cfg.season,Math.max(now+Math.round(ritG(b,"sff",kk)/3),tsAt(dAdd(W.end,1),8,30+Math.floor(rng("sfft",kk)*60))));ch=true}
+  const W=week(k),b=sfAvv(k);if(!b||W.closed)return ch;const s0="sf"+G.cfg.season+"_"+k;
+  /* 2) il pronostico: il giorno prima o all'inizio del turno */
+  if(!D["p"+k]&&((!W.started&&dAdd(o,1)>=W.start)||(W.started&&W.nights<=1))){D["p"+k]=1;sfPre(b,k,s0+"p",now+Math.max(30000,Math.round(ritG(b,s0)/3)));conta()}
+  /* 3) la mattina dopo una notte (non l'ultima: quella è il finale) */
+  const dn=cvNight();if(dn&&dn>=W.start&&dn<W.end&&!D["n"+dn]&&W.started){D["n"+dn]=1;const T=sfTemp(b),pr=T==="secco"?.35:T==="moderato"?.5:.7;if(ok()&&rng("sfn",s0,dn)<pr){sfNotte(b,k,dn,s0+"n"+dn,Math.max(now+20000,tsAt(dAdd(dn,1),9,Math.floor(rng("sfnt",dn)*90))));conta()}}
+  /* 4) la vigilia dell'ultima notte: tutto quello che resta si gioca nello stesso giorno, e non è ancora iniziato */
+  if(W.started&&!D["v"+k]&&!sfLive()){const S=sfStato(k,b);let dl=null,una=true;for(let i=0;i<W.len;i++){const d=dAdd(W.start,i),Lg=TV.days[d]||[];if(!Lg.length)continue;const resta=d>o||Lg.every(g=>g[5]!=="F"&&g[5]!=="L"&&g[5]!=="P");if(resta){if(dl)una=false;dl=d}}
+    if(dl&&una&&S.nl===1&&W.nights>=2&&Math.abs(S.sa-S.sb)<60){D["v"+k]=1;if(ok()&&rng("sfv",s0)<.8){sfVig(b,k,dl,s0+"v",now+Math.max(30000,Math.round(ritG(b,s0,"v")/3)));conta()}}}
+  /* 5) diretta: la % che si sposta e le partite clamorose */
+  if(W.started&&sfLive()){const p=wpTurno(k,b,ME),WP=V.wp,dk=o;if(p!=null){const q=WP[k];if(q==null)WP[k]=p;else{const flip=(q-50)*(p-50)<0&&Math.abs(p-50)>=8,dd=Math.abs(p-q);if((dd>=18||flip)&&ok()&&(D["lw"+dk]||0)<2){const ev=flip?(p>50?"flip":"giu"):p>q?"su":"giu";D["lw"+dk]=(D["lw"+dk]||0)+1;sfSw(b,k,ev,p,q,s0+"w"+now);WP[k]=p;conta()}}}
+    const R=roseAt(k)||{};for(const d of[dAdd(o,-1),o]){if(!(TV.days[d]||[]).some(g=>g[5]==="L"))continue;
+      for(const[t,chi]of[[b,"suo"],[ME,"tuo"]])for(const n of R[t]||[]){const x=PL[n]&&PL[n].byD[d];if(!x||!x.lv||spFuoriB(n,t,k))continue;if(x.v>=40&&!D["g"+d+n]&&ok()&&(D["lg"+d]||0)<2){D["g"+d+n]=1;D["lg"+d]=(D["lg"+d]||0)+1;sfGioc(b,k,chi,n,x,s0+"g"+d+n);conta()}}}}
+  /* 6) infortuni: i tuoi e i suoi */
+  try{if(typeof INJ!=="undefined"&&INJ){const R=roseNow(),mine=new Set(R[ME]||[]),his=new Set(R[b]||[]),cur={};[...mine,...his].forEach(n=>{const x=INJ[n];if(x&&x.stato&&x.stato!=="ok")cur[n]=x.stato==="out"?"out":"dub"});
+    const tutti=[...mine,...his];if(!V.inj||V.injB!==b){V.inj=cur;V.injB=b;V.injR=tutti;ch=true}else{const old=V.inj,prima=new Set(V.injR||[]),EV=[];V.injR=tutti;tutti.forEach(n=>{if(!PL[n]||!prima.has(n))return;const a=old[n],c=cur[n];if(a===c)return;const ev=c==="out"?"out":c==="dub"&&!a?"dub":!c&&a?"back":null;if(!ev)return;const mio=mine.has(n),imp=sfAvg(n)+(ev==="out"?20:0);if(sfAvg(n)<14&&ev!=="out")return;if(sfAvg(n)<10)return;EV.push({n,ev,mio,imp})});
+      V.inj=cur;if(EV.length)ch=true;EV.sort((p,q)=>q.imp-p.imp).slice(0,2).forEach(z=>{const key="i"+z.n+z.ev+oi;if(D[key]||!ok())return;D[key]=1;if(sfInj(b,k,z.n,z.ev,z.mio,s0+key))conta()})}}}catch(e){console.error(e)}
+  /* pulizia: le chiavi vecchie della diretta */
+  if(Object.keys(D).length>400)for(const x in D)if(/^(g|lg|lw|i)/.test(x)&&rng("sfcl",x)<.5)delete D[x];
+  return ch||V.n[oi]!==n0}
 
 /* ============ LOTTERY (9/12/2026) ============
    I primi 60 del big board di Tankathon (college-data.js, aggiornato ogni mattina da GitHub) per il Draft NBA dell'anno.
@@ -7165,6 +7414,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
