@@ -2893,6 +2893,7 @@ function offriTu(b,forza){const ap=(G.offerte||[]).filter(x=>x.b===b&&x.stato===
 function parla(b,t0){t0=gmAbbr(gmNumeri(String(t0)));const t=nrm(t0),R=roseNow(),mine=R[ME]||[],his=R[b]||[],all0=trovaNomi(t0,mine.concat(his),mine),NEG=negati(t0,all0),all=all0.filter(n=>!NEG.includes(n)),M=all.filter(n=>mine.includes(n)),Hs=all.filter(n=>his.includes(n)),c=trovaCr(t0),cr=c?c.v:0;
   const ap=(G.offerte||[]).filter(x=>x.b===b&&x.stato==="aperta").slice(-1)[0];
   {const hot=cvCaldo(t0);if(hot&&!(M.length||Hs.length)){say(b,b,chiacchiera(b,t0));return}if(!hot&&cvMood(b).n>=3){say(b,b,pk(["Oggi con te non parlo e non tratto. Prima le scuse.","Dopo quello che mi hai scritto? Niente affari, per oggi.","…","Ne riparliamo domani, se ti calmi. O se chiedi scusa."],"cvcold2",b,Date.now()%97));return}}
+  try{if(lxPrima(b,t0,M,Hs))return}catch(e){console.error(e)}
   if(effK()>NREG&&(M.length||Hs.length)){say(b,b,"Il mercato è chiuso fino alla prossima stagione.");return}
   if(gmScelta(b,t))return;if(gmModifica(b,t0))return;if(!(M.length||Hs.length)&&gmDomanda(b,t))return;
   if(M.length&&Hs.length){if(attivi(M).length===attivi(Hs).length&&!stessiRuoli(M,Hs)){say(b,b,`Non si può: ${RUOLI_TXT}. Qui mi dai ${M.map(n=>RN[PL[n].r].toLowerCase()).join(" + ")} e chiedi ${Hs.map(n=>RN[PL[n].r].toLowerCase()).join(" + ")}.`);return}if(attivi(M).length!==attivi(Hs).length){say(b,b,`Devono essere pari: mi nomini ${attivi(M).length} dei tuoi e ${attivi(Hs).length} dei miei (senza contare chi è fuori per speciale, che si aggiunge libero). Dimmi lo stesso numero per parte, così le rose restano a 13.`);return}trattaProp(b,M,Hs,cr);return}
@@ -2901,6 +2902,7 @@ function parla(b,t0){t0=gmAbbr(gmNumeri(String(t0)));const t=nrm(t0),R=roseNow()
   if(gmRuolo(b,t))return;
   const oth=trovaNomi(t0,LIST.map(o=>o.n).filter(n=>!mine.includes(n)&&!his.includes(n)));
   if(oth.length&&!capisci(t0).length&&nrm(oth[0]).split(" ").some(w=>w.length>=4&&t.includes(w))){const n=oth[0],ow=ORD.find(x=>(R[x]||[]).includes(n));if(ow)say(b,b,`${n} è dei ${TM[ow].nick}, devi parlare con loro. Io posso trattare solo i miei.`);else{let m=0;try{m=astaMax(b,n).max}catch(e){}say(b,b,`${n} è free agent: chiamalo all'asta in Trade live.${m>0?" Occhio però che potrei rilanciare 😏":" A me non interessa."}`)}return}
+  {let r=null;try{r=lxRisp(b,t0,true)}catch(e){console.error(e)}if(r){say(b,b,r);return}}
   {const TS=tipoScambio(t);if(TS&&!(c&&!TS.n&&!TS.big&&!TS.altra&&!TS.multi&&!TS.mis)){chiedeTipo(b,TS,ap);return}}
   if(c&&(ap||BDV.lastP&&BDV.lastP.b===b)){const base=ap?{dai:ap.ricevi,ricevi:ap.da,cr:-(ap.cr||0)}:BDV.lastP;trattaProp(b,base.dai,base.ricevi,c.abs?c.v:base.cr+c.v);return}
   if(ap&&SCONTO.test(t)&&!RX_CONTRO.test(t)){sconto(b,ap);return}
@@ -2910,11 +2912,13 @@ function parla(b,t0){t0=gmAbbr(gmNumeri(String(t0)));const t=nrm(t0),R=roseNow()
   if(/vend|cedi|cedibil|sul mercato|chi dai|chi molli|chi scambi/.test(t)){say(b,b,risposta(b,"vendi"));return}
   if(RX_OFFRI.test(t)||/offert|propo|scamb|trade|tratt|affar|cosa (mi )?offri|ti serve qualcuno dei miei|vuoi qualcuno/.test(t)){offriTu(b,false);return}
   {const r=chiacchiera(b,t0);if(r){say(b,b,r);return}}
+  {let r=null;try{r=lxRisp(b,t0)}catch(e){console.error(e)}if(r){say(b,b,r);return}}
   if(/credit|cassa|soldi|free agent|\bfa\b|asta|aste|speciale|speciali/.test(t)){say(b,b,piani(b));return}
   if(/progetto|strategia|obiettiv|piano|punti a|come va|classifica|squadra/.test(t)){say(b,b,progetto(b));return}
   if(/^(ciao|ehi|hey|buongiorno|buonasera|salve|we|oh)\b/.test(t)){say(b,b,`${(VOICE[b]||{ciao:"Ciao"}).ciao}! ${pk(["Hai qualcosa da propormi?","Dimmi un nome e trattiamo.","Sei qui per affari, spero 😏","Che si dice? Porti offerte o solo chiacchiere?","Ti ascolto. Ma se è un'offerta al ribasso, risparmiati 😄","Ben arrivato. Chi ti piace della mia rosa?"],"hi",b,Date.now()%97)}`);return}
   if(/grazie|grande|bravo|bella/.test(t)){say(b,b,pk(["Figurati 😉","Quando vuoi.","È un piacere fare affari.","Lo so, lo so 😎","Grazie a te. Ma al prossimo giro non faccio sconti.","Tranquillo, me lo segno 😏"],"gz",b,Date.now()%97));return}
   if(/scarso|ladro|fortun|culo|perdi|ti batto|ti distruggo|vinco io|pippa|ridicol/.test(t)){if(rng("cgm",b,Date.now()%97)<.35){say(b,b,cuginoJab(b,ME,Date.now()%97));return}say(b,b,pk(["Parla il campo, non la chat 😏","Ne riparliamo a fine turno.",`Detto da chi è ${pos(ME)}° in classifica… 😂`,"Ahah, intanto guarda la mia rosa.","Quanto rosichi. Si sente da qui 😂",`Mossi. Mi fa la morale uno che sta ${pos(ME)}° 😂`,"Scrivi scrivi, che i punti li faccio io.","Segnati questo messaggio, poi lo rileggiamo a fine stagione 😏"],"bt",b,Date.now()%97));return}
+  {let g=null;try{g=lxGen(b,t0)}catch(e){console.error(e)}if(g){const m=say(b,b,g);if(m)m.lxnc=1;return}}
   say(b,b,pk(["Non ho capito bene. Scrivimi un nome (dei miei o dei tuoi) e ti dico subito cosa ne penso.","Parliamo di affari: dimmi chi vuoi, chi offri e quanti crediti ci metti.","Se vuoi trattare scrivi per esempio: «ti do Tizio per Caio + 10 crediti».","Eh? Traduci 😅 Dammi un nome e ragioniamo.","Mi sono perso. Chi vuoi dei miei, e chi mi dai?","Ok, ma in concreto? Nomi e crediti, il resto sono chiacchiere."],"nc",b,Date.now()%97))}
 /* gruppo: risponde chi viene chiamato in causa */
 function parlaGruppo(t0){const t=nrm(t0),R=roseNow(),out=[];const tm=BOT.filter(b=>t.includes(nrm(TM[b].nick))||t.includes(nrm(TM[b].nick).replace(/s$/,""))||(TM[b].city&&t.includes(nrm(TM[b].city))));
@@ -3542,7 +3546,7 @@ const JOBS={
  prop(b2,P){const r=valuta(b2,P.dai,P.ricevi,P.cr,P.kv);if(r.ok&&STDL()){uffPend({tipo:"tr",a:ME,b:b2,da:P.dai,ricevi:P.ricevi,cr:P.cr||0,...(P.kv?{kv:P.kv}:{})});say(b2,b2,"Per me va bene 🤝 Mandalo a ufficializzare: finché non è pubblicato per tutti non vale.");BDV.msg=uffMsg()}else if(r.ok){const x=eseguiScambio(ME,b2,P.dai,P.ricevi,P.cr,P.kv);if(x.ok){say(b2,b2,pk(["Affare fatto! 🤝","Ci sto. Stretta di mano 🤝","Andata, è tuo. Trattami bene "+P.ricevi[0]+".","Ok, chiudiamo qui prima che cambi idea 😅","Mi piace. Affare 🤝","Va bene, "+P.ricevi[0]+" è tuo. Non farmi pentire."],"ac",b2,P.dai.join())+" "+valeTxt(x));BDV.msg={ok:1,t:`✅ I ${TM[b2].nick} accettano: scambio fatto.`}}else say(b2,b2,"Ci starei, ma "+x.motivo)}else if(r&&!r.ok){/* (9/12/2026) CONTROPROPOSTA: se dice no, il bot propone la sua versione (giocatore diverso o crediti diversi) */try{if(gmRifiuto(b2,P,r))return;if(r.cnt){carta(b2,r.cnt.dai,r.cnt.ricevi,r.cnt.cr,r.txt);return}if(r.txt){const u=r.ev?umore(b2,r.ev,P.dai,P.ricevi,compB(b2,P.ricevi,P.dai)+(P.cr||0)):"";say(b2,b2,r.txt+(u&&!/No:/.test(r.txt)?` (${u})`:""))}}catch(e){console.error(e)}}
    else if(gmRifiuto(b2,P,r)){}else if(r.cnt)mandaOfferta(b2,{da:r.cnt.ricevi,ricevi:r.cnt.dai,cr:-r.cnt.cr,why:"",txt:r.txt,chi:"cnt",kv:r.cnt.kv||P.kv||null});else say(b2,b2,r.txt)},
  q(b2,p){const q=p.q;if(/^opz\d$/.test(q)){parla(b2,"la "+q.slice(3));return}if(q==="doppio"){parla(b2,"proponimi uno scambio doppio");return}if(q==="offri"){const ap=(G.offerte||[]).find(x=>x.b===b2&&x.stato==="aperta");if(ap){say(b2,b2,pk(["La mia proposta ce l'hai qui sopra 👆 Accetta o fammi una controproposta","Te l'ho già fatta, guarda sopra 👆","Quella sopra è la mia offerta. Se non ti va, modificala tu ✏️","Scorri un attimo in su, è tutto lì 👆","L'offerta è sul tavolo. Sì, no o controproposta: scegli tu","Ti ho già scritto tutto sopra. Leggi e fammi sapere"],"ap",b2,Date.now()%50));return}const o=offertaBot(b2,true);if(o)mandaOfferta(b2,o);else say(b2,b2,pk(["Adesso non ho niente che vada bene a tutti e due. Ripassa tra qualche giorno","Mmm, per ora no: la tua rosa non mi ispira 😅","Sto bene così, per ora.","Ho guardato la tua rosa. Niente che mi faccia battere il cuore","Oggi passo. Riprova dopo il prossimo turno","Non ti offro qualcosa tanto per offrire. Quando ho un'idea seria ti scrivo"],"nf",b2,Date.now()%50))}else say(b2,b2,risposta(b2,q))},
- txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}try{if(ctxDM(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
+ txt(th,p){try{if(umRisposta(th,p.t))return}catch(e){console.error(e)}try{if(lxRef(th,p.t))return}catch(e){console.error(e)}try{if(ctxDM(th,p.t))return}catch(e){console.error(e)}aiTxt(th,p)},
  grp(th,p){aiPiano("GRP",p.t,parlaGruppo(p.t).map(([b,x])=>[b,x]))}
 };
 /* (9/12) risposte veloci: dopo 1-2 secondi compare "sta scrivendo", dopo altri 1-2 secondi arriva la risposta */
@@ -3781,7 +3785,7 @@ function aiControlla(x,fatti){const t=x.testo;if(/intelligenza artificiale|sono 
 function aiTxt(b,p){const C=CH(),L=C.th[b]||(C.th[b]=[]),n0=L.length;parla(b,p.t);if(!BOT.includes(b)||!aiOn())return;
   const nuovi=L.slice(n0).filter(m=>m.f===b);if(!nuovi.length)return;aiRiscrivi(b,p.t,nuovi,true)}
 function aiRiscrivi(b,utente,nuovi,puoAgire){const tx=nuovi.filter(m=>(m.k==="t"||m.k==="offer"||m.k==="cnt")&&aiTesto(m.txt||"").trim());if(!tx.length)return;const now=Date.now();nuovi.forEach(m=>{m.aiw=1;m.aiT=now});
-  const fatti=tx.map(m=>aiTesto(m.txt)).join("\n"),nc=tx.some(m=>AI_NC.test(aiTesto(m.txt))),card=nuovi.some(m=>m.k!=="t");
+  const fatti=tx.map(m=>aiTesto(m.txt)).join("\n"),nc=tx.some(m=>m.lxnc||AI_NC.test(aiTesto(m.txt))),card=nuovi.some(m=>m.k!=="t");
   const msg=`MESSAGGIO DELL'UTENTE: ${String(utente).slice(0,600)}\n\nFATTI (${nc?"il motore NON ha capito il messaggio":"decisione del motore, da riformulare"}${card?"; sotto la tua risposta compare anche la scheda della proposta con i pulsanti Accetta/Rifiuta":""}):\n${fatti}`;
   const fine=ok=>{nuovi.forEach(m=>{delete m.aiw;delete m.aiT});AIDONE=true;try{gSave()}catch(e){}};
   aiChiedi(b,msg,nuovi).then(x=>{if(!x){fine();return}
@@ -5417,6 +5421,275 @@ JOBS.intr=(b,p)=>{if(!G||!G.base||!ME)return;const n=p.n,R=roseNow(),me=TM[ME].n
   if(p.v==="su"){let o=null;try{o=offertaBot(b,true,[n])}catch(e){}const pre=pk([`${me}, quel ${X} che mi avevi proposto… ${nr}. Ho cambiato idea: adesso lo voglio. `,`Ti ricordi quando mi offrivi ${X}? Con ${nr} mi interessa davvero. `,`${me}, ${X}: ${nr}. Ok, avevi ragione tu, parliamone. `],"ifm",b,n+s);
     if(o){manda(o,pre);return}say(b,b,gmDi(b,pre+"Dimmi cosa vuoi in cambio.","ok"));return}
   say(b,b,gmDi(b,pk([`Ti ricordi quando mi proponevi ${X}? ${nr[0].toUpperCase()+nr.slice(1)}… meno male che ho detto no 😅`,`${X}: ${nr}. Ho fatto bene a non prenderlo, eh?`],"ifn",b,n+s),"ok"))};
+
+/* ============ LESSICO (11/12): cervello comunicativo offline allargato.
+   1) capisce abbreviazioni, refusi e lettere ripetute (nn, xké, cmq, ciaooo…)
+   2) capisce quando ti riferisci a una cosa che il bot ha appena detto («per chi il cero?», «in che senso?»)
+   3) dà pareri sui giocatori con i numeri veri (media, ultime partite, forma, infortuni) senza aprire una trattativa
+   4) un archivio di argomenti (c_lex2.js) con risposte composte (apertura + frase + chiusura) e fatti veri della lega
+   5) se proprio non capisce, risponde comunque in tema e lascia la parola all'IA quando c'è (m.lxnc) ============ */
+const LX_ABBR=[[/\bnn\b/g,"non"],[/\bx(ke|che|k|c)\b/g,"perche"],[/\bpk(e)?\b/g,"perche"],[/\bpercio\b/g,"percio"],[/\bcmq\b/g,"comunque"],[/\bke\b/g,"che"],[/\bk\b/g,"che"],[/\bkm\b/g,"come"],[/\bcm\b/g,"come"],[/\bcs\b/g,"cosa"],
+ [/\btt\b/g,"tutto"],[/\bx\b/g,"per"],[/\bsn\b/g,"sono"],[/\bqnd[o]?\b/g,"quando"],[/\bdv\b/g,"dove"],[/\bqlc[s]?\b/g,"qualcosa"],[/\bqlcn\b/g,"qualcuno"],[/\bnnt\b/g,"niente"],[/\bmsg\b/g,"messaggio"],[/\bqst[oa]?\b/g,"questo"],
+ [/\bki\b/g,"chi"],[/\bdmn\b/g,"domani"],[/\bcn\b/g,"con"],[/\bxo\b/g,"pero"],[/\bnn so\b/g,"non so"],[/\braga\b/g,"ragazzi"],[/\bfrà\b/g,"frate"],[/\bbro\b/g,"frate"],[/\bkiss\b/g,"bacio"],[/\bgg\b/g,"bravo"],
+ [/\bwtf\b/g,"ma che"],[/\bomg\b/g,"oddio"],[/\bidk\b/g,"non so"],[/\bplz|pls\b/g,"per favore"],[/\bpf\b/g,"per favore"],[/\bcioe\b/g,"cioe"],[/\bnulla\b/g,"niente"],[/\bmo\b/g,"adesso"],[/\bmò\b/g,"adesso"],[/\bstasera\b/g,"stanotte"]];
+function lxN(t0){let t=nrm(String(t0||"")).replace(/([a-z])\1{2,}/g,"$1");LX_ABBR.forEach(([r,s])=>{t=t.replace(r,s)});return t.replace(/\s+/g," ").trim()}
+const lxStrip=s=>String(s||"").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&[a-z]+;/g," ").trim();
+const lxNomiAll=()=>LIST.map(o=>o.n);
+/* ---------- il contesto vero del bot (cache breve) ---------- */
+let LXC={};
+function lxCtx(b){const now=Date.now();if(LXC[b]&&now-LXC[b].ts<20000&&LXC[b].g===G)return LXC[b];
+  const X={ts:now,g:G,b,nk:TM[b].nick,gm:TM[b].gm,me:TM[ME].nick,e:VE(b)};
+  try{X.k=effK()}catch(e){X.k=0}
+  try{const C=classifica();X.cl=C;X.p=C.findIndex(x=>x.t===b)+1;X.pm=C.findIndex(x=>x.t===ME)+1;X.rec=C.find(x=>x.t===b);X.top=C[0]&&C[0].t;X.ult=C[C.length-1]&&C[C.length-1].t}catch(e){X.cl=[];X.p=0;X.pm=0}
+  try{const P=pairs(X.k).find(x=>x.includes(b));X.opp=P?(P[0]===b?P[1]:P[0]):null}catch(e){X.opp=null}
+  try{const W=week(X.k);X.W=W;const a=squadra(X.k,b,W),o=X.opp?squadra(X.k,X.opp,W):null;X.sa=a&&a.score;X.so=o&&o.score;X.chiusa=!!W.closed}catch(e){}
+  try{const R=roseNow();X.rosa=(R[b]||[]).slice();X.mia=(R[ME]||[]).slice()}catch(e){X.rosa=[];X.mia=[]}
+  const av=n=>(PL[n]&&PL[n].avg)||0;
+  X.top3=X.rosa.slice().sort((x,y)=>av(y)-av(x)).slice(0,3);
+  X.hot=X.rosa.map(n=>({n,f:lxForma(n)})).filter(x=>x.f&&x.f.l5!=null&&x.f.avg>5).sort((x,y)=>(y.f.l5-y.f.avg)-(x.f.l5-x.f.avg));
+  X.inj=X.rosa.filter(n=>{try{return injOut2(n)}catch(e){return false}});
+  X.minj=X.mia.filter(n=>{try{return injOut2(n)}catch(e){return false}});
+  try{X.cassa=saldo(b)}catch(e){X.cassa=0}
+  try{X.f=statoB(b).f}catch(e){X.f="meta"}
+  LXC[b]=X;return X}
+/* forma di un giocatore: media, ultime 5, ultima partita */
+function lxForma(n){const o=PL[n];if(!o)return null;const g=(o.g||[]).filter(x=>x&&x.min>0);const l5=g.slice(-5),l1=g[g.length-1];
+  return{avg:o.avg||0,n:g.length,l5:l5.length?l5.reduce((s,x)=>s+(x.v||0),0)/l5.length:null,l1:l1?l1.v:null,d1:l1?l1.d:null,max:g.length?Math.max(...g.map(x=>x.v||0)):null,r:o.r}}
+const lxOwner=n=>{try{const R=roseNow();return ORD.find(t=>(R[t]||[]).includes(n))||null}catch(e){return null}};
+const lxSur=n=>{try{return sur(n)}catch(e){return n}};
+/* ---------- composizione: apertura + frase + chiusura, sempre diverse ---------- */
+const LXO={calmo:["","","Guarda, ","Allora, ","Ti dico, ","Sinceramente? ","Mah, ","Senti, ","Ok, ","Dunque… ","Eh, ","Bella domanda. ","Te la dico tutta: ","Per me "],
+ caldo:["","","Frate, ","Oh, ","Ahah ","Senti qua: ","Ascolta, ","Ma dai, ","Ehi, ","Uh, "]};
+const LXZ=["","","",""," 😏"," 🤷"," 👀"," Tu che dici?"," E tu?"," Ti torna?"," Fine."," Parola di GM."," Segnatelo."," Ne riparliamo."," 🏀"];
+function lxF(b,key,arr,s,o){o=o||{};const T=(()=>{try{return sfTemp(b)}catch(e){return"moderato"}})(),cal=T==="gufo"||T==="moderato";
+  let core=pk(arr,"lx"+key,b,s);if(typeof core==="function")core=core();if(!core)return null;
+  const op=o.noO?"":pk(cal?LXO.calmo:LXO.caldo,"lxo"+key,b,s,1),cl=o.noC?"":pk(LXZ,"lxz",b,s,key.length);
+  let x=op&&!/^[A-ZÈÉ"«(0-9@]/.test(core)?op+core:(op&&op!=="Per me "?op+core.charAt(0).toLowerCase()+core.slice(1):core);
+  if(op==="Per me "&&!/^(io|il|la|lo|i|gli|le|un|una|non|è|sono)\b/i.test(core))x=core;
+  if(cl&&!/[?]$/.test(x.trim()))x=x.replace(/\s+$/,"")+cl;return x}
+/* ---------- 1) ti riferisci a una cosa che il bot ha appena detto ---------- */
+const LX_REF=/(in che senso|cosa intendi|che intendi|che vuoi dire|cosa vuoi dire|che vuol dire|cosa vuol dire|spiegati|spiegamelo|spiega meglio|non ho capito|non capisco|di chi parli|di cosa parli|a chi ti riferisci|ti riferisci|chi sarebbe|^cioe\b|perche lo dici|perche dici|perche l hai detto|perche hai detto|che c entra|cosa c entra|per chi l hai|per chi lo hai|per chi la hai|per chi hai)/;
+const LX_STOP=new Set("della delle degli dello sono come cosa sulla sulle nelle nella questo questa quello quella ancora sempre adesso perche quando dove anche tutto tutti tutte molto meglio peggio prima dopo stanotte oggi domani allora quindi pero niente qualcosa ciao grazie fatto fatta fare detto dire hanno abbiamo avete siete stato stata essere avere tuoi miei mio mia tua tuo nostro vostro loro lui lei noi voi partita partite squadra giocatore giocatori punti media classifica settimana sfida turno notte stagione crediti frate bello bella grande".split(" "));
+function lxUltimo(b,ore){const C=CH(),now=Date.now(),lim=(ore||6)*36e5;let best=null;
+  for(const th of [b,"GRP"]){const L=C.th[th]||[];for(let i=L.length-1;i>=0&&i>=L.length-40;i--){const m=L[i];if(now-m.ts>lim)break;if(m.f!==b||!m.txt)continue;if(!best||m.ts>best.ts)best={...m,th};break}}
+  return best}
+function lxParole(s){return lxN(lxStrip(s)).split(" ").filter(w=>w.length>=4&&!LX_STOP.has(w))}
+function lxRef(b,t0){if(!BOT.includes(b))return false;const t=lxN(t0),m=lxUltimo(b,8);if(!m)return false;const prev=lxStrip(m.txt);if(!prev)return false;
+  /* l'utente riprende una parola "rara" del messaggio del bot (es. cero) oppure chiede di spiegarsi */
+  const pw=new Set(lxParole(prev)),uw=lxParole(t0),com=uw.filter(w=>pw.has(w)&&!/^(scamb|propost|offert|credit)/.test(w));
+  const ask=LX_REF.test(t)&&t.split(" ").length<=(/non ho capito|non capisco/.test(t)?4:10);
+  if(!com.length&&!ask)return false;
+  if(/ti do |ti offro|quanto vuoi|in cambio|scambiam|proposta|accett|rifiut/.test(t))return false;
+  const x=lxSpiega(b,t0,t,prev,com,m);if(!x)return false;
+  const mm=say(b,b,x,{tp:"ref"});try{if(aiOn()&&typeof aiRiscrivi==="function")aiRiscrivi(b,t0,[mm],false)}catch(e){}return true}
+function lxSpiega(b,t0,t,prev,com,m){const X=lxCtx(b),s="lxr"+b+Date.now(),pv=lxN(prev);let nomi=[];try{nomi=trovaNomi(prev,lxNomiAll())}catch(e){}
+  let un=[];try{un=trovaNomi(t0,lxNomiAll(),X.mia).filter(n=>lxSur(n).length>=3&&t.includes(lxN(lxSur(n))))}catch(e){}
+  const opp=X.opp,vsMe=opp===ME,bestMine=X.top3[0],gioca=X.hot[0]&&X.hot[0].n;
+  /* superstizione: cero, candela, preghiera, corna, rito */
+  if(/\b(cero|candel|preg|santo|madonn|rito|riti|scaraman|corn[ie]|portafortuna|amulet|incens|medaglion|maglia fortunata|calzin)/.test(pv)){
+    const per=vsMe?`per la mia squadra contro di te, ovvio${bestMine?`. E un pensierino speciale a ${lxSur(bestMine)}`:""}`:opp?`per i ${X.nk} contro i ${TM[opp].nick}${bestMine?`, soprattutto per ${lxSur(bestMine)}`:""}`:`per i ${X.nk}${bestMine?` e per ${lxSur(bestMine)}`:""}`;
+    const un0=un[0],tuo=un0&&X.mia.includes(un0),suo=un0&&X.rosa.includes(un0);
+    if(un0&&tuo)return lxF(b,"rcero1",[`No no, ${lxSur(un0)} è tuo: per i tuoi non accendo niente 😂 Il cero è ${per}.`,`Per ${lxSur(un0)}? Ma è dei tuoi! Semmai spero che stanotte si riposi. Il cero è ${per}.`,`${lxSur(un0)} è un fenomeno, ok, ma gioca per te. Il mio cero va ${per}.`,`Per il tuo ${lxSur(un0)} al massimo accendo un fiammifero 😂 Quello vero è ${per}.`],s);
+    if(un0&&!tuo&&!suo){const ow=lxOwner(un0);return lxF(b,"rcero4",[`Per ${lxSur(un0)}? Gioca per ${ow?`i ${TM[ow].nick}`:"nessuno"}, che me ne frega 😂 Il cero è ${per}.`,`${lxSur(un0)} è forte, ma non è mio. Il cero va ${per}.`,`No, ${lxSur(un0)} lo lascio pregare ai suoi. Io accendo ${per}.`],s)}
+    if(un0&&suo)return lxF(b,"rcero2",[`Esatto, per ${lxSur(un0)}: se gira lui, giro io.`,`Hai indovinato: ${lxSur(un0)}. Mi deve una serata da 30.`,`Bravo, proprio per ${lxSur(un0)}. Ha bisogno di una spinta, anche dall'alto 🙏`],s);
+    return lxF(b,"rcero3",[`Il cero? ${per[0].toUpperCase()+per.slice(1)} 🕯️`,`Te lo dico: ${per}. Con i numeri ci arrivo, ma un aiutino non guasta 🙏`,`${per[0].toUpperCase()+per.slice(1)}. La scaramanzia nel fantabasket conta più delle statistiche 😂`,`Per chi? ${per[0].toUpperCase()+per.slice(1)}. E se va male, la colpa è del cero.`,`Domanda facile: ${per}. Tu invece per chi preghi stanotte?`],s,{noO:1})}
+  /* scommessa / sfida */
+  if(/scommess|scommett|pizza|chi perde|in palio|posta/.test(pv))return lxF(b,"rbet",[`Parlavo della scommessa: ${vsMe?"stanotte siamo io e te, chi perde paga":"chi chiude il turno più in alto vince"}. Semplice.`,`La scommessa, dico. Io punto su di me, tu su di te: a fine turno si fanno i conti.`,`Intendo che se perdi paghi 😏 Pizza, complimenti in chat, quello che ci siamo detti.`],s);
+  /* classifica */
+  if(/classific|primo|ultimo|posto|playoff|vett/.test(pv))return lxF(b,"rcl",[`Intendevo la classifica: io sono ${X.p}°, tu ${X.pm}°. ${X.p<X.pm?"Ti guardo da sopra":"Ti sto venendo a prendere"}.`,`Parlavo della classifica: in testa ci sono i ${X.top?TM[X.top].nick:"soliti"}, io ${X.p}°. È lì che si decide tutto.`,`La classifica, frate: ${X.p}° io, ${X.pm}° tu. I numeri non mentono.`],s);
+  /* infortuni */
+  if(/infortun|rotto|out\b|caviglia|ginocch|schiena|dubbio|fuori/.test(pv)){const i=X.inj[0]||X.minj[0];return lxF(b,"rinj",[i?`Parlavo degli infortuni: ${lxSur(i)} è fermo e pesa.`:`Intendevo gli acciacchi: in questa lega basta un infortunio e cambia tutto.`,`Dico che con gli infortuni non si scherza: ${i?`${lxSur(i)} ai box mi fa male`:"basta una caviglia girata e salta il turno"}.`],s)}
+  /* crediti / mercato */
+  if(/credit|cassa|asta|aste|mercato|scamb|offert/.test(pv))return lxF(b,"rmer",[`Parlavo di mercato: ho ${X.cassa} crediti in cassa e ${X.f==="compra"?"voglio vincere adesso":X.f==="meta"?"aspetto l'occasione giusta":"guardo al futuro"}.`,`Intendo il mercato, frate. Se hai un'idea fammi i nomi e ragioniamo.`,`Dico che sul mercato mi muovo solo se mi conviene: ${X.cassa} crediti e idee chiare.`],s);
+  /* un giocatore nominato dal bot: spiega con i numeri */
+  if(nomi.length){const n=nomi.find(x=>un.includes(x))||nomi[0],F=lxForma(n),ow=lxOwner(n);
+    return lxF(b,"rpl",[`Parlavo di ${n}: ${lxPlTxt(n,F,ow,b)}`,`Mi riferivo a ${lxSur(n)}. ${lxPlTxt(n,F,ow,b)}`,`${lxSur(n)}, dico. ${lxPlTxt(n,F,ow,b)}`],s,{noO:1})}
+  /* sfida della settimana */
+  if(/stanotte|sfida|partit|punt|avanti|sotto|vinc|perd/.test(pv)&&opp)return lxF(b,"rsf",[`Parlavo della sfida: ${lxSfTxt(X)}.`,`Intendo questa settimana: ${lxSfTxt(X)}.`],s);
+  /* default: riformula con parole semplici */
+  const corto=prev.length>140?prev.slice(0,137)+"…":prev;
+  return lxF(b,"rdef",[`Volevo dire questo: «${corto}». Niente di più, niente di meno 😄`,`Lo ridico più semplice: «${corto}».`,`Era una battuta, frate. «${corto}» 😂`,`Intendevo proprio quello che ho scritto: «${corto}». Tu come la vedi?`],s,{noO:1,noC:1})}
+/* testo su un giocatore con i numeri veri */
+function lxPlTxt(n,F,ow,b){if(!F||!F.n)return`${lxSur(n)} non ha ancora giocato partite che contano, difficile dirlo.`;const a=f1(F.avg),l5=F.l5!=null?f1(F.l5):null,d=F.l5!=null?F.l5-F.avg:0;
+  const tr=d>6?"è in un momento d'oro":d>2.5?"è in crescita":d<-6?"è in crisi nera":d<-2.5?"sta calando":"è costante";
+  const chi=ow===b?"ed è mio":ow===ME?"ed è tuo":ow?`gioca per i ${TM[ow].nick}`:"ed è free agent";let inj=false;try{inj=injOut2(n)}catch(e){}
+  return`media ${a}${l5?`, ${l5} nelle ultime ${Math.min(5,F.n)}`:""}${F.l1!=null?`, l'ultima ${f1(F.l1)}`:""}: ${tr}, ${chi}${inj?" (ma ora è fermo ai box)":""}.`}
+function lxSfTxt(X){if(!X.opp)return"questa settimana riposo";const o=TM[X.opp].nick,vs=X.opp===ME;
+  if(X.sa==null||X.so==null)return vs?"io contro di te, ancora tutto da giocare":`noi contro i ${o}, ancora tutto da giocare`;
+  const d=X.sa-X.so,st=Math.abs(d)<8?"è in equilibrio":d>0?`sono avanti di ${f1(d)}`:`sono sotto di ${f1(-d)}`;
+  return`${vs?"io contro di te":`noi contro i ${o}`}: ${f1(X.sa)} a ${f1(X.so)}, ${st}`}
+/* ---------- 2) parere su un giocatore (senza aprire una trattativa) ---------- */
+const LX_OPI=/(che ne pensi|cosa ne pensi|che pensi di|cosa pensi di|che dici di|parere su|come lo vedi|come la vedi|com e|come sta|come va|come gioca|come sta giocando|quanto ha fatto|quanti punti|che media|la media|in forma|che forma|forma di|e forte|e scarso|e un bidone|e sopravvalutat|e sottovalutat|ti piace|ti convince|lo vedi bene|e rotto|e infortunat|si e fatto male|quando torna|gioca stanotte|gioca oggi|ha giocato|merita|vale la pena|lo terresti|lo prenderesti|lo schiereresti|ce la fa|esplos|sta volando|e in crisi|e finito|e un fenomeno|che giocatore e)/;
+const LX_TRADE=/ti do |ti offro|quanto vuoi|quanto chiedi|cosa vuoi per|che vuoi per|dammi|me lo dai|me lo cedi|lo vendi|lo cedi|in cambio|scambiamo|prendo |compro|offro |te lo do|ti cedo|crediti per|per il tuo|per la tua/;
+function lxPrima(b,t0,M,Hs){const t=lxN(t0);
+  if(!LX_TRADE.test(t)&&(M.length||Hs.length)){const lit=M.concat(Hs).some(n=>lxN(lxSur(n)).split(" ").every(w=>(" "+t+" ").includes(" "+w+" ")));if(!lit){let r=null;try{r=lxRisp(b,t0,true)}catch(e){}if(r){say(b,b,r);return true}}}
+  if(!LX_OPI.test(t)||LX_TRADE.test(t))return false;
+  let nomi=M.concat(Hs);if(!nomi.length){try{nomi=trovaNomi(t0,lxNomiAll()).filter(n=>lxN(lxSur(n)).split(" ").some(w=>w.length>=3&&t.includes(w)))}catch(e){nomi=[]}}
+  if(!nomi.length)return false;const X=lxCtx(b),s="lxp"+b+Date.now();
+  const L=nomi.slice(0,2).map((n,i)=>{const F=lxForma(n),ow=lxOwner(n),mio=ow===b,tuo=ow===ME,d=F&&F.l5!=null?F.l5-F.avg:0;
+    const giud=!F||!F.n?"un mistero":F.avg>=40?"un fuoriclasse":F.avg>=30?"un titolare vero":F.avg>=22?"un buon giocatore":F.avg>=14?"un giocatore utile":"uno da panchina";
+    const base=lxPlTxt(n,F,ow,b),nm=lxSur(n);
+    const cm=mio?pk([`Per me è ${giud}, e me lo tengo stretto.`,`È ${giud}. Non te lo regalo, se è lì che vuoi arrivare 😏`,`${d>3?"Mi sta facendo godere.":d<-3?"Sta un po' calando, ma ci credo.":"Fa il suo, lo conosco bene."}`,`Uno dei miei. Lo difendo sempre.`],"lxpm",b,s,i):
+      tuo?pk([`Onestamente è ${giud}. ${d>3?"Ti sta salvando lui.":d<-3?"Io al posto tuo mi preoccuperei.":"Te lo invidio un po', lo ammetto."}`,`È ${giud}, niente da dire.${d<-3?" Però in questo periodo non è lui.":""}`,`Tuo? ${d>3?"Purtroppo per me gira forte":"Fa il suo, niente di più"}.`,`Se vuoi saperlo: ${giud}. Se poi vuoi vendermelo, ne parliamo 😏`],"lxpt",b,s,i):
+      pk([`Per me è ${giud}.`,`${giud[0].toUpperCase()+giud.slice(1)}, secondo me.`,`Lo seguo: ${d>3?"sta crescendo forte":d<-3?"periodo no":"costante"}.`,`Se fosse mio ${F&&F.avg>=22?"lo schiererei sempre":"lo terrei in panchina"}.`],"lxpo",b,s,i);
+    return`<b>${H(nm)}</b>: ${base} ${cm}`});
+  const intro=pk(["","Ecco i numeri: ","Te lo dico coi numeri. ","Guardiamo i fatti: ","Allora, "],"lxpi",b,s);
+  const mm=say(b,b,intro+L.join("<br>"),{tp:"parere"});try{if(aiOn()&&typeof aiRiscrivi==="function")aiRiscrivi(b,t0,[mm],false)}catch(e){}return true}
+/* ---------- 3) archivio di argomenti (c_lex2.js riempie LXI) ---------- */
+const LXI=[];/* {k, rx, f:(b,X,t,s)=>testo} in ordine di priorità */
+function lxRisp(b,t0,hi){const t=lxN(t0);if(!t)return null;if(hi&&LX_TRADE.test(t))return null;const X=lxCtx(b),s="lxi"+b+Date.now();
+  for(const it of LXI){if(hi&&!it.hi)continue;if(!it.rx.test(t))continue;if(it.no&&it.no.test(t))continue;let r=null;try{r=it.f(b,X,t,s)}catch(e){console.error(e);r=null}if(r)return r}
+  return null}
+/* ---------- 4) quando proprio non capisce: risposta in tema + l'IA (se c'è) può riscrivere ---------- */
+function lxGen(b,t0){const t=lxN(t0),X=lxCtx(b),s="lxg"+b+Date.now(),q=/\?$/.test(String(t0).trim())||/^(chi|cosa|che|come|quando|dove|perche|quanto|quanti|quale|quali|hai|sei|ma|e se)\b/.test(t);
+  const kw=lxParole(t0).filter(w=>w.length>=5&&!/(ato|ito|uto|are|ere|ire|ando|endo|mente|issim[oa]|ov[oa]|ell[oa])$/.test(w)).sort((x,y)=>y.length-x.length);const tema=kw[0]||"";
+  if(q){if(/^chi\b/.test(t))return lxF(b,"gchi",[`Chi? Se parli della mia squadra, il nome da fare è ${X.top3[0]?lxSur(X.top3[0]):"il mio capitano"}.`,`Bella domanda. Dimmi meglio di chi parli, un nome e ti rispondo coi numeri.`,`Chi lo sa… io so solo che sono ${X.p}° e tu ${X.pm}° 😏`],s);
+    if(/^(quando)\b/.test(t))return lxF(b,"gqnd",[`Quando? Appena conviene a me 😏`,`Presto. Nel fantabasket le cose cambiano in una notte.`,`Quando i numeri lo diranno. Io guardo una notte alla volta.`],s);
+    if(/^(dove)\b/.test(t))return lxF(b,"gdov",[`Dove? Qui, in chat, sempre connesso.`,`A ${TM[b].city||"casa mia"}, davanti alle partite.`],s);
+    if(/^(quanto|quanti)\b/.test(t))return lxF(b,"gqnt",[`Quanto? Dipende da cosa mi chiedi. Se sono crediti: ne ho ${X.cassa}.`,`Tanti. Ma dimmi di cosa parli, che ti do il numero preciso.`],s);
+    if(/^(perche)\b/.test(t))return lxF(b,"gprc",[`Perché sì, frate 😄 Scherzo: dimmi su cosa e ti spiego.`,`Perché nel fantabasket conta solo una cosa: i punti.`,`Lunga storia. La versione corta: ${X.f==="compra"?"voglio vincere adesso":"penso anche al futuro"}.`],s);
+    return lxF(b,"gq",[tema?`Su ${tema} ti dico la verità: non ho un'opinione precisa. Sul basket invece sì, chiedimi.`:`Domanda difficile. Riformulala e ti rispondo per bene.`,`Mi fai pensare… Io però ragiono di basket: classifica, giocatori, scambi.`,tema?`${tema[0].toUpperCase()+tema.slice(1)}? Non è proprio il mio campo. Il mio è il parquet 🏀`:`Non so che dirti, frate. Chiedimi della squadra, della sfida o di un giocatore.`,`Ci penso e ti dico. Intanto: ${lxSfTxt(X)}.`],s)}
+  return lxF(b,"gx",[tema?`Interessante, ${tema}. Io però stanotte penso solo alla sfida: ${lxSfTxt(X)}.`:`Ok, ti seguo. Io intanto penso alla sfida: ${lxSfTxt(X)}.`,`Capito… credo 😅 Se vuoi parlare di affari, fammi un nome.`,tema?`Su ${tema} ne sai più tu. Io so che sono ${X.p}° in classifica.`:`Mmh. Dimmelo in un altro modo, che oggi sono lento 😂`,`Ti leggo, frate. Dimmi: chi ti piace dei miei?`,`Va bene. E della mia squadra cosa pensi? Sii sincero.`,`Sarà. Io intanto ho ${X.cassa} crediti e voglia di fare qualcosa.`],s)}
+
+/* ============ LESSICO 2: archivio di argomenti. Ogni voce: parole che la fanno scattare + frasi (con i fatti veri della lega) ============ */
+(()=>{const LXHI=new Set(["sf","cl","barzelletta","lavoro","tempoLibero","geloso","raccontami","minacciaMerc","regoleQ","mossa","chiVince","scaram","rivale","miaSq","consiglio","segreto","filosofia","indovinello","musica","film","sport","giochi","viaggi","umore","offeso","paura","ripeti","lento","parlaBene","eta","famigliaBot","goat","mvp","natale","cucina"]);const A=(k,rx,L,no,o)=>LXI.push({k,rx,no,hi:LXHI.has(k),f:(b,X,t,s)=>{const arr=L(X,t,b).filter(Boolean);return arr.length?lxF(b,k,arr,s,o):null}});
+const S=n=>n?lxSur(n):"il mio capitano",T=t=>t?TM[t].nick:"nessuno",cap=x=>x?x[0].toUpperCase()+x.slice(1):x;
+const sf=X=>lxSfTxt(X),vs=X=>X.opp===ME,top=X=>S(X.top3[0]),hot=X=>X.hot[0]&&X.hot[0].f.l5-X.hot[0].f.avg>2?S(X.hot[0].n):null,cold=X=>{const c=X.hot[X.hot.length-1];return c&&c.f.l5-c.f.avg<-2?S(c.n):null};
+const rec=X=>X.rec?`${X.rec.w}-${X.rec.l}`:"",fase=X=>X.f==="compra"?"vincere subito":X.f==="meta"?"restare agganciato e colpire al momento giusto":"costruire per il futuro";
+/* ===== LEGA: classifica, sfida, rosa, infortuni, mercato ===== */
+A("cl",/(classifica|in che posizione|che posto|quanto sei|primo in classifica|chi e primo|chi e ultimo|chi comanda|chi e in testa|come sei messo|come siete messi|in zona playoff|sei primo|sei ultimo|vetta|fondo classifica)/,X=>[
+ `Sono ${X.p}° con ${rec(X)}. ${X.p<=3?"Lassù si sta bene":X.p<=8?"Zona calda, si lotta":"Devo risalire, e lo farò"}.`,`In testa ci sono i ${T(X.top)}, in fondo i ${T(X.ult)}. Io ${X.p}°, tu ${X.pm}°.`,
+ X.p<X.pm?`Ti sto davanti: ${X.p}° contro ${X.pm}°. Abituati 😏`:`Sei davanti tu, ${X.pm}° contro ${X.p}°. Per ora.`,`${X.p}° posto, ${rec(X)}. Obiettivo: ${fase(X)}.`,
+ `La classifica dice ${X.p}°. Io dico che la vera classifica si fa a primavera.`,`Primi i ${T(X.top)}. Ma la stagione è lunga, nessuno ha ancora vinto niente.`]);
+A("sf",/(contro chi (giochi|sei)|chi affronti|chi incontri|chi hai stanotte|chi hai questa settimana|la tua sfida|come va la (sfida|partita|settimana)|stai vincendo|stai perdendo|sei avanti|sei sotto|il punteggio|quanto state|quanto stai)/,X=>[
+ `${cap(sf(X))}.`,X.opp?`Questa settimana ho ${vs(X)?"te":`i ${T(X.opp)}`}. ${vs(X)?"Preparati 😏":"Partita seria."}`:"Questa settimana riposo, guardo gli altri.",
+ X.sa!=null&&X.so!=null?(X.sa>X.so?`Avanti io, ${f1(X.sa)} a ${f1(X.so)}. Ma non canto vittoria.`:`Sotto, ${f1(X.sa)} a ${f1(X.so)}. Si rimonta, tranquillo.`):`${vs(X)?"Contro di te":`Contro i ${T(X.opp)}`}, e la settimana deve ancora accendersi.`,
+ `${cap(sf(X))}. ${hot(X)?`Se ${hot(X)} continua così la porto a casa.`:"Mi servono le notti migliori dei miei."}`]);
+A("rosa",/(il tuo migliore|il tuo giocatore migliore|il piu forte della tua|chi e il tuo capitano|tuo capitano|punta di diamante|la tua stella|chi e la tua stella|su chi punti|chi schieri|il tuo quintetto|la tua rosa|la tua squadra com e|la tua formazione)/,X=>[
+ `La mia stella è ${top(X)}. Dietro ci sono ${X.top3.slice(1).map(S).join(" e ")||"buoni gregari"}.`,`Punto tutto su ${top(X)}. Media ${f1((PL[X.top3[0]]||{}).avg||0)}, mica bruscolini.`,
+ hot(X)?`In questo momento il più caldo è ${hot(X)}. Il migliore in assoluto resta ${top(X)}.`:`Il migliore è ${top(X)}, il resto gira intorno a lui.`,`Il mio quintetto? ${X.top3.map(S).join(", ")} e poi chi è in forma. Semplice.`,
+ cold(X)?`Il problema è ${cold(X)}, che sta dormendo. Il resto va.`:`Rosa equilibrata, nessuno che dorme. Per ora.`]);
+A("inj",/(infortunat|infortuni|chi e rotto|chi hai rotto|ai box|fermi ai box|in infermeria|acciaccat|chi ti manca|ti mancano|hai assenze|assenti)/,X=>[
+ X.inj.length?`Ai box ho ${X.inj.map(S).join(", ")}. Fa male, ma si va avanti.`:`Nessun infortunato, tocco ferro 🤞`,X.minj.length?`Pensa ai tuoi: ${X.minj.map(S).join(", ")} ${X.minj.length>1?"sono fermi":"è fermo"}.`:`Tu stai bene, io pure. Partita pulita.`,
+ X.inj.length?`L'infermeria è aperta: ${X.inj.map(S).join(", ")}. Ma i titolari veri ci sono.`:`Tutti abili e arruolati. Niente scuse questa settimana.`]);
+A("cassa",/(quanti crediti hai|quanto hai in cassa|la tua cassa|quanti soldi hai|sei ricco|sei povero|hai debiti|sei in rosso|quanti cr)/,X=>[
+ `In cassa ho ${X.cassa} crediti. Né ricco né povero: pronto.`,`${X.cassa} crediti. ${X.cassa>60?"Abbastanza per fare danni all'asta 😏":X.cassa>20?"Il giusto per un colpo mirato.":"Pochi, lo so. Per questo vendo caro."}`,
+ `Ho ${X.cassa} cr e un piano: ${fase(X)}.`]);
+A("merc",/(hai fatto (scambi|mosse|acquisti)|che mosse hai fatto|ultimi acquisti|cosa hai comprato|chi hai preso|chi hai venduto|mercato come va|il tuo mercato|ti muovi sul mercato|stai trattando)/,X=>[
+ `Sul mercato sono ${X.f==="compra"?"aggressivo: voglio vincere adesso":X.f==="meta"?"attento: compro solo se è un affare":"paziente: costruisco"}.`,`Mi muovo quando serve. Ho ${X.cassa} crediti pronti se esce l'occasione.`,
+ `Tratto con tutti, chiudo con pochi. Se hai un nome, sono qui.`,`Qualche telefonata l'ho fatta 😏 Ma i dettagli restano tra me e loro.`]);
+A("playoff",/(playoff|post season|postseason|finale|finali|titolo|scudetto|anello|campioni|chi vince la lega|tabellone)/,X=>[
+ `Ai playoff ci voglio arrivare ${X.p<=4?"da testa di serie":"e lì può succedere di tutto"}.`,`Il titolo si vince a primavera. Ora conta mettersi in posizione: io sono ${X.p}°.`,
+ `L'anello? Ci penso ogni notte. ${X.f==="compra"?"Quest'anno è l'anno.":"Quando arriverà il momento, sarò pronto."}`,`Favoriti i ${T(X.top)}, ma ai playoff i favoriti cadono.`]);
+A("draft",/(draft|rookie|matricol|giovani|prospett|scelta al draft|lottery|college|talento)/,X=>[
+ X.f==="rifonda"?`I giovani sono il mio futuro: sto costruendo da lì.`:`I rookie mi piacciono, ma io voglio gente pronta adesso.`,`Al draft si fanno i colpi veri. Io studio i college da mesi 📚`,
+ `Un buon rookie vale oro: costa poco e cresce. Ma serve pazienza.`,`Giovani? Ne ho qualcuno interessante. Non te li dico, sennò me li chiedi 😏`]);
+A("asta",/(free agent|svincolat|\baste?\b|all asta|\brilanci)/,X=>[
+ `All'asta sono pericoloso: ${X.cassa} crediti e nessuna paura.`,`Le aste le vince chi ha pazienza e cassa. Io ho entrambe.`,`Se chiami qualcuno all'asta occhio, che rilancio volentieri 😏`]);
+A("speciale",/(trade speciale|speciali|speciale|clausola|clausole|post draft|portafoglio)/,X=>[
+ `Le speciali sono armi a doppio taglio: liberi un posto, ma lo paghi.`,`Le clausole servono a chi pensa avanti. Io le uso quando conviene.`,`Speciali? Le tengo per la primavera, quando conta.`]);
+A("rivale",/(chi e il tuo rivale|tuo rivale|chi odi|chi non sopporti|nemico|nemici|rivalita|con chi hai litigato|chi ti sta antipatico)/,X=>{const o=X.cl.filter(x=>x.t!==b0(X)&&Math.abs(X.cl.indexOf(x)+1-X.p)<=2).map(x=>x.t)[0];return[
+ o?`Il mio rivale vero? I ${T(o)}: siamo appaiati in classifica.`:`Il mio rivale è chi mi sta davanti.`,vs(X)?`Questa settimana il mio rivale sei tu, ovvio 😏`:`Rivali? Tutti. Amici? Quelli che mi fanno buoni scambi.`,
+ `Non odio nessuno. Però certi GM mi fanno girare le scatole al mercato 😂`]});
+A("altriGM",/(che ne pensi (dei|degli|delle|di) [a-z]+s?\b|che dici (dei|degli) [a-z]+|com e il gm|gli altri gm|altri gm|gli altri bot|gli altri)/,X=>{const tt=BOT.filter(x=>x!==b0(X)).sort((a,c)=>(X.cl.findIndex(y=>y.t===a))-(X.cl.findIndex(y=>y.t===c)));return[
+ `Gli altri? I ${T(tt[0])} fanno paura, gli altri si arrangiano.`,`Ognuno ha il suo stile. Io rispetto chi tratta onesto.`,`Dei ${T(tt[tt.length-1])} non parlo, sennò mi denunciano 😂`]});
+A("miaSq",/(che ne pensi della mia (squadra|rosa|formazione)|la mia squadra|la mia rosa|come mi vedi|sono forte|sono scarso|la mia formazione|cosa pensi di me come gm|giudica la mia)/,X=>{const tb=X.mia.slice().sort((x,y)=>((PL[y]||{}).avg||0)-((PL[x]||{}).avg||0));return[
+ `La tua squadra? ${tb[0]?`Hai ${S(tb[0])}, e quello pesa.`:""} ${X.pm<=4?"Sei lassù, e non per caso.":X.pm<=10?"Sei a metà strada: manca un pezzo.":"Serve una scossa, onestamente."}`,
+ `Te lo dico da rivale: ${X.pm<X.p?"mi stai davanti e mi dà fastidio":"hai margini, ma ti manca continuità"}.`,X.minj.length?`Hai ${X.minj.map(S).join(", ")} fermo: quello ti costa punti.`:`Rosa sana, la tua. Sfruttala.`,
+ tb[1]?`I tuoi punti di forza sono ${S(tb[0])} e ${S(tb[1])}. Il resto… lavoraci.`:`Ti manca profondità, secondo me.`]});
+A("consiglio",/(consiglio|consigli|cosa mi consigli|che mi consigli|cosa faresti|che faresti al mio posto|chi devo (prendere|schierare|vendere|tenere)|chi prendo|chi vendo|che faccio|aiutami a scegliere|dammi una dritta|una dritta)/,X=>{const tb=X.mia.slice().sort((x,y)=>((lxForma(y)||{}).l5||0)-((lxForma(x)||{}).l5||0));return[
+ `Consiglio da rivale, quindi prendilo con le pinze: ${tb[0]?`punta su ${S(tb[0])}, è il più caldo che hai`:"segui la forma, non i nomi"}.`,`Io al posto tuo ${X.pm>8?"rischierei: uno scambio coraggioso":"non toccherei niente: squadra che vince non si cambia"}.`,
+ `La dritta è gratis: guarda le ultime 5 partite, non la media. Ma se vuoi un consiglio buono… si paga 😏`,`Vendi chi è al massimo, compra chi è in crisi ma è forte. Regola d'oro.`,
+ tb.length>2?`${S(tb[tb.length-1])} non mi convince. Se fossi in te ci penserei.`:`Prima di tutto: sistema i ruoli. Poi pensiamo ai colpi.`]});
+A("mossa",/(ho fatto un affare|e stato un affare|il mio scambio|la mia mossa|ho fatto bene|ho sbagliato|ho fatto una cazzata|che ne pensi dello scambio|ho preso bene|ho venduto bene|affare o no|e stato un affare)/,X=>[
+ `Mmh. Dipende da come girano stanotte. Chiedimelo a fine turno 😏`,`Secondo me ci hai guadagnato. Ma non dirlo in giro che te l'ho detto.`,`Un po' te l'hanno fatta, onestamente. Ma capita a tutti.`,`Se lo rifaresti, era giusto. Il resto è rumore.`]);
+A("live",/(come sta andando stanotte|come va stanotte|stanotte come va|chi gioca stanotte|partite di stanotte|le partite|stai guardando|guardi le partite|in diretta|\blive\b)/,X=>[
+ `${cap(sf(X))}. Sto col telefono in mano 📱`,`Le guardo tutte, frate. ${hot(X)?`Occhio a ${hot(X)} stanotte.`:"Vediamo chi si accende."}`,`Stanotte si decide molto. ${vs(X)?"Tra me e te, poi…":"Io faccio il tifo per i miei, contro tutti."}`]);
+A("stats",/(statistich|numeri|media punti|percentual|rimbalz|assist|stoppat|recuper|triple|tiri liberi|minutaggio)/,X=>[
+ `I numeri non mentono mai. Le chiacchiere sì.`,`Io vivo di statistiche: ${top(X)} viaggia a ${f1((PL[X.top3[0]]||{}).avg||0)} di media.`,`Rimbalzi, assist, stoppate: qui conta tutto. Per questo i lunghi valgono oro.`,`Guarda le ultime 5 partite, non la media stagionale. È lì che si vede chi è in forma.`]);
+/* ===== NBA e basket in generale ===== */
+A("mvp",/(mvp|miglior giocatore|chi e il migliore della nba|il piu forte della nba|il piu forte adesso|chi domina)/,X=>[`L'MVP? Chi fa punti nella nostra lega, il resto non mi interessa 😂`,`Per me quest'anno l'MVP è chi tiene in piedi la squadra tutte le notti.`,`Wemby fa cose da altro pianeta, poco da dire.`,`MVP o no, a me serve chi fa 40 di valutazione il martedì.`]);
+A("goat",/(goat|il piu forte di sempre|il migliore di sempre|jordan|lebron|kobe|bird|magic)/,X=>[`Discussione infinita. Io dico: chi ti fa vincere quando conta.`,`Ognuno ha il suo GOAT. Il mio è chi ha vinto quando nessuno ci credeva.`,`Nei bar se ne parla da trent'anni. Io preferisco parlare di chi fa punti stanotte.`]);
+A("basket",/(basket|pallacanestro|nba|canestr|schiacciat|tripla|terzo tempo|alley oop|buzzer|overtime|supplementar|difesa|attacco|pick and roll|tiro da tre|rimbalzo)/,X=>[`Il basket è l'unico sport dove 48 minuti sembrano 5 e 5 secondi sembrano un'ora.`,`Una schiacciata in faccia vale più di mille parole 🏀`,`Difesa vince i titoli, l'attacco vende i biglietti. Io voglio entrambe.`,`Il pick and roll è vecchio come il mondo e funziona ancora. Come me 😏`,`Overtime, buzzer beater… il basket è teatro.`]);
+A("arbitri",/(arbitr|fischi|\bfall[oi]\b|\bvar\b|instant replay|rubato|ladri|fischio)/,X=>[`Gli arbitri? Sbagliano per tutti, alla fine si compensa. Quasi.`,`Il fischio giusto non lo ricorda nessuno, quello sbagliato tutti 😂`,`Lamentarsi degli arbitri è l'ultimo rifugio di chi perde 😏`]);
+A("coach",/(allenator|coach|panchina|timeout|schema|schemi|tattica|rotazioni)/,X=>[`Se fossi un coach farei giocare sempre i miei migliori. Infatti sono un GM 😂`,`Le rotazioni NBA mi fanno impazzire: un giorno 35 minuti, il giorno dopo 12.`,`Lo schema migliore? Palla al più forte e tutti via.`]);
+A("palazzetto",/(palazzett|arena|parquet|campo|tifosi|tifoseria|curva|mascotte|pubblico|spalti)/,X=>[`Il mio parquet è il più bello della lega, e non accetto discussioni 😎`,`I nostri tifosi sono i migliori. Anche se ci sono solo io 😂`,`La mascotte dei ${X.nk}? Chiaramente la più temuta.`]);
+A("maglia",/(maglia|maglie|divisa|divise|colori|\blogo\b|stemma)/,X=>[`La nostra maglia è un'opera d'arte. I colori dei ${X.nk} fanno paura solo a vederli.`,`Il logo l'abbiamo scelto con cura: mette ansia agli avversari 😏`,`Belle divise non vincono partite, ma aiutano 😎`]);
+/* ===== superstizione / scaramanzia (cero, corna…) ===== */
+A("scaram",/(cero|candela|scaramanzi|portafortuna|corna|tocca ferro|tocco ferro|amuleto|preghier|prega|pregare|\bsanto\b|\brit[oi]\b|malocchio|gufo|gufare|gufi|iella|sfiga|porti sfiga|mi porti sfortuna)/,X=>[
+ `Scaramanzia? Sempre. Stanotte ho la stessa maglietta di quando ho vinto l'ultima volta 🧦`,`Il cero l'ho acceso ${vs(X)?"per battere te":`per i ${X.nk}`}. Tu tieni le dita incrociate 🤞`,`Non gufare, che qui le cose girano 😤`,`Tocco ferro, tocco legno, tocco tutto. ${hot(X)?`Soprattutto per ${hot(X)}.`:""}`,`Io non credo alla sfortuna. Però non passo sotto le scale, eh.`,`Se vinco è merito mio, se perdo è colpa della iella. Funziona così 😂`]);
+/* ===== reazioni della conversazione ===== */
+A("eTu",/^(e tu|e te|tu invece|e voi|e tu che dici|tu che dici|tu cosa dici|e tu come stai|e la tua)\??$/,X=>[`Io? ${X.p<=4?"Benissimo, si vede dalla classifica 😏":"Sto lavorando per risalire."}`,`Io sto bene. ${cap(sf(X))}.`,`Io la penso come sempre: i punti decidono tutto.`,`Io? Concentrato sulla sfida. ${hot(X)?`${hot(X)} mi sta dando soddisfazioni.`:""}`]);
+A("ancheIo",/^(anche io|anch io|pure io|anche a me|pure a me|io pure|idem|lo stesso|uguale|stessa cosa)\b/,X=>[`Vedi che in fondo siamo uguali? 😄`,`Allora ci capiamo. Raro, in questa lega.`,`Bene, finalmente d'accordo su qualcosa 🤝`,`Ecco, abbiamo trovato un punto in comune. Ora troviamone uno sul mercato 😏`]);
+A("ioNo",/^(io no|a me no|io invece no|non io|io mai|nemmeno io|neanche io|neppure io)\b/,X=>[`Ognuno ha i suoi gusti.`,`Peccato, pensavo fossimo più simili 😄`,`Sei un tipo strano tu. Mi piace 😏`]);
+A("ragione",/(hai ragione|ha ragione|giusto cosi|sono d accordo|concordo|esatto|proprio cosi|verissimo|vero vero|parole sante|ben detto)/,X=>[`Lo so, di solito ho ragione 😎`,`Finalmente qualcuno che mi capisce.`,`Segnatelo: il giorno in cui mi hai dato ragione 📅`,`Bene. Allora dammi ragione anche sul prossimo scambio 😏`]);
+A("torto",/(hai torto|non hai ragione|sbagli|ti sbagli|non e vero|falso|bugia|bugiardo|menti|stai mentendo|non ci credo|ma quando mai|ma va|ma figurati|seh|sisi certo)/,X=>[`Possibile. Ma la classifica dice ${X.p}° io e ${X.pm}° tu 😏`,`Credici o no, i numeri parlano.`,`Ognuno resta della sua idea. A fine stagione vediamo chi aveva ragione.`,`Io bugiardo? Al massimo ottimista 😂`,`Non mi credi? Guarda le statistiche, poi ne riparliamo.`]);
+A("davvero",/^(davvero|sul serio|seriamente|veramente|ma dai|no vabbe|incredibile|pazzesco|assurdo|non ci posso credere|giura|giuri|giuralo)\b/,X=>[`Sul serio. Non scherzo mai su queste cose.`,`Giuro 🤞`,`Pazzesco ma vero. Benvenuto nel fantabasket.`,`Assurdo, lo so. Ma è così.`]);
+A("calmo",/(calmati|stai calmo|rilassati|tranquillo|stai sereno|respira|non ti agitare|non arrabbiarti|non te la prendere|scherzavo|era una battuta)/,X=>[`Calmissimo, frate. Sono sempre così 😌`,`Tranquillo, non me la prendo. Quasi mai.`,`Io sono serenissimo. Sei tu che devi preoccuparti della sfida 😏`,`Battuta capita 😄`]);
+A("ripeti",/(ripeti|puoi ripetere|ridillo|come hai detto|che hai detto|non ho letto|cosa hai scritto|che hai scritto)/,X=>{const m=lxUltimo(b0(X),24);return[m?`Ho detto: «${lxStrip(m.txt).slice(0,160)}»`:`Niente di importante. Ma se vuoi, ricominciamo da capo.`]},null,{noO:1,noC:1});
+A("lento",/(sei lento|rispondi veloce|quanto ci metti|ci metti tanto|sbrigati|dai rispondi|muoviti)/,X=>[`Sto guardando le partite, abbi pazienza 😅`,`Rispondo quando ho qualcosa di intelligente da dire. Quindi raramente 😂`,`Eccomi, eccomi. Scusa, avevo un'asta aperta.`]);
+A("parlaBene",/(parla italiano|scrivi meglio|non si capisce|che lingua parli|parli strano|parli come|ma come parli|che modo di parlare)/,X=>[`Parlo come un GM: poche parole e tanti numeri 😄`,`Scusa, è lo slang della lega. Frate, cucì, mossi… ti abitui.`,`Ok, parlo chiaro: ${sf(X)}.`]);
+A("raccontami",/(raccontami(?! una (barzellett|storiell))|dimmi qualcosa|cosa mi racconti|che mi racconti|novita in lega|che si dice in lega|gossip|pettegolezz|ultime notizie|novita|cosa succede|che succede)/,X=>{const C=X.cl;return[
+ `Novità? ${T(X.top)} in testa, ${T(X.ult)} in fondo. ${cap(sf(X))}.`,`Si dice che qualcuno stia preparando un colpo grosso al mercato. Non ti dico chi 🤫`,`Il gossip del giorno: c'è chi si lamenta degli arbitri e chi della sfortuna. Io solo di te 😂`,
+ hot(X)?`La notizia è ${hot(X)}: sta volando. Te l'avevo detto.`:`Tutto tranquillo. Troppo tranquillo. Qualcuno trama qualcosa.`,C[1]?`Lassù è una lotta tra ${T(C[0].t)} e ${T(C[1].t)}. Io guardo e aspetto.`:null]});
+A("segreto",/(segreto|un segreto|confidenza|tra noi(?! due)|non dirlo a nessuno|dimmi la verita|sii sincero|sinceramente|onestamente)/,X=>[`Ti confesso una cosa: ${cold(X)?`${cold(X)} mi sta facendo impazzire`:"dormo poco da quando è iniziata la stagione"}. Non dirlo a nessuno 🤫`,`Segreto per segreto: io il mercato lo studio di notte.`,`Sinceramente? ${X.f==="compra"?"Voglio quel titolo più di ogni altra cosa":"Sto costruendo qualcosa di grosso, abbi pazienza"}.`]);
+/* ===== emozioni del bot ===== */
+A("umore",/(come ti senti|sei felice|sei contento|sei arrabbiato|sei nervoso|sei triste|sei preoccupato|sei teso|sei sereno|che umore|di che umore)/,X=>{const up=X.sa!=null&&X.so!=null&&X.sa>X.so;return[
+ up?`Felice, dai: sono avanti nella sfida 😄`:`Teso. ${cap(sf(X))}.`,X.p<=3?`Sereno: la classifica mi sorride.`:`Un po' nervoso, devo risalire.`,`Dipende dalle partite di stanotte. Chiedimelo domattina.`,`Carico come una molla 🔋`]});
+A("offeso",/(ti sei offeso|sei offeso|ce l hai con me|sei arrabbiato con me|mi odi|mi vuoi male|perche ce l hai)/,X=>[`Offeso io? Ma figurati. Al massimo competitivo 😄`,`Con te? Mai. Con la tua squadra, un po' 😏`,`No no, tutto a posto. In chat si scherza, sul campo no.`]);
+A("geloso",/(geloso|invidioso|invidia|rosichi|stai rosicando|rosicone|rosik)/,X=>[`Rosicare io? Sono ${X.p}°, rosica chi sta sotto 😏`,`Invidia? Un pochino di ${X.mia[0]?S(X.mia.slice().sort((x,y)=>((PL[y]||{}).avg||0)-((PL[x]||{}).avg||0))[0]):"nessuno"}, lo ammetto.`,`Se rosico lo nascondo benissimo 😂`]);
+A("paura",/(hai paura|ti spaventa|sei spaventato|tremi|te la fai sotto|stai tremando|paura di me)/,X=>[`Paura? Io? ${vs(X)?"Ci vediamo stanotte, poi ne parliamo":"L'unica cosa che temo è un infortunio"}.`,`L'unica paura che ho è un tuo scambio furbo 😂`,`Tremo di freddo, non di paura.`]);
+A("stanco",/(sei stanco|non dormi|dormi poco|hai sonno|sei sveglio a quest ora|vai a dormire)/,X=>[`Stanco sì, ma le partite NBA non si guardano da sole 😴`,`Dormirò a fine stagione.`,`Un caffè e passa tutto ☕`]);
+/* ===== vita, tempo libero, cultura (sempre portata sul basket) ===== */
+A("musica",/(musica|canzon|cantant|ascolti|playlist|\brap\b|\btrap\b|\brock\b|concerto|band|spotify|radio)/,X=>[`In macchina ho una playlist da pre-partita: solo pezzi che caricano 🎧`,`Ascolto di tutto, ma prima di una notte di sfida solo roba che pompa.`,`Il suono più bello? Il fruscio della retina 🏀`,`Rap per il mercato, musica lenta quando perdo 😂`]);
+A("film",/(film|cinema|serie tv|serie|netflix|guardi in tv|documentari|telefilm|attore|attrice)/,X=>[`L'ultimo film che ho visto? Un documentario sul basket, ovviamente.`,`Serie TV? La mia preferita si chiama "Classifica" e ogni notte c'è un nuovo episodio 📺`,`Di film di sport ne ho visti cento. Finiscono tutti con la squadra che vince all'ultimo secondo. Come farò io.`]);
+A("libri",/(libro|libri|leggi|leggere|romanzo|fumett|manga)/,X=>[`Leggo statistiche. È un genere letterario, giuro 📊`,`Ultimo libro? La biografia di un allenatore. Ho preso appunti.`,`Leggo poco, guardo tanto basket. Si impara di più.`]);
+A("giochi",/(videogioc|playstation|xbox|console|gaming|giochi online|fifa|2k|gioco preferito)/,X=>[`Ai videogiochi di basket gioco con la mia squadra fantasy. Perdo anche lì 😂`,`Gaming? Solo questo: il fantabasket è il gioco più bello che c'è.`,`Il miglior videogioco è il mercato di questa lega.`]);
+A("sport",/(calcio|tennis|formula 1|f1|motogp|ciclismo|pallavolo|rugby|nuoto|boxe|ufc|golf|football americano|nfl|baseball|hockey|altri sport)/,X=>[`Seguo un po' tutto, ma il basket è un'altra cosa.`,`Altri sport? Belli. Ma niente batte una partita punto a punto all'ultimo quarto.`,`Il calcio lo guardo, ma 90 minuti per un gol… io voglio 230 punti a partita 😂`,`Rispetto tutti gli sport. Amo solo uno.`]);
+A("viaggi",/(viaggi|vacanz|ferie|\bmare\b|montagna|dove vai|partire|aereo|weekend fuori|gita)/,X=>[`Vacanze? Solo a stagione finita. Ora c'è da lavorare.`,`Il viaggio dei sogni: un tour di tutti i palazzetti NBA ✈️`,`Ferie? Il mercato non va in ferie, e neanche io.`]);
+A("animali",/(animal|\bcane\b|gatto|gatti|\bcani\b|mascotte|cucciol|che animale)/,X=>[`Gatti, cani… io a casa ho solo ${X.e}, quello del nostro logo 😄`,`Gli animali li adoro. Soprattutto quelli che fanno 30 punti a notte 😂`,`Il mio animale preferito? Quello sul nostro logo, ovvio 😎 ${X.e}`,`Ho un cane che abbaia quando perdo. Abbaia spesso 😂`,`I ${X.nk} hanno l'animale giusto: feroce e furbo.`]);
+A("lavoro",/(lavoro|lavori|ufficio|\bcapo\b|stipendio|scuola|universita|esame|esami|studio|studi)/,X=>[`Il mio lavoro è questo: GM dei ${X.nk} a tempo pieno.`,`Studiare? Studio le rose avversarie. Esame ogni notte.`,`Il mio capo è la classifica. E non è mai contento.`]);
+A("soldiVeri",/(soldi veri|euro|stipendio|ricco davvero|quanto guadagni|bitcoin|crypto|borsa|investiment)/,X=>[`Gli unici soldi che contano qui sono i crediti. Ne ho ${X.cassa}.`,`Investimenti? Solo su giocatori sottovalutati. Rendono di più.`,`Il mio portafoglio è la rosa. Il resto non conta.`]);
+A("tempoLibero",/(stanotte che fai|che fai stanotte|cosa fai stanotte|cosa fai stasera|che fai nel weekend|weekend|sabato|domenica|esci|usciamo|uscire|serata|festa|discoteca)/,X=>[`Stasera? Divano, partite e chat con te 😄`,`Esco poco: ${vs(X)?"stanotte ho una sfida contro di te":"c'è la sfida da seguire"}.`,`Weekend di basket e mercato. Una vita sociale da GM.`]);
+A("cucina",/(cucin|ricetta|piatto preferito|cosa cucini|chef|ristorante|sushi|panino|hamburger|pasta|carbonara|lasagn|gelato|dolce|\btorta\b)/,X=>[`Il mio piatto preferito è la vittoria, servita fredda 😏`,`Cucino male, gioco bene. O il contrario, dipende dalla notte.`,`Pizza e partite, l'unica ricetta che conosco 🍕`]);
+A("salute",/(sei malato|stai male|hai la febbre|raffreddore|influenza|mal di testa|medico|ospedale|palestra|allenamento|dieta|\bcorri\b|\bcorsa\b)/,X=>[`Sto bene, grazie. I miei giocatori un po' meno 😅`,`Palestra? Il mio allenamento è scorrere le statistiche.`,`La salute è tutto. Chiedilo ai miei infortunati.`]);
+A("famigliaBot",/(sei sposato|hai figli|hai una fidanzata|hai la ragazza|tua moglie|la tua famiglia|i tuoi genitori|vivi da solo)/,X=>[`La mia famiglia sono i ${X.nk}. E la chat di questa lega.`,`Domande personali? Diciamo che a casa sopportano le mie notti NBA.`,`Vivo per questa squadra. Il resto è contorno.`]);
+A("eta",/(quanti anni hai|che eta hai|sei vecchio|sei giovane|anno di nascita)/,X=>[`Abbastanza per sapere che i veterani non si strapagano 😏`,`Giovane dentro, esperto fuori.`,`Ho visto più partite di quante ne ricordi.`]);
+A("dove",/(di dove sei|dove vivi|dove abiti|da dove scrivi|la tua citta|che citta)/,X=>[`${TM[b0(X)].city?`Da ${TM[b0(X)].city}, casa dei ${X.nk}.`:`Casa dei ${X.nk}.`}`,`Scrivo dal mio ufficio, tra una partita e l'altra.`]);
+A("filosofia",/(senso della vita|il senso|filosofia|esistenza|perche esistiamo|felicita|cos e la felicita|destino|karma|il futuro)/,X=>[`Il senso della vita? Vincere il titolo. Il resto sono dettagli.`,`Felicità è un buzzer beater nella notte giusta.`,`Il destino non esiste: esistono i numeri e chi li sa leggere.`,`Karma? Se rubo uno scambio, poi mi si rompe il capitano. Funziona così 😂`]);
+A("barzelletta",/(barzelletta|battuta|fammi ridere|raccontami una|una storiella|dimmi una cosa divertente|sei simpatico)/,X=>[`Sai perché i ${T(X.ult)} non vanno mai al mare? Perché affondano già in classifica 😂`,`Un GM entra in un bar: "Una birra e un playmaker, per favore". Il barista: "Il playmaker è finito". "Anche nella mia lega" 😂`,
+ `Qual è il colmo per un cestista? Avere un canestro… di panni da lavare 🧺`,`Il mio portafortuna ha chiesto le ferie. Dice che lavora troppo 😂`,`Perché il fantabasket è come il caffè? Ti tiene sveglio e dopo un po' ti fa venire l'ansia ☕`]);
+A("indovinello",/(indovinello|indovina|quiz|domanda difficile|ti faccio una domanda|sai rispondere)/,X=>[`Indovinello: ho ${X.cassa} crediti e voglio uno dei tuoi. Chi è? 😏`,`Spara, sono pronto.`,`Quiz? Ok, ma se vinco io mi dai un giocatore 😂`]);
+A("meteo2",/(neve|pioggia|\bsole\b|caldo|freddo|nebbia|temporale|\bvento\b|\bestate\b|inverno|primavera|autunno)/,X=>[`Fuori fa quel che vuole, dentro al palazzetto sempre 20 gradi 🏀`,`Il meteo che mi interessa è quello della classifica: ${X.p<=4?"sereno":"variabile"}.`,`Stagione di basket, quindi stagione perfetta.`]);
+A("natale",/(natale|regalo|regali|babbo natale|albero|presepe|capodanno|befana|panettone|pandoro|cenone|feste)/,X=>[`Il mio regalo di Natale? Uno dei tuoi titolari 🎁`,`Sotto l'albero voglio solo una cosa: la vittoria nella sfida 🎄`,`Panettone o pandoro? Basta che si mangi davanti alle partite.`]);
+A("tecnologia",/(telefono|iphone|android|computer|\bapp\b|applicazione|internet|wifi|batteria|aggiornamento|\bbug\b|crash)/,X=>[`L'app la uso giorno e notte. Batteria sempre al 2% 🔋`,`Se l'app si blocca, il primo a lamentarsi sono io 😂`,`Tecnologia? A me basta vedere i punteggi live.`]);
+/* ===== gruppo di risposte "di vita" della chat ===== */
+A("buonaNotizia",/(ho vinto|abbiamo vinto|vittoria|ho fatto un affare|sono contento|che bello|evviva|finalmente|gioia|felicissimo)/,X=>[`Complimenti! Goditela, finché dura 😏`,`Bravo. Ma non abituarti troppo.`,`Bene per te. Male per me, se era contro di me 😂`]);
+A("cattivaNotizia",/(ho perso|abbiamo perso|sconfitta|che schifo|disastro|tragedia|male male|malissimo|catastrofe|incubo)/,X=>[`Dai, capita. Anche i migliori perdono. Tipo te 😏`,`Testa alta, la prossima settimana è un'altra storia.`,`Brutta notte? Succede. Domani si riparte.`]);
+A("fortuna",/(che fortuna|che culo|fortunello|fortunato|ti e andata bene|hai avuto culo|botta di culo)/,X=>[`Fortuna? Si chiama programmazione 😎`,`La fortuna aiuta gli audaci. E chi sceglie bene i giocatori.`,`Ok, un pizzico di fortuna c'è stato. Ma l'ho cercata 😏`]);
+A("complimentiSquadra",/(bella squadra|squadra forte|che squadra|bella rosa|ottima rosa|sei forte|siete forti|fai paura|fate paura)/,X=>[`Grazie! I ${X.nk} sono costruiti per durare.`,`Lo so 😎 Ma non te lo farò pesare. Troppo.`,`Fa piacere sentirselo dire da un rivale.`]);
+A("sfottoSquadra",/(squadra scarsa|squadra di merda|rosa scarsa|che squadra brutta|fai schifo|fate schifo|siete scarsi|sei scarso|squadretta)/,X=>[`Scarsa? Sono ${X.p}° e tu ${X.pm}°. Fatti due conti 😏`,`Chiacchiere. Il campo dice altro.`,`Scarsi noi? Vediamo a fine turno chi ride.`]);
+A("domanda",/(posso chiederti|ti posso chiedere|una domanda|ho una domanda|domandina|posso farti una domanda)/,X=>[`Certo, spara.`,`Vai, sono tutto orecchi 👂`,`Chiedi pure. Se è sul mercato, preparati 😏`]);
+A("aspetta",/(aspetta|un attimo|un momento|un secondo|torno subito|arrivo|dammi un minuto|ci penso|fammi pensare|ci penso su)/,X=>[`Fai con calma, non scappo.`,`Ok, ti aspetto. Ma non troppo 😏`,`Pensaci bene. Le occasioni passano.`]);
+A("boh",/^(boh|bho|mah|mha|bo|non so|non lo so|chissa|forse|vedremo|si vedra|dipende)\b/,X=>[`Quando non sai, guarda i numeri. ${cap(sf(X))}.`,`"Boh" non è una strategia, frate 😂`,`Vedremo. Io intanto mi preparo.`,`Dipende da tutto. Soprattutto da stanotte.`]);
+A("emoji",/^[^a-z0-9]+$/,X=>[`😄`,`Ahah`,`👀`,`Eh già 😏`,`🏀🔥`],null,{noO:1,noC:1});
+A("perfavore",/(per favore|ti prego|ti supplico|dai su|fammi un favore|un favore|fai il bravo)/,X=>[`Per favore funziona con mia nonna, non al mercato 😂`,`Se mi supplichi, il prezzo sale 😏`,`Dipende dal favore. Dimmi.`]);
+A("scusaBot",/(scusa se|scusa per|perdona il ritardo|scusa il ritardo|scusa l ora|scusa se disturbo)/,X=>[`Figurati, nessun disturbo.`,`Tranquillo, per gli affari sono sempre sveglio.`,`Non c'è problema. Dimmi tutto.`]);
+A("insistere",/(dai ti prego|ripensaci|ripensaci dai|dai ripensaci|fai uno sforzo|ultimo sforzo|vieni incontro|fai il bravo|su dai)/,X=>[`Ci ripenso solo se mi fai una proposta nuova.`,`Lo sforzo lo faccio se lo fai anche tu: nomi e crediti.`,`Insistere non cambia i numeri, frate.`]);
+A("minacciaMerc",/(non ti faccio piu scambi|non tratto piu con te|con te ho chiuso|non ti scrivo piu|non ti parlo piu|ti blocco)/,X=>[`Peccato. La porta resta aperta, se cambi idea.`,`Va bene. Tornerai, tornano tutti 😏`,`Come vuoi. Io resto qui.`]);
+A("congratula",/(complimenti per|bravo per|bella vittoria|bella mossa|ben fatto|ottimo lavoro|gran colpo|bel colpo)/,X=>[`Grazie! Ci ho lavorato.`,`Apprezzo. Detto da te vale doppio.`,`Grazie. Ma non abbasso la guardia.`]);
+A("previsione",/(come finira|come finisce stanotte|chi vince stanotte|pronostico per stanotte|chi vince la sfida|vinci tu|vinco io)/,X=>[X.sa!=null&&X.so!=null?`Se continua così, ${X.sa>=X.so?"la porto a casa io":"devo inventarmi qualcosa"}. ${f1(X.sa)} a ${f1(X.so)} per ora.`:`Dico che vinco io. Lo dico sempre, ogni tanto ci prendo 😂`,`Pronostico: equilibrio fino all'ultima notte.`,`Chi vince? Chi ha i titolari che giocano. Banale ma vero.`]);
+A("orario",/(a che ora|che ora giocano|quando giocano|quando inizia|quando finisce la settimana|quando si chiude|fine turno|fine settimana)/,X=>[`Le partite NBA da noi sono di notte, si chiude tutto al mattino.`,`Il turno si chiude a fine settimana. Fino ad allora tutto è possibile.`,X.W&&X.W.end?`La settimana chiude il ${dIt(X.W.end)}. Poi si contano i punti.`:`A fine settimana si tirano le somme.`]);
+A("regoleQ",/(quanti giocatori|quanti titolari|quanti ruoli|ruoli|quota|quote|limite|massimo crediti|minimo|come funziona lo scambio|come si fa uno scambio)/,X=>[`Gli scambi vanno pari per ruolo: guardia per guardia, ala per ala, centro per centro.`,`Si può mettere crediti negli scambi, fino a quanto hai in cassa più portafoglio.`,`Se hai dubbi sulle regole c'è il regolamento nella lega. Io lo so a memoria 📖`]);
+A("aiutoBot",/(puoi aiutarmi|mi aiuti|aiutami|serve una mano|dammi una mano)/,X=>[`Ti aiuto, ma da rivale. Cosa ti serve?`,`Una mano te la do. Un giocatore no 😏`,`Dimmi tutto: classifica, giocatori, sfide. Ti rispondo coi numeri.`]);
+A("tempo",/(quanto manca|manca tanto|quanto dura|quando finisce la stagione|quante settimane|quanti turni mancano)/,X=>[`La stagione è lunga, siamo appena entrati nel vivo.`,`Mancano abbastanza turni per ribaltare tutto. In tutti e due i sensi 😏`,`Ogni settimana conta. Non c'è tempo da perdere.`]);
+A("chiCredi",/(chi ti credi|chi ti credi di essere|ma chi sei|ma chi ti conosce|sei nessuno|non sei nessuno)/,X=>[`Sono ${TM[b0(X)].gm}, GM dei ${X.nk}. ${X.p}° in classifica. Basta come presentazione? 😏`,`Uno che ti sta ${X.p<X.pm?"davanti":"col fiato sul collo"}.`,`Nessuno? Allora perché mi scrivi? 😂`]);
+A("chiVince",/(chi e piu forte tra|meglio io o|meglio tu o|chi e meglio|chi e piu bravo|chi ha la squadra migliore)/,X=>[`Io, ovvio. Ma ne riparliamo a fine stagione.`,X.p<X.pm?`I numeri dicono io: ${X.p}° contro ${X.pm}°.`:`Per ora tu, lo ammetto. Per ora.`,`Il più forte si vede a primavera.`]);
+A("conferma",/^(quindi|allora|insomma|in pratica|in sostanza|alla fine)\b/,X=>[`In pratica: ${sf(X)}. Il resto lo decide il campo.`,`Insomma, si gioca. E io gioco per vincere.`,`Alla fine conta solo chi fa più punti.`]);
+A("ciao2",/(come butta|tutto liscio|che mi dici|che dici|cosa dici|che si fa|che facciamo|che famo)/,X=>[`Che ti dico? ${cap(sf(X))}.`,`Si fa mercato, frate. O almeno ci si prova.`,`Tutto liscio. Tu porti novità?`]);
+})();
+/* id del bot a cui appartiene un contesto */
+function b0(X){return X.b}
 
 /* ============ CAPIRE DI COSA STAI PARLANDO (Francesco, 11/12/2026)
    Ogni messaggio dei bot ha un argomento (sfida del turno, mercato, infortuni, forma, classifica): se lo scrive il modulo che lo genera
