@@ -2553,6 +2553,10 @@ function valuta0(b,dai,ricevi,cr){const k=effK(),R=roseNow(),mine=R[ME]||[],his=
   if(!quoteOk2(attivi(mine.filter(n=>!dai.includes(n)).concat(ricevi))))return{ok:false,txt:"Così resti senza abbastanza giocatori in un ruolo (servono almeno 4 G, 4 A, 2 C)."};
   const cb=compB(b,ricevi,dai);/* dal punto di vista del bot: dà ricevi, riceve dai */
   if(cr>0&&capCr(ME)<cr)return{ok:false,txt:`Mi offri ${cr} crediti ma, anche contando portafoglio e premi futuri, puoi arrivare a ${capCr(ME)} 😅`};if(cr<0&&capCr(b)<-cr)return{ok:false,txt:`Non ho ${-cr} crediti da darti: anche indebitandomi arrivo a ${capCr(b)}.`};
+  /* (11/12) SÌ UNA TANTUM (G.forzaSi, messo da Claude su richiesta): il bot accetta quello scambio esatto (anche con più crediti tuoi).
+     Vale finché i giocatori sono ancora dove erano: fatto lo scambio, sparisce da solo. */
+  {const eq=(x,y)=>x.length===y.length&&x.every(n=>y.includes(n)),F=(G.forzaSi||[]).find(f=>f.b===b&&eq(f.dai,dai)&&eq(f.ricevi,ricevi)&&cr>=(f.cr||0)&&f.ricevi.every(n=>his.includes(n))&&f.dai.every(n=>mine.includes(n)));
+   if(F){let e0={};try{e0=tEv(b,dai,ricevi,cb+cr)||{}}catch(e){}return{ok:true,ev:{...e0,ok:true}}}}
   const ev=tEv(b,dai,ricevi,cb+cr);if(ev.ok)return{ok:true,ev};
   if(ev.motivo)return{ok:false,txt:`No: ${ev.motivo}.`};
   /* (10/12/2026) INFORTUNATO + CLAUSOLA: se il problema è solo che il giocatore adesso è rotto, chi gioca per vincere propone la clausola:
