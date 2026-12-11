@@ -2453,6 +2453,7 @@ function chatTick(){if(!G||!G.base||!ME)return false;
   try{if(rivTick())ch=true}catch(e){console.error(e)}
   try{if(sfTick())ch=true}catch(e){console.error(e)}
   try{if(umTick())ch=true}catch(e){console.error(e)}
+  try{if(coTick())ch=true}catch(e){console.error(e)}
   try{if(rpTick())ch=true}catch(e){console.error(e)}
   try{if(gmTick())ch=true}catch(e){console.error(e)}
   if(ch)gSave();return ch}
@@ -5234,6 +5235,86 @@ try{if(!window.__bdAT){window.__bdAT=1;
     if(b.dataset.at){const pre=v.slice(0,c),ins=(pre&&!/\s$/.test(pre)?" ":"")+"@";el.value=pre+ins+v.slice(c);const nc=c+ins.length;el.focus();try{el.setSelectionRange(nc,nc)}catch(er){}mostra();return}
     const t=b.dataset.atp,p=parz(el),st=p?p.i:c,tx="@"+TM[t].nick+" ";el.value=v.slice(0,st)+tx+v.slice(c);const nc=st+tx.length;el.focus();try{el.setSelectionRange(nc,nc)}catch(er){}const L=lista();if(L)L.hidden=true},true)}}catch(e){}
 
+/* ============ IL COLLEGE E LA LOTTERY IN CHAT (Francesco, 11/12/2026)
+   I bot seguono i prospetti del Draft (gli stessi 60 della Lottery, con le partite del college che arrivano ogni mattina nell'app)
+   e ne parlano nel gruppo come chi li sta studiando per la Lottery di fine anno:
+   - la mattina dopo una notte di college: la partita più clamorosa di un prospetto (chi lo vuole si esalta e dice fin dove arriverebbe a pagarlo,
+     a cifre alte o moderate; un altro gli risponde: concorrente che glielo vuole soffiare, o scettico che lo trova sopravvalutato)
+     e la delusione più grossa (chi lo aveva in lista ci ripensa, chi non ci ha mai creduto gode, qualcuno lo difende)
+   - una volta a settimana il dibattito sulla Lottery: il "numero 1" di due GM che non sono d'accordo e il prezzo che si aspettano
+   Tutto viene dai conti veri dei GM per la Lottery (occhio del GM ltVp, massimo che offrirebbe ltMax, prezzo atteso ltMercato):
+   quello che dicono in chat è quello che faranno all'asta.
+   Se rispondi, tagghi o scrivi in privato nominando un prospetto, il bot ti dice cosa ne pensa, a che posto ce l'ha e quanto spenderebbe. ============ */
+const CO=()=>{const C=CH();return C.co=C.co||{d:{},w:{}}};
+const coRiga=g=>`${g[16]} punti, ${g[10]} rimbalzi${g[11]>=4?`, ${g[11]} assist`:""}${(g[12]+g[13])>=3?`, ${g[12]+g[13]} tra stoppate e recuperi`:""}`;
+const coRigaB=g=>`${g[16]} punti${g[3]?` in ${g[3]} minuti`:""}${g[5]?` (${g[4]}/${g[5]} al tiro)`:""}`;
+const coTond=v=>v<10?Math.max(1,Math.round(v)):Math.round(v/5)*5;
+/* la tabella del GM: i prospetti come li vede lui */
+function coBoard(b){const L=ltPros();return L.map(x=>({x,v:ltVp(b,x)})).sort((p,q)=>q.v-p.v).map((z,i)=>({...z,i:i+1}))}
+const coPosto=(b,n)=>{const z=coBoard(b).find(y=>y.x.n===n);return z?z.i:99};
+function coMax(b,n){try{return ltMax(b,n,ltCassa(b))}catch(e){return 0}}
+/* come lo vuole: cifre alte, moderate, o niente */
+function coVoglia(b,x){const mx=coMax(b,x.n),bs=ltBase(x.n);if(mx<bs)return{lv:0,mx,bs};return{lv:mx>=Math.max(bs*2,bs+25)?2:1,mx,bs}}
+const COX={
+ hype2:["Avete visto {n} stanotte? {riga} contro {opp}. Alla Lottery lo prendo, costi quel che costi 🔥","{n}: {riga}. Ragazzi, quello è il mio uomo. Sono pronto a fare follie, anche {mx} crediti","Io {n} me lo sogno di notte. {riga} contro {opp}. Alla Lottery non me lo fate scappare, ho già messo da parte i crediti {e}","Segnatevelo: {n} sarà mio. {riga} contro {opp}. Per lui arrivo a cifre che non vi immaginate 😏"],
+ hype1:["{n} stanotte: {riga} contro {opp}. Mi piace, ce l'ho in lista. Ma oltre i {mx} crediti non vado","Occhio a {n}: {riga}. Lo seguo da un po'. Se resta su un prezzo onesto, intorno ai {mx}, lo prendo","Bella partita di {n} ({riga}). Lo metto tra i miei obiettivi della Lottery, ma senza svenarmi: {mx} crediti, non di più","{n} cresce: {riga} contro {opp}. A una cifra giusta, sui {mx}, ci faccio un pensiero {e}"],
+ hypeX:["Che partita {n} stanotte: {riga} contro {opp}. Non è roba per me, ma chapeau","{n} ha fatto {riga}. Chi lo prende alla Lottery fa un affare. Io passo, ho altri piani","Numeri pazzeschi di {n}: {riga}. Peccato che a me non serva"],
+ rivale:["Mettiti in fila, {o}. {n} lo voglio io e ho più crediti di te 😏","{n}? Scordatelo {o}. Alla Lottery ti rilancio fino all'ultimo credito","Ahah {o}, {n} è già nel mio mirino da settimane. Preparati a spendere tanto se lo vuoi davvero 💰","Io su {n} ci arrivo prima di te, {o}. Ne vedremo delle belle all'asta 🔥"],
+ scettico:["Una partita non fa un giocatore. Contro {opp} segnano tutti 🙄 Per me {n} è sopravvalutato","{n}? Fuori dalla mia top 10. Il big board lo pompa, io guardo le partite brutte","Frenate con {n}. Al college fa i numeri, poi tra i grandi si vede. Io non spenderei un credito","{o}, vai pure su {n}. Io lo lascio a te volentieri, e ti guardo spendere 😂"],
+ delusoL:["Che delusione {n}: {rigaB} contro {opp}. Lo avevo tra i primi della mia lista, adesso ci devo ripensare 😩","{n} stanotte {rigaB}. Ragazzi, se continua così alla Lottery non spendo più quello che pensavo","Ma cos'è successo a {n}? {rigaB}. Io ci avevo puntato… 😤","{n}: {rigaB} contro {opp}. Mi sta facendo venire dei dubbi seri"],
+ delusoG:["Ve l'avevo detto io che {n} è sopravvalutato: {rigaB} contro {opp} 😂","{n} stanotte: {rigaB}. E c'è chi voleva spenderci mezza cassa 😂","Guardate {n}: {rigaB}. Chi lo prende alla Lottery fa beneficenza","{rigaB} per {n}. Il big board lo mette in alto, il campo un po' meno 🙃"],
+ difende:["Una serata storta capita a tutti. {n} resta tra i migliori, io alla Lottery lo prendo lo stesso","Ridete ridete. Intanto se {n} scende di prezzo, ringrazio io 😏","Calma. {n} viaggia a {med} PDK di media, una partita non cambia niente","Meglio così: più {n} gioca male adesso, meno lo pago alla Lottery 😎"],
+ num1:["Il mio numero 1 alla Lottery è {n}: {perche}. Non ci sono dubbi","Per me non c'è storia: {n} al primo posto. {perche}","Io ho le idee chiare: {n} davanti a tutti ({perche})"],
+ num1R:["Io prendo {n2} tutta la vita. {perche2}","{n}? Rispetto, ma il mio è {n2}: {perche2}","Ma dai {o}! Il numero 1 è {n2}. {perche2}","Non sono d'accordo. {n2}, {perche2}"],
+ altro:["Tutti su {n}, eh? Io invece punto su {n2} ({perche2}): costerà molto meno 😏","Lasciatevi pure {n}, io mi prendo {n2}. {perche2}, e lo pago la metà","{n} lo pagherete carissimo. Io vado su {n2}: {perche2}"],
+ prezzo:["Secondo me {n} va via a {pr} crediti, minimo","Scommetto che per {n} qualcuno arriva a {pr} crediti","Per {n} prevedo una guerra: almeno {pr} crediti","Io dico che {n} si chiude sui {pr} crediti. Chi offre di più?"]};
+function coPerche(x){const F=[];if(x.pdk!=null&&x.col)F.push(`${f1(x.pdk)} PDK di media al college`);if(x.rk<=5)F.push(`${x.rk}° nel big board`);if(x.tr>=8)F.push("in crescita nelle ultime settimane");if((x.age||20)<=19.5)F.push(`ha solo ${String(x.age).replace(".",",")} anni`);if(!x.col)F.push("gioca fuori dal college, non tutti lo stanno guardando");return F.slice(0,2).join(", ")||"ha il fisico e il talento"}
+/* una notte di college: le partite dei prospetti in quella data */
+function coNotte(d){const L=[];ltPros().forEach(x=>{const D=ltData(),r=D.p.find(z=>z[0]===x.n);(r&&r[12]||[]).forEach(g=>{if(g[0]===d&&(g[3]||0)>0){const p=ltPdkG(g);L.push({x,g,p,q:x.pdk?p/Math.max(4,x.pdk):1})}})});return L}
+function coDiscuti(d,t0){const L=coNotte(d);if(!L.length)return 0;let t=t0,n=0;const M=[];
+  /* 1. la partita clamorosa */
+  const top=L.filter(z=>z.p>=22&&z.q>=1.3&&z.x.i<=40).sort((a,b)=>(b.p*b.q)-(a.p*a.q))[0];
+  if(top){const x=top.x,V=BOT.map(b=>({b,...coVoglia(b,x)})),A=V.filter(z=>z.lv).sort((p,q)=>q.mx-p.mx),O={n:cvP(x.n),riga:coRiga(top.g),opp:top.g[1],anni:String(x.age).replace(".",",")};let sp;
+    if(A.length){sp=A[Math.floor(rng("cosp",d)*Math.min(2,A.length))];M.push([sp.b,fill(pk(COX[sp.lv===2?"hype2":"hype1"],"cvco"+sp.lv,d),{...O,mx:coTond(sp.mx),e:VE(sp.b)})])}
+    else{sp={b:altri(d+"h")[0]};M.push([sp.b,fill(pk(COX.hypeX,"cvcox",d),O)])}
+    const riv=A.find(z=>z.b!==sp.b),sc=BOT.filter(b=>b!==sp.b&&!A.some(z=>z.b===b)).sort((p,q)=>coPosto(q,x.n)-coPosto(p,x.n))[0];
+    if(sp.lv&&riv&&rng("cor",d)<.6)M.push([riv.b,fill(pk(COX.rivale,"cvcor",d),{...O,o:nk(sp.b)})]);
+    else if(sp.lv&&sc&&coPosto(sc,x.n)>10&&rng("cos",d)<.75)M.push([sc,fill(pk(COX.scettico,"cvcos",d),{...O,o:nk(sp.b)})])}
+  /* 2. la delusione */
+  const fl=L.filter(z=>z.x.i<=20&&(z.g[3]||0)>=15&&z.q<=.55&&(!top||z.x.n!==top.x.n)).sort((a,b)=>a.q-b.q)[0];
+  if(fl&&rng("cof",d)<.85){const x=fl.x,O={n:cvP(x.n),rigaB:coRigaB(fl.g),opp:fl.g[1],med:x.pdk!=null?f1(x.pdk):"—"},V=BOT.map(b=>({b,...coVoglia(b,x),i:coPosto(b,x.n)}));
+    const lo=V.filter(z=>z.lv).sort((p,q)=>p.i-q.i)[0],gu=V.filter(z=>!z.lv&&z.i>8).sort((p,q)=>q.i-p.i)[0];
+    if(lo&&(!gu||rng("cofl",d)<.55)){M.push([lo.b,fill(pk(COX.delusoL,"cvcol",d),O)]);if(gu&&rng("cofg",d)<.6)M.push([gu.b,fill(pk(COX.delusoG,"cvcog",d),O)])}
+    else if(gu){M.push([gu.b,fill(pk(COX.delusoG,"cvcog",d),O)]);const df=V.filter(z=>z.lv&&z.b!==gu.b).sort((p,q)=>q.mx-p.mx)[0];if(df&&rng("cod",d)<.7)M.push([df.b,fill(pk(COX.difende,"cvcod",d),O)])}}
+  M.forEach(([b,x],i)=>{t+=i?Math.round((2+rng("cog",d,i)*9)*60000):0;sayAt("GRP",b,x,t,{tp:"draft"});n++});return n}
+/* il dibattito della settimana: due GM con un numero 1 diverso, e il prezzo che si aspettano */
+function coSettimana(w,t0){const B=altri("cow"+w);let a=null,b=null,xa=null,xb=null;for(const p of B){const z=coBoard(p)[0];if(!z)continue;if(!a){a=p;xa=z.x;continue}if(z.x.n!==xa.n){b=p;xb=z.x;break}}if(!a)return 0;
+  const M=[[a,fill(pk(COX.num1,"cvcon",w),{n:cvP(xa.n),perche:coPerche(xa)})]];
+  if(b)M.push([b,fill(pk(COX.num1R,"cvconr",w),{n:cvP(xa.n),n2:cvP(xb.n),perche2:coPerche(xb),o:nk(a)})]);
+  else{/* tutti d'accordo sul numero 1: chi ha un piano diverso alla Lottery va controcorrente */for(const p of B){if(p===a)continue;let P=null;try{P=ltPiano(p)}catch(e){}const x=P&&ltPros().find(z=>z.n===P.n);if(x&&x.n!==xa.n){b=p;M.push([p,fill(pk(COX.altro,"cvcoa",w),{n:cvP(xa.n),n2:cvP(x.n),perche2:coPerche(x)})]);break}}}
+  let mk={};try{mk=ltMercato()}catch(e){}const m=mk[xa.n];if(m&&m.prezzo>0){const c=altri("cowp"+w,a,b)[0];M.push([c,fill(pk(COX.prezzo,"cvcop",w),{n:cvP(xa.n),pr:coTond(m.prezzo)})])}
+  let t=t0;M.forEach(([p,x],i)=>{t+=i?Math.round((3+rng("cow",w,i)*12)*60000):0;sayAt("GRP",p,x,t,{tp:"draft"})});return M.length}
+function coTick(){if(!G||!G.base||!ME||!BOT.length)return false;try{if(!ltLoad())return false}catch(e){return false}if(!ltPros().length)return false;try{if(ltFinita()||G.lotS&&!G.lotS.prova)return false}catch(e){}
+  const S=CO(),oi=oggiIT(),h=sfH(Date.now());if(h<8)return false;let ch=false;
+  /* le notti di college degli ultimi 3 giorni (data USA = la notte prima della mattina italiana) */
+  for(let i=3;i>=1;i--){const d=dAdd(oi,-i);if(S.d[d])continue;S.d[d]=1;if(i>1)continue;/* solo la notte appena passata: niente recuperi a raffica */
+    const t0=Math.max(Date.now()+60000,tsAt(oi,9+Math.floor(rng("coh",d)*3),5+Math.floor(rng("com",d)*50)));if(coDiscuti(d,t0))ch=true}
+  const w=Math.floor(Date.parse(oi)/(7*864e5));if(!S.w[w]&&new Date(Date.parse(oi)).getUTCDay()===1){S.w[w]=1;if(coSettimana(w,Math.max(Date.now()+90000,tsAt(oi,18,10+Math.floor(rng("cowm",w)*40)))))ch=true}
+  return ch}
+function coNo(b,i,s){let f="meta";try{f=ltObj(b).f}catch(e){}
+  return i<=5?pk(f==="compra"?["Ma io alla Lottery non spendo per lui: i crediti mi servono per vincere adesso","Ma devo vincere subito, e un rookie non mi aiuta: passo"]:["Ma ai prezzi che gireranno non mi conviene: me lo farò soffiare","Però non ho lo spazio per lui in rosa. Lo guarderò andare da un altro 😩"],"cvcoq0a",s)
+   :pk(["Alla Lottery non lo prendo: non mi serve, ai prezzi che girano","Io su di lui passo. Lo lascio a chi ha voglia di spendere 😏"],"cvcoq0",s)}
+/* ---------- quando ne parli tu: cosa ne pensa il bot di un prospetto ---------- */
+function coNomi(t){try{const L=ltPros();if(!L.length)return[];return trovaNomi(t,L.map(x=>x.n),[]).slice(0,2)}catch(e){return[]}}
+function coParere(b,t0,s){const L=ltPros();if(!L.length)return null;const u=nrm(t0),N=coNomi(t0);
+  if(!N.length){if(!/lottery|draft|prospett|college|rookie|big board|matricol/.test(u))return null;const B=coBoard(b).slice(0,3),P=(()=>{try{return ltPiano(b)}catch(e){return null}})();
+    return`La mia top 3 per la Lottery: ${B.map(z=>cvP(z.x.n)).join(", ")}. ${P?pk([`Il mio obiettivo vero è ${cvP(P.n)}: ci metto intorno ai ${coTond(P.cr)} crediti`,`Punto su ${cvP(P.n)}, e so già quanto spendere 😏`],"cvcop1",s):pk(["Però quest'anno alla Lottery penso di passare: i crediti mi servono per altro","Ma alla Lottery vado cauto, non spendo per moda"],"cvcop0",s)} ${VE(b)}`}
+  const n=N[0],x=L.find(z=>z.n===n),v=coVoglia(b,x),i=coPosto(b,n),D=ltData(),r=D.p.find(z=>z[0]===n),g=(r&&r[12]||[]).filter(y=>(y[3]||0)>0).slice(-1)[0],nn=cvP(n);
+  const ult=g?pk([`L'ultima: ${coRiga(g)} contro ${g[1]}.`,`Ultima partita ${coRigaB(g)} contro ${g[1]}.`],"cvcou",s):"";
+  const pos=i<=3?pk([`Per me è tra i primi 3 della Lottery (${i}°).`,`Ce l'ho al ${i}° posto della mia lista.`],"cvcopa",s):i<=10?`Nella mia lista è ${i}°.`:pk([`Nella mia lista è solo ${i}°.`,`Per me è sopravvalutato: ce l'ho ${i}°.`],"cvcopb",s);
+  const q=v.lv===2?pk([`Lo voglio, e sono disposto a spendere: fino a ${coTond(v.mx)} crediti ci arrivo`,`Alla Lottery ci vado forte su di lui, anche ${coTond(v.mx)} crediti`],"cvcoq2",s):v.lv===1?pk([`Mi interessa, ma a cifre moderate: oltre i ${coTond(v.mx)} non vado`,`Se resta sui ${coTond(v.mx)} crediti ci provo, sopra lo lascio`],"cvcoq1",s):coNo(b,i,s);
+  return`${nn}? ${pos} ${ult} ${q} ${VE(b)}`.replace(/\s+/g," ").trim()}
+
 /* ============ CAPIRE DI COSA STAI PARLANDO (Francesco, 11/12/2026)
    Ogni messaggio dei bot ha un argomento (sfida del turno, mercato, infortuni, forma, classifica): se lo scrive il modulo che lo genera
    è segnato sul messaggio, altrimenti si capisce dal testo. Quando rispondi:
@@ -5244,6 +5325,7 @@ try{if(!window.__bdAT){window.__bdAT=1;
    Le risposte restano bozze che l'AI, se attiva, rifinisce senza cambiare i fatti ============ */
 function ctxTema(txt){const t=nrm(String(txt||"").replace(/<[^>]+>/g," "));if(!t)return null;
   if(/scommess|chi perde (scrive|offre|fa)/.test(t))return"bet";
+  if(/lottery|\bdraft\b|prospett|big board|college|matricol/.test(t))return"draft";
   if(/proiezion|favorit|di vittoria|\bturno\b|sfida|contro di me|contro di te|ultima notte|ti batto|vinco io|sorpasso|\blive\b|per me per ora|per te|siamo \d|mi danno|sulla carta/.test(t))return"sfida";
   if(/mercato|crediti in tasca|in cassa|chi vende|chi ha (un|una|qualcuno)|\bcerco\b|\bvendo\b|offert|tratta|\basta\b|coraggio si faccia|telefono acceso/.test(t))return"merc";
   if(/\bout\b|in dubbio|infortun|rotto|infermeria|rientra|acciacc/.test(t))return"inj";
@@ -5303,13 +5385,19 @@ function ctxMerc(b,raw,s){const u=nrm(raw);if(!/cosa (vuoi|cerchi|ti serve|compr
   return`${pk([`Con ${cr} crediti ${cosa}.`,`Semplice: ${cosa}. E ho ${cr} crediti da spendere.`,`${cr} crediti e un'idea chiara: ${cosa}.`],"cvcxa",s)} ${cand?pk([`Dei tuoi mi piace ${cvP(cand)}${pu[0]===cand?", lo seguo da inizio anno":""}. Scrivimi in privato e ne parliamo 😉`,`Te lo dico: ${cvP(cand)}. Se ti va, in privato trattiamo`,`Tra i tuoi? ${cvP(cand)} mi farebbe comodo. Privato, se sei serio 😏`],"cvcxm",s):"Se hai qualcosa, scrivimi in privato"} ${VE(b)}`}
 /* ---------- in privato: prima delle risposte normali ---------- */
 function ctxDM(b,t0){if(!BOT.includes(b))return false;const z=ctxDMtema(b);const u=nrm(t0),s="cx"+b+Date.now();
+  if(coNomi(t0).length||(/lottery|\bdraft\b|prospett|big board|college/.test(u)&&!CTXU.merc.test(u))){let x=null;try{x=coParere(b,t0,s)}catch(e){console.error(e)}if(x){const m=say(b,b,x,{tp:"draft"});try{if(aiOn()&&typeof aiRiscrivi==="function")aiRiscrivi(b,t0,[m],false)}catch(e){}return true}}
   const avv=umAvvK(b),tema=z?z.tp:(avv&&(CTXU.fav.test(u)||CTXU.boast.test(u)||CTXU.score.test(u)||(CTXU.inj.test(u)&&/dubbio|out|infortun|rotto/.test(u)))?"sfida":null);
   if(tema!=="sfida"||CTXU.merc.test(u))return false;
   let x=null;try{x=ctxSfida(b,t0,s)}catch(e){console.error(e)}if(!x)return false;
   const m=say(b,b,x,{tp:"sfida"});try{if(aiOn()&&typeof aiRiscrivi==="function")aiRiscrivi(b,t0,[m],false)}catch(e){}return true}
 /* ---------- nel gruppo: risposta citando un suo messaggio ---------- */
-function ctxGRP(p){if(!p.re||!p.re.f||!BOT.includes(p.re.f))return null;const b=p.re.f,L=CH().th.GRP||[],m=L.find(y=>y.id===p.re.id)||{txt:p.re.t},tp=ctxTp(m),s="cxg"+Date.now();let x=null;
-  if(tp==="merc")x=ctxMerc(b,p.t,s);else if(tp==="sfida")x=ctxSfida(b,p.t,s);
+function ctxGRP(p){const q={q:{f:ME,t:String(p.t).slice(0,90)},tp:"draft"};
+  /* un prospetto nominato (anche senza citare): risponde chi è taggato, se no chi lo vuole di più; a volte dice la sua anche un altro */
+  if(coNomi(p.t).length&&!(p.re&&p.re.f&&BOT.includes(p.re.f)&&ctxTp({txt:p.re.t})!=="draft")){const n=coNomi(p.t)[0];let tg=[];try{tg=tgTrova(p.t).filter(t=>BOT.includes(t))}catch(e){}
+    const re=p.re&&BOT.includes(p.re.f)?p.re.f:null,ord=BOT.slice().sort((a,b)=>coMax(b,n)-coMax(a,n)),b=tg[0]||re||ord[0],s="cgd"+Date.now(),x=coParere(b,p.t,s);
+    if(x){const L=[[b,x,q]];const b2=ord.find(t=>t!==b);if(b2&&!tg.length&&rng("cgd2",s)<.4){const y=coParere(b2,p.t,s+"2");if(y)L.push([b2,y,{tp:"draft"}])}return L}}
+  if(!p.re||!p.re.f||!BOT.includes(p.re.f))return null;const b=p.re.f,L=CH().th.GRP||[],m=L.find(y=>y.id===p.re.id)||{txt:p.re.t},tp=ctxTp(m),s="cxg"+Date.now();let x=null;
+  if(tp==="draft")x=coParere(b,p.t,s);else if(tp==="merc")x=ctxMerc(b,p.t,s);else if(tp==="sfida")x=ctxSfida(b,p.t,s);
   return x?[[b,x,{q:{f:ME,t:String(p.t).slice(0,90)},tp}]]:null}
 JOBS.grp=(J0=>function(th,p){let L=null;try{L=ctxGRP(p)}catch(e){console.error(e)}if(!L)return J0(th,p);aiPiano("GRP",p.t,L)})(JOBS.grp);
 
@@ -5952,7 +6040,7 @@ async function magliaImg(t,p){let sv=maglia0(t,jn(p.n),kitK(t));
 const logoImg=t=>ldImg(logoUrl(t));
 
 /* ============ CAMPI A TEMA (come Dreamers): parquet scelto per ogni squadra, aree colorate, linee e strisce nel colore della squadra ============ */
-const CWOOD={bianco:["#e7d9bf","#f7eedd"],classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#3a2519","#5a3b27"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
+const CWOOD={bianco:["#e7d9bf","#f7eedd"],classic:["#b9793f","#dba567"],maple:["#d9b98a","#f0d8aa"],honey:["#c98d3c","#e8b866"],walnut:["#6b3f22","#8a5a36"],ebony:["#3a2519","#5a3b27"],cherry:["#7a2e1d","#b0502f"],ash:["#a8a092","#d3ccbd"],mahogany:["#4a1a12","#7a301f"],bamboo:["#b79a45","#dcc673"],slate:["#3b4250","#59616f"],tempesta:["#26364a","#3d5470"],ice:["#c9dbe6","#eef5fa"],sand:["#c9a46a","#e6cc98"]};
 /* [legno, motivo, opzioni]: parquet sempre del suo colore naturale (il colore della squadra va solo su aree, linee, strisce e cornice), o.lc = colore linee */
 const CSTY={ORC:["maple","orizz"],COM:["cherry","spina"],BAR:["honey","quadri"],JAC:["walnut","diag"],FIR:["classic","spina"],BIS:["walnut","nodi"],GAT:["ash","doghe",{col:{bg:"#16a34a",trim:"#fbbf24"}}],
  MUS:["classic","doghe"],SHA:["maple","orizz"],OWL:["ash","quadri"],RAT:["sand","diag"],COR:["ash","orizz"],ROA:["sand","nodi"],POL:["maple","doghe"],
@@ -5984,6 +6072,8 @@ function cWoodPat(k,id){const L=(o,w)=>`stroke="#000" stroke-opacity="${o}" stro
  if(k==="nodi")return P(20,64,`<rect x="10" width="10" height="64" fill="#fff" fill-opacity=".06"/><path d="M0 0V64M10 0V64M0 30H10M10 52H20" fill="none" ${L(.2,.3)}/><path d="M2 0C3 20 1 40 2 64M7 0C6 20 8 40 7 64M13 0C12 20 14 40 13 64M18 0C19 20 17 40 18 64" fill="none" ${L(.07,.2)}/><ellipse cx="5" cy="14" rx="1.1" ry="1.7" fill="#000" fill-opacity=".28"/><ellipse cx="5" cy="14" rx="2.5" ry="3.8" fill="none" ${L(.18,.22)}/><ellipse cx="15" cy="43" rx="1.1" ry="1.7" fill="#000" fill-opacity=".28"/><ellipse cx="15" cy="43" rx="2.5" ry="3.8" fill="none" ${L(.18,.22)}/>`);
  if(k==="squame")return P(10,8,`<path d="M0 8A5 5 0 0 1 10 8M-5 4A5 5 0 0 1 5 4M5 4A5 5 0 0 1 15 4M0 0A5 5 0 0 1 10 0" fill="#fff" fill-opacity=".05"/><path d="M0 8A5 5 0 0 1 10 8M-5 4A5 5 0 0 1 5 4M5 4A5 5 0 0 1 15 4M0 0A5 5 0 0 1 10 0" fill="none" ${L(.26,.3)}/><path d="M3 6.6A3 3 0 0 1 7 6.6" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".3"/>`);
  if(k==="pelle")return P(24,18,`<ellipse cx="6" cy="5" rx="4.5" ry="3" fill="#000" fill-opacity=".22"/><ellipse cx="6" cy="5" rx="2.4" ry="1.4" fill="#fff" fill-opacity=".08"/><ellipse cx="18" cy="14" rx="5" ry="3.2" fill="#000" fill-opacity=".22"/><ellipse cx="18" cy="14" rx="2.6" ry="1.5" fill="#fff" fill-opacity=".08"/><path d="M0 9.5Q6 11 12 9.5T24 9.5" fill="none" ${L(.12,.25)}/>`);
+ if(k==="vortice")return P(22,22,`<path d="M11 11m-1.2 0a1.2 1.2 0 1 1 2.4 0a2.6 2.6 0 1 1 -5.2 0a4.2 4.2 0 1 1 8.4 0a5.8 5.8 0 1 1 -11.6 0a7.4 7.4 0 1 1 14.8 0a9 9 0 1 1 -18 0" fill="none" ${L(.24,.32)}/><path d="M11 11m1.4 0a2.6 2.6 0 1 1 -5.2 0a4.2 4.2 0 1 1 8.4 0" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width=".5"/>`);
+ if(k==="saette")return P(16,24,`<rect width="8" height="24" fill="#fff" fill-opacity=".05"/><path d="M0 0V24M8 0V24" fill="none" ${L(.14,.25)}/><path d="M5 1L2.6 7.5H5.2L2.8 13" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".55" stroke-linejoin="round"/><path d="M13 12.5L10.6 19H13.2L10.8 24.5" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".55" stroke-linejoin="round"/>`);
  if(k==="esa")return P(9,15.6,`<path d="M0 0L4.5 2.6V7.8L0 10.4M9 0L4.5 2.6M4.5 7.8L9 10.4M0 10.4V15.6M9 10.4V15.6" fill="none" ${L(.24,.3)}/><path d="M4.5 2.6L9 0V10.4L4.5 7.8Z" fill="#fff" fill-opacity=".05"/>`);
  if(k==="onda")return P(14,6,`<rect width="14" height="3" fill="#fff" fill-opacity=".05"/><path d="M0 3Q3.5 1.6 7 3T14 3M0 6Q3.5 4.6 7 6T14 6" fill="none" ${L(.16,.25)}/>`);
  return P(5,112,`<rect width="5" height="112" fill="none" stroke="#000" stroke-opacity=".09" stroke-width=".25"/><path d="M0 37H5M2.5 83H5" stroke="#000" stroke-opacity=".06" stroke-width=".25"/>`)}
@@ -7769,6 +7859,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx,tgTrova,tgPulisci,tgRisp,tgFatti,ctxTema,ctxSfida,ctxMerc,ctxDM,ctxGRP,ctxDMtema,tagMio}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx,tgTrova,tgPulisci,tgRisp,tgFatti,coTick,coDiscuti,coSettimana,coParere,coNotte,coBoard,CO,ctxTema,ctxSfida,ctxMerc,ctxDM,ctxGRP,ctxDMtema,tagMio}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();
