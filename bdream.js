@@ -1981,10 +1981,23 @@ const debAperti=(t,tp)=>(G.debiti||[]).filter(x=>x.da===t&&!x.ok&&(!tp||x.tipo==
 function postMax(t){try{const st=classifica(),me=st.find(x=>x.t===t);if(!me)return{max:0,lim:0,best:1};const rem={};ORD.forEach(x=>rem[x]=0);for(let k=Math.max(k0(),curK());k<=NREG;k++){if(week(k).closed)continue;pairs(k).forEach(([a,b])=>{rem[a]++;rem[b]++})}
   const best=1+st.filter(x=>x.t!==t&&x.w>me.w+rem[t]).length,lim=premioRS(best,N),owed=debAperti(t,"post").reduce((a,x)=>a+x.v,0);return{lim,best,owed,max:Math.max(0,lim-owed)}}catch(e){return{max:0,lim:0,best:1}}}
 const pfMax=t=>Math.max(0,PFLIM-debAperti(t,"pf").reduce((a,x)=>a+x.v,0));
-const capCr=t=>Math.max(0,saldo(t))+(effK()<=NREG?pfMax(t)+postMax(t).max:0);
-/* paga v crediti: prima la cassa, poi portafoglio, poi post-Draft. Ritorna la descrizione */
+/* (12/12/2026, regola di Francesco) CREDITI DA RICEVERE COME MERCE DI SCAMBIO: i crediti che altre squadre ti devono (debiti aperti verso di te,
+   portafoglio o post-Draft) si possono girare in uno scambio: contano subito nel limite e, quando paghi, dopo la cassa si girano quelli.
+   Da quel momento il debitore li deve alla nuova squadra (stesso tipo, stessi tempi di pagamento). Se li giri proprio a chi te li deve, il suo debito si annulla. */
+const crRic=t=>(G.debiti||[]).filter(x=>x.a===t&&!x.ok).reduce((a,x)=>a+x.v,0);
+const capCr=t=>Math.max(0,saldo(t))+crRic(t)+(effK()<=NREG?pfMax(t)+postMax(t).max:0);
+/* paga v crediti: prima la cassa, poi i crediti da ricevere (girati), poi portafoglio, poi post-Draft. Ritorna la descrizione */
 function pagaCr(p,r,v,why){const c=Math.min(v,Math.max(0,saldo(p)));let rest=v-c;const out=[];if(c){mov(p,-c,`${why}: ${c} cr ai ${TM[r].nick}`);mov(r,c,`${why}: ${c} cr dai ${TM[p].nick}`);out.push(`${c} subito`)}
-  G.debiti=G.debiti||[];const pf=Math.min(rest,pfMax(p));if(pf){G.debiti.push({da:p,a:r,v:pf,tipo:"pf",s:G.cfg.season,d:oggiIT(),c:why});rest-=pf;out.push(`${pf} di portafoglio`)}
+  G.debiti=G.debiti||[];
+  /* crediti da ricevere girati (prima quelli di portafoglio, che si incassano prima) */
+  if(rest>0){const L=G.debiti.filter(x=>x.a===p&&!x.ok&&x.v>0).sort((a,b)=>(a.tipo==="pf"?0:1)-(b.tipo==="pf"?0:1)),gd=[];
+    for(const x of L){if(rest<=0)break;const t=Math.min(rest,x.v);
+      if(x.da===r){x.v-=t;if(!x.v){x.v=t;x.ok=oggiIT();x.c=(x.c||"")+" · annullato: girato a chi lo doveva"}else G.debiti.push(Object.assign({},x,{v:t,ok:oggiIT(),c:(x.c||"")+" · annullato: girato a chi lo doveva"}))}
+      else if(t<x.v){x.v-=t;G.debiti.push(Object.assign({},x,{v:t,a:r,c:(x.c||"")+` · girato dai ${TM[p].nick} (${why})`}))}
+      else{x.a=r;x.c=(x.c||"")+` · girato dai ${TM[p].nick} (${why})`}
+      rest-=t;gd.push(`${t} ${x.tipo==="pf"?"di portafoglio":"post-Draft"} dovuti dai ${TM[x.da].nick}`)}
+    if(gd.length)out.push(`girati ${gd.join(" e ")}`)}
+const pf=Math.min(rest,pfMax(p));if(pf){G.debiti.push({da:p,a:r,v:pf,tipo:"pf",s:G.cfg.season,d:oggiIT(),c:why});rest-=pf;out.push(`${pf} di portafoglio`)}
   if(rest>0){G.debiti.push({da:p,a:r,v:rest,tipo:"post",s:G.cfg.season,d:oggiIT(),c:why});out.push(`${rest} post-Draft (debito)`)}return out.join(" + ")}
 /* ============ QUANDO SI PAGANO I DEBITI (regola di Francesco, 9/12/2026) ============
    A fine regular season arrivano i premi, ma i debiti NON si pagano subito: prima c'è la Lottery.
@@ -2758,8 +2771,8 @@ function soglia(b,dai,ricevi,crToB,det,bb){const P=TM[b].P,S=statoB(b),f=S.f,R=r
   if(!bb){const r=rel(b);add(.015*r.irr,"irritato");if(r.stufo&&Date.now()<r.stufo)add(.018,"stufo");else add(-.01*Math.min(2,r.no),"vuole");if(r.sint&&Date.now()-r.sint<7*864e5)add(-.01,"sintonia");add(-.005*Math.min(2,affari(b)),"fiducia");add(fregato(b),"fregato");add(rivaleUm(b,S),"rivale");try{add(umTratta(b),"rapporto")}catch(e){}}add((rng("md",b,oggiIT())-.5)*.03,"umore");
   /* (12/12/2026, Francesco) con le persone vere i bot chiedono 2 punti in più (tra bot resta com'era) */if(!bb)th+=.02;th=Math.max(bb?-.05:-.03,Math.min(bb?.12:.14,th));return det?{th,W}:th}
 function tEv(b,dai,ricevi,c,sc){const cr=c||0;
-  if(cr>capCr(ME))return{ok:false,gain:-1,th:.1,motivo:`servirebbero ${cr} crediti e puoi metterne al massimo ${capCr(ME)} (cassa ${saldo(ME)} + portafoglio + post-Draft)`};
-  if(-cr>capCr(b))return{ok:false,gain:-1,th:.1,motivo:`dovrei tirare fuori ${-cr} crediti e al massimo posso arrivare a ${capCr(b)} (cassa ${saldo(b)} + portafoglio + post-Draft)`};
+  if(cr>capCr(ME))return{ok:false,gain:-1,th:.1,motivo:`servirebbero ${cr} crediti e puoi metterne al massimo ${capCr(ME)} (cassa ${saldo(ME)} + crediti da ricevere + portafoglio + post-Draft)`};
+  if(-cr>capCr(b))return{ok:false,gain:-1,th:.1,motivo:`dovrei tirare fuori ${-cr} crediti e al massimo posso arrivare a ${capCr(b)} (cassa ${saldo(b)} + crediti da ricevere + portafoglio + post-Draft)`};
   return tradeEval(b,dai,ricevi,c,1,Math.max(-.05,soglia(b,dai,ricevi,c)-(sc||0)))}
 
 /* ---------- capire quello che scrive Francesco ---------- */
@@ -7404,7 +7417,7 @@ function vCassa(){if(!roseBase())return needRose();const ct=BDV.ct||ME,c=TM[ct],
   ${cassaBox(ct,0)}
   <div class="ctabs">${[["bil","Bilancio"],["mov","Entrate<br>e uscite"],["deb","Debiti<br>e crediti"]].map(([k,l])=>`<button data-cd="ctab" data-k="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>
   ${body}
-  <p class="note">Dopo il draft ogni franchigia parte con ${CASSA0} cr. Si spendono per aste FA (${COMM} di commissione + offerta), trade speciali (30/40/50) e scambi; negli scambi si può promettere oltre la cassa: portafoglio (fino a ${PFLIM} cr) e post-Draft (fino al premio sicuro). A fine anno arrivano i premi: regular season (da ${premioRS(1,N)} a ${premioRS(N,N)})${NPO(N)?" e playoff":""}. I debiti si pagano <b>dopo la Lottery</b>: i post-Draft sono già impegnati (alla Lottery puoi usare la cassa meno i post-Draft) e si pagano subito dopo; il portafoglio si paga solo se dopo la Lottery hai ancora i crediti, altrimenti appena li avrai.</p>`}
+  <p class="note">Dopo il draft ogni franchigia parte con ${CASSA0} cr. Si spendono per aste FA (${COMM} di commissione + offerta), trade speciali (30/40/50) e scambi; negli scambi si può promettere oltre la cassa: portafoglio (fino a ${PFLIM} cr) e post-Draft (fino al premio sicuro). Anche i crediti che altre squadre ti devono sono merce di scambio: si possono girare a un'altra squadra (dopo la cassa si usano quelli), che da quel momento li riceve lei, con gli stessi tempi. A fine anno arrivano i premi: regular season (da ${premioRS(1,N)} a ${premioRS(N,N)})${NPO(N)?" e playoff":""}. I debiti si pagano <b>dopo la Lottery</b>: i post-Draft sono già impegnati (alla Lottery puoi usare la cassa meno i post-Draft) e si pagano subito dopo; il portafoglio si paga solo se dopo la Lottery hai ancora i crediti, altrimenti appena li avrai.</p>`}
 
 /* ============ SALA TROFEI ============ */
 function vTrofei(){const S=(G.storia||[]).slice().reverse(),cnt={};(G.storia||[]).forEach(s=>{cnt[s.ordine[0]]=(cnt[s.ordine[0]]||0)+1});const P=roseBase()?po():null;
