@@ -170,29 +170,17 @@ Prezzi (75 prezzi fissati): la formula prezzo attuale (PR) sbaglia in mediana de
 ## Aggiornamento automatico settimanale (deciso il 26/10/2026, attivo da lunedì 2/11/2026)
 - I valori e i prezzi di Francesco sono la partenza; ogni lunedì l'app li sposta con la formula sopra in rapporto alla partenza
   (valore × F(oggi) ÷ F(partenza)), massimo ±15% a settimana.
-- PDK di riferimento = stagione in corso pesata partite/(partite+5) (dall’11/12/2026; prima +15) + storico (2025/26 peso 1, 2024/25 peso ½).
+- PDK di riferimento = stagione in corso pesata partite/(partite+15) + storico (2025/26 peso 1, 2024/25 peso ½). (L’11/12 era passato a +5, il 12/12 Francesco ha chiesto di tornare a +15.) Nella media della stagione in corso le ultime 15 partite pesano 1,5 volte le altre (`mediaRec`, dal 12/12/2026).
 - Età −7%/anno; infortuni −7,5% per stella sotto 2,5; minutaggio, efficienza e spazio non incidono.
 - Rookie e chi non ha storia NBA: fermi fino a 20 partite. Prezzi fissati: stessa percentuale del valore.
 - Ogni correzione manuale di Francesco diventa la nuova partenza di quel giocatore.
 
-## Forma più sveglia (12/12/2026, Francesco) — `valForma` / `valCap` in index.html
-- Stagione in corso: le ultime 10 partite pesano 1,5 volte le altre; dalla 6ª partita ogni punteggio è limitato a media ± 1,75 deviazioni.
-- Costanza: da −5% a +5% (coefficiente di variazione dei PDK, centro 0,46, × 0,3), dalla 8ª partita.
-- Minuti: ultime 5 contro media di stagione, fino a ±3% (× 0,15), dalla 8ª partita.
-- Tetto settimanale ±15%; ±20% alla 3ª settimana di fila nella stessa direzione con almeno 10 partite.
-- Stesse regole per i giocatori senza valore Dreamers (faAuto/faFormula).
-
-## Bonus giovani della lega Bleepers e scambi di riferimento (12/12/2026)
-- Il bonus giovani (bdream.js, `gioV`) premia il rookie che ha CONFERMATO di essere un fenomeno: rendimento (PDK 10→22, efficienza per ruolo solo in proporzione ai minuti) × responsabilità (minuti 18→30) × pedigree (prime 4 scelte pieno, poi −17% a scelta, minimo 30%). Al 2° anno conta anche la stagione da rookie. Massimo +55% (1° anno), +30% (2° anno), ridotto se il valore è già alto.
-- Correzioni a mano: Holmgren 1100 (4° anno, fragile), Mark Williams 550 (sempre infortunato; Gafford vale di più).
-- `tools/scambi_validati.json`: scambi giudicati da Francesco con l'esito giusto. Ogni modifica di valori o del cervello dei bot va rifatta su questi casi: l'esito deve restare quello (crediti ±30%). Principi che ne escono:
-  - un rookie top 4 che rende con minuti da titolare vale più di un veterano fragile di valore simile;
-  - un rookie efficiente ma dalla panchina non vale un secondo anno che da rookie ha già fatto cose da top;
-  - un giocatore sempre infortunato e incostante vale meno di uno sano di pari livello;
-  - il piano della squadra bot (vincere adesso / non smontare / rifondare) viene prima del guadagno: un «no» per il piano va bene anche se i valori le convengono;
-  - chi rifonda fa pagare caro i suoi giovani.
-
-## Fragili negli scambi (12/12/2026)
-- Il valore del giocatore resta quello; il VALORE DI SCAMBIO (bdream.js `mvT`) scende di FRAG_K = 9% per ogni stellina infortuni sotto 3 (`fragTr`).
-- Storia infortuni = `INF_STELLE`; chi non le ha: stima dalle ultime due stagioni (entrambe con almeno 15 minuti di media), 11 partite saltate = 5 stelle, 70 = 0; con una stagione sola nessuno sconto.
-- Taratura: Zion → Mobley (Bison ai Comets) deve costare 150-190 crediti (con la regola dei crediti 30 pieni + metà): risulta 165.
+## 12/12/2026 sera: ritorno ai valori dell’11/12 (decisione di Francesco)
+Annullate le modifiche fatte dopo l’11/12 sera su valori e scambi: stagione in corso +5 (torna +15), forma più sveglia (costanza, picchi, minuti, tetto ±20%),
+bonus giovani «conferma» della lega Bleepers (torna quello di prima), sconto negli scambi per i fragili, regola crediti 30 pieni + metà.
+Restano: le 19 correzioni manuali dell’11/12 e Holmgren 1100, Mark Williams 550 (12/12).
+Nuovo:
+- forma: le ultime 15 partite (partite, non giornate) pesano 1,5 volte nella media della stagione in corso;
+- Bleepers, con le persone vere i bot chiedono 2 punti di vantaggio in più (prima 1,5);
+- Bleepers, crediti dalle persone vere ai bot: ogni credito vale 1/1,25 per il bot → si paga circa il 25% in più a qualsiasi cifra.
+- `tools/scambi_validati.json` è stato giudicato con le regole poi annullate: gli esiti in crediti vanno ricontrollati, i «no» per il piano dei bot restano validi.
