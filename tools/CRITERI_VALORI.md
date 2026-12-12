@@ -182,5 +182,5 @@ Restano: le 19 correzioni manuali dell’11/12 e Holmgren 1100, Mark Williams 55
 Nuovo:
 - forma: le ultime 15 partite (partite, non giornate) pesano 1,5 volte nella media della stagione in corso;
 - Bleepers, con le persone vere i bot chiedono 2 punti di vantaggio in più (prima 1,5);
-- Bleepers, crediti dalle persone vere ai bot: ogni credito vale 1/1,25 per il bot → si paga circa il 25% in più a qualsiasi cifra.
+- Bleepers, crediti dalle persone vere ai bot: ogni credito vale 1/1,5 per il bot → si paga circa il 50% in più a qualsiasi cifra (tarato: Zion → Mobley circa 175, Edwards+Edey per Mitchell+Allen circa 55).
 - `tools/scambi_validati.json` è stato giudicato con le regole poi annullate: gli esiti in crediti vanno ricontrollati, i «no» per il piano dei bot restano validi.
