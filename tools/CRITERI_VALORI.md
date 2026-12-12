@@ -191,3 +191,8 @@ Prezzi (75 prezzi fissati): la formula prezzo attuale (PR) sbaglia in mediana de
   - un giocatore sempre infortunato e incostante vale meno di uno sano di pari livello;
   - il piano della squadra bot (vincere adesso / non smontare / rifondare) viene prima del guadagno: un «no» per il piano va bene anche se i valori le convengono;
   - chi rifonda fa pagare caro i suoi giovani.
+
+## Fragili negli scambi (12/12/2026)
+- Il valore del giocatore resta quello; il VALORE DI SCAMBIO (bdream.js `mvT`) scende di FRAG_K = 9% per ogni stellina infortuni sotto 3 (`fragTr`).
+- Storia infortuni = `INF_STELLE`; chi non le ha: stima dalle ultime due stagioni (entrambe con almeno 15 minuti di media), 11 partite saltate = 5 stelle, 70 = 0; con una stagione sola nessuno sconto.
+- Taratura: Zion → Mobley (Bison ai Comets) deve costare 150-190 crediti (con la regola dei crediti 30 pieni + metà): risulta 165.
