@@ -174,3 +174,10 @@ Prezzi (75 prezzi fissati): la formula prezzo attuale (PR) sbaglia in mediana de
 - Età −7%/anno; infortuni −7,5% per stella sotto 2,5; minutaggio, efficienza e spazio non incidono.
 - Rookie e chi non ha storia NBA: fermi fino a 20 partite. Prezzi fissati: stessa percentuale del valore.
 - Ogni correzione manuale di Francesco diventa la nuova partenza di quel giocatore.
+
+## Forma più sveglia (12/12/2026, Francesco) — `valForma` / `valCap` in index.html
+- Stagione in corso: le ultime 10 partite pesano 1,5 volte le altre; dalla 6ª partita ogni punteggio è limitato a media ± 1,75 deviazioni.
+- Costanza: da −5% a +5% (coefficiente di variazione dei PDK, centro 0,46, × 0,3), dalla 8ª partita.
+- Minuti: ultime 5 contro media di stagione, fino a ±3% (× 0,15), dalla 8ª partita.
+- Tetto settimanale ±15%; ±20% alla 3ª settimana di fila nella stessa direzione con almeno 10 partite.
+- Stesse regole per i giocatori senza valore Dreamers (faAuto/faFormula).

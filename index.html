@@ -5320,8 +5320,22 @@ const valScatto=(d0,i)=>{const t=d0+i*VAL_SETT-6*36e5;return t-valRomeOff(t)};/*
 function valK(d0,now){let k=Math.floor((now-d0+12*36e5)/VAL_SETT);if(k>=0&&valScatto(d0,k)>now)k--;return k}
 function valDt(s){const[g,m]=s.split("/").map(Number);return Date.UTC(m>=7?2026:2027,m-1,g)}/* PARTITE = stagione 2026/27, data USA */
 function valBaseStorica(n){let num=0,den=0;for(const[sz,wk]of[["2025/26",1],["2024/25",.5]]){const a=(STAGIONI[sz]||{})[n]||[];if(!a.length)continue;const w=wk*Math.min(1,a.length/20);num+=w*a.reduce((s,x)=>s+(+x[3]||0),0)/a.length;den+=w}return den?num/den:null}
-function valPdkRif(n,cut){const g=(PARTITE[n]||[]).filter(x=>valDt(x[0])<=cut),b=valBaseStorica(n);const c=g.length?g.reduce((s,x)=>s+(+x[3]||0),0)/g.length:null;
-  if(b==null)return c==null?null:{p:c,g:g.length,nuovo:1};if(c==null)return{p:b,g:0};const w=g.length/(g.length+5);return{p:w*c+(1-w)*b,g:g.length}} /* (11/12/2026, Francesco) la stagione in corso pesa g/(g+5) (prima g/(g+15)): conta di più quello che il giocatore fa adesso; tetto settimanale ±15% invariato */
+/* (12/12/2026, Francesco) FORMA PIÙ SVEGLIA, stessa regola per Dreamers e Bleepers:
+   1) le ultime VF_REC partite della stagione pesano VF_RECW volte le altre;
+   2) COSTANZA: chi balla poco vale di più (da −5% a +5%; coefficiente di variazione mediano dei giocatori ≈ 0,46);
+   3) niente picchi: dalla 6ª partita ogni punteggio conta al massimo fino a media ± 1,75 deviazioni;
+   4) tetto settimanale ±15%, ±20% alla 3ª settimana di fila nella stessa direzione (con almeno 10 partite) — valCap, usato da valAuto e faAuto;
+   5) MINUTI: se nelle ultime 5 il minutaggio è salito (o sceso) rispetto alla stagione, fino a ±3%. */
+const VF_REC=10,VF_RECW=1.5,VF_CV0=.46,VF_CVK=.3;
+function valForma(P){const g=P.length;if(!g)return null;const xs=P.map(x=>+x[0]||0),m0=xs.reduce((a,v)=>a+v,0)/g,sd=Math.sqrt(xs.reduce((a,v)=>a+(v-m0)**2,0)/g),lo=g>=6?m0-1.75*sd:-1e9,hi=g>=6?m0+1.75*sd:1e9;
+  let num=0,den=0;xs.forEach((x,i)=>{const w=i>=g-VF_REC?VF_RECW:1;num+=w*Math.max(lo,Math.min(hi,x));den+=w});
+  let cf=1,mf=1;if(g>=8&&m0>5)cf=Math.max(.95,Math.min(1.05,1+(VF_CV0-sd/m0)*VF_CVK));
+  if(g>=8){const mS=P.reduce((a,x)=>a+(+x[1]||0),0)/g,m5=P.slice(-5).reduce((a,x)=>a+(+x[1]||0),0)/Math.min(5,g);if(mS>5)mf=Math.max(.97,Math.min(1.03,1+.15*(m5/mS-1)))}
+  return{c:num/den,cf,mf,g}}
+const valFx=(r,eta,inj)=>valF(r.p,eta,inj)*(r.cf||1)*(r.mf||1);
+function valCap(st,v,t,g){const d=t>v*1.02?1:t<v*.98?-1:0;st.run=d&&d===st.d?st.run+1:(d?1:0);st.d=d;const c=st.run>=3&&g>=10?.2:.15;return Math.min(v*(1+c),Math.max(v*(1-c),t))}
+function valPdkRif(n,cut){const g=(PARTITE[n]||[]).filter(x=>valDt(x[0])<=cut),b=valBaseStorica(n);const F=valForma(g.map(x=>[+x[3]||0,+x[2]||0])),c=F?F.c:null,X=F&&b!=null?{cf:F.cf,mf:F.mf}:{};
+  if(b==null)return c==null?null:{p:c,g:g.length,nuovo:1};if(c==null)return{p:b,g:0};const w=g.length/(g.length+5);return Object.assign({p:w*c+(1-w)*b,g:g.length},X)} /* (11/12/2026) stagione pesata g/(g+5); (12/12) forma più sveglia: valForma */
 function valEta(n,t){const d=NASCITA[n];if(!d)return 25;return(t-Date.parse(d+"T00:00:00Z"))/(365.25*864e5)}
 /* (764) peso infortuni 0,925 → 0,80 per stellina sotto 2,5: i report dei GM (Valutazione, 31/10) danno sconti dichiarati di ~58% sotto 1,5 stelle e ~41% tra 1,5 e 2,5,
    contro il 5% sopra 2,5 (soglia confermata). 0,80 ne prende circa metà: 1 stella = −28%, 2 stelle = −11%. Conta solo quando le stelle cambiano rispetto a VAL_BASE. */
@@ -5375,13 +5389,13 @@ function valAuto(n,now){const V0=VAL_MAN[n];if(V0==null)return null;const B=VAL_
   try{const dal=(typeof INJ_STORIA!=="undefined")&&INJ_STORIA[n];if(dal&&injNow<B[1]){const kk=dm=>{const[d,m]=String(dm).split("/").map(Number);return(m>=8?m:m+12)*100+d},k0=kk(dal);
     const back=((typeof PARTITE!=="undefined"&&PARTITE[n])||[]).some(r=>r&&typeof r[0]==="string"&&/^\d{2}\/\d{2}$/.test(r[0])&&+r[2]>0&&kk(r[0])>k0);if(!back)injNow=B[1]}}catch(e){}try{injNow=Math.max(0,injNow-injRic(n))/* (916) infortuni ricorrenti in stagione */}catch(e){}let F0=null,v=V0;
   const anno=rkAnno(n),PG=anno<=2?(PARTITE[n]||[]).map(x=>[valDt(x[0]),+x[3]||0,+x[2]||0]).sort((a,b)=>a[0]-b[0]):null;
-  let VB=V0;for(let i=0;i<=k;i++){const cut=valCut(d0,i),r0=valPdkRif(n,cut),r=r0&&PG?(()=>{const G=PG.filter(x=>x[0]<=cut),wc=r0.nuovo?1:r0.g/(r0.g+5);return Object.assign({},r0,{p:rkMix(n,G,cut,rkForma(G,r0.p,wc),anno)})})():r0;/* (9/12/2026) rookie e secondo anno: efficienza per ruolo (rkMix) */
+  let VB=V0;const CAPS={d:0,run:0};for(let i=0;i<=k;i++){const cut=valCut(d0,i),r0=valPdkRif(n,cut),r=r0&&PG?(()=>{const G=PG.filter(x=>x[0]<=cut),wc=r0.nuovo?1:r0.g/(r0.g+5);return Object.assign({},r0,{p:rkMix(n,G,cut,rkForma(G,r0.p,wc),anno)})})():r0;/* (9/12/2026) rookie e secondo anno: efficienza per ruolo (rkMix) */
     /* (1598) valore forzato a mano in quella settimana: vale anche se il giocatore è «in attesa» (nuovo o poche partite) */
-    if(i>0&&VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;out.attesa=false;if(r)F0=valF(r.p,valEta(n,cut),injNow);continue}
+    if(i>0&&VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;out.attesa=false;if(r)F0=valFx(r,valEta(n,cut),injNow);continue}
     if(!r)continue;
-    if(F0==null){if((rk||r.nuovo)&&r.g<VAL_RK_G){out.attesa=true;continue}out.attesa=false;if(rk||r.nuovo){F0=VB/faValK()/* (9/12/2026) rookie: contano anche le prime partite, il valore va verso la formula (prestazioni, età, infortuni) */}else{F0=valF(r.p,valEta(n,cut),i===0?B[1]:injNow);continue}}
-    let t=VB*valF(r.p,valEta(n,cut),injNow)/F0;if(rk||r.nuovo)t=Math.pow(VB,RK_POT)*Math.pow(t,1-RK_POT);/* rookie: metà potenziale (partenza), metà formula */
-    v=Math.min(v*1.15,Math.max(v*.85,t));if(VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;F0=valF(r.p,valEta(n,cut),injNow)/* da qui il calcolo riparte da questo valore */}}
+    if(F0==null){if((rk||r.nuovo)&&r.g<VAL_RK_G){out.attesa=true;continue}out.attesa=false;if(rk||r.nuovo){F0=VB/faValK()/* (9/12/2026) rookie: contano anche le prime partite, il valore va verso la formula (prestazioni, età, infortuni) */}else{F0=valFx(r,valEta(n,cut),i===0?B[1]:injNow);continue}}
+    let t=VB*valFx(r,valEta(n,cut),injNow)/F0;if(rk||r.nuovo)t=Math.pow(VB,RK_POT)*Math.pow(t,1-RK_POT);/* rookie: metà potenziale (partenza), metà formula */
+    v=valCap(CAPS,v,t,r.g);if(VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){v=VAL_FORZA[n][i];VB=v;F0=valFx(r,valEta(n,cut),injNow)/* da qui il calcolo riparte da questo valore */}}
   out.v=v;return out}
 const VAL_INFO={};
 /* (878) REGISTRO DEI VALORI (dal 01/11/2026): ogni modifica al valore di un giocatore.
@@ -5468,18 +5482,18 @@ function faSG(T,cs){if(T.sg[cs]!=null)return T.sg[cs];const c=Object.values(T.M)
 function faBase(n){const x=FA.find(r=>r[0]===n);if(x){const S=x[4]||{};let num=0,den=0;for(const[z,wk]of[["25/26",1],["24/25",.5]]){const a=S[z];if(!a||!a[0])continue;const w=wk*Math.min(1,a[0]/20);num+=w*a[2];den+=w}return den?num/den:null}
   try{return valBaseStorica(n)}catch(e){return null}}
 /* valore della formula di un giocatore con le partite fino a cs (data USA) */
-function faFormula(n,cs,ms,T,b){const L=(T.M[tvNm(n)]||[]).filter(x=>x[0]<=cs),g=L.length,cp=g?L.reduce((a,x)=>a+x[1],0)/g:null;if(b==null&&cp==null)return null;
-  let p=b==null?cp:cp==null?b:(g/(g+5))*cp+(1-g/(g+5))*b;if(g||b!=null){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+5)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
+function faFormula(n,cs,ms,T,b){const L=(T.M[tvNm(n)]||[]).filter(x=>x[0]<=cs),g=L.length,FX=valForma(L.map(x=>[x[1],x[2]||0])),cp=FX?FX.c:null;/* (12/12/2026) forma più sveglia: valForma */if(b==null&&cp==null)return null;
+  let p=b==null?cp:cp==null?b:(g/(g+5))*cp+(1-g/(g+5))*b;if(g||b!=null){const G=L.map(x=>[Date.parse(x[0]+"T00:00:00Z"),x[1],x[2]||0]),an=b==null?1:rkAnno(n);if(an<=2)p=rkMix(n,G,Date.parse(cs+"T00:00:00Z"),rkForma(G,p,b==null?1:g/(g+5)),an)}/* rookie e secondo anno: efficienza per ruolo (rkMix) */let v=faValK()*valF(p,valEta(n,ms),INF_STELLE[n]??2.5);v*=faIni(n,ms,b==null?L:null);if(FX&&b!=null)v*=FX.cf*FX.mf;const SG=faSG(T,cs);if(SG>=10)v*=g?.75+.25*Math.min(1,g/(SG*.6)):.6;return{v,g,nuovo:b==null}}
 const FA_AC={};
 function faAuto(n,now){now=now||Date.now();const T=faTG(),d0=Date.parse(VAL_ORIGINE+"T00:00:00Z"),kn=valK(d0,now),key=kn+"|"+T.key;if(FA_AC[n]&&FA_AC[n].key===key)return FA_AC[n].r;
   let r=null;try{
   if(FA_FUORI.has(n)||(T.ok&&!(T.M[tvNm(n)]||[]).length&&FA.some(x=>x[0]===n)&&!faInNBA(n)))r={v:FA_MIN,fuori:1,hist:[]};
   else if(!T.ok){const p=faPdkRif(n);r=p==null?null:{v:valRound(faValK()*valF(p,valEta(n,now),INF_STELLE[n]??2.5)),hist:[]}}
-  else{const b=faBase(n);let v=null,fm=1;const hist=[];
+  else{const b=faBase(n);let v=null,fm=1;const hist=[],CAPS={d:0,run:0};
     for(let i=0;i<=Math.max(0,kn);i++){const ms=valCut(d0,i),cs=faCutS(ms),f=faFormula(n,cs,ms,T,b);if(!f)continue;
       if(i>0&&VAL_FORZA[n]&&VAL_FORZA[n][i]!=null){const a=v;v=VAL_FORZA[n][i];fm=v/Math.max(1,f.v);if(a!=null&&valRound(a)!==valRound(v))hist.push({k:i,t:valScatto(d0,i),da:valRound(a),a:valRound(v)});continue}/* (11/12/2026) valore forzato a mano: da qui la formula riparte in proporzione */
       if(v==null){if(f.nuovo&&f.g<VAL_RK_G)continue;v=f.v;continue}
-      const a=v;v=Math.min(v*1.15,Math.max(v*.85,f.v*fm));if(valRound(a)!==valRound(v))hist.push({k:i,t:valScatto(d0,i),da:valRound(a),a:valRound(v)})}
+      const a=v;v=valCap(CAPS,v,f.v*fm,f.g);if(valRound(a)!==valRound(v))hist.push({k:i,t:valScatto(d0,i),da:valRound(a),a:valRound(v)})}
     if(v==null){const f=faFormula(n,"9999-12-31",now,T,b);r=f?{v:valRound(f.v),attesa:1,hist:[]}:null}else r={v:valRound(v),hist}}
   }catch(e){r=null}
   FA_AC[n]={key,r};return r}
