@@ -7013,7 +7013,7 @@ function vista(){if(BD_OUT){BD_OUT=0;if(SV().list.length){BDV.tab="salvi";BDV.pl
   if(BDV.gm)setTimeout(()=>{try{const w=document.querySelector(".bdgmw"),p=w&&w.firstChild,b=document.querySelector('.bdroom .cdnav [data-cd="gmenu"]');if(!p||!b)return;const W=w.getBoundingClientRect(),r=b.getBoundingClientRect(),wd=Math.max(r.width,190);p.style.minWidth=wd+"px";p.style.left=Math.max(0,Math.min(r.left-W.left+r.width/2-wd/2,W.width-wd))+"px"}catch(e){}},0);
   const DTH=typeof CNT!=="undefined"&&CNT?0:(typeof DR!=="undefined"?DR.th:0);
   try{ltRookie()}catch(e){}let body="";try{body=BDV.tab==="salvi"||!SAVE&&BDV.tab!=="reg"?vSalvi():!N&&BDV.tab!=="reg"?vNuova():BDV.pl?vPlayer(BDV.pl):BDV.sq&&roseBase()?vSquadra(BDV.sq):BDV.open?vDuel():({home:vHome,chat:vChat,turno:vTurno,cal:vCal,cla:vCla,po:vPO,stat:vStat,fa:vFA,merc:vMerc,calc:()=>{BDV.tab="stat";BDV.stat="val";return stValori()},tv:vTVb,cassa:vCassa,trofei:vTrofei2,lot:vLot,draft:vDraft,reg:vReg,gest:vGest}[BDV.tab]||vHome)()}catch(e){console.error(e);body=`<div class="cempty">Errore: ${H(e.message)}</div>`}
-  body=tmAliasTxt(body);
+  if(!(BDV.tab==="salvi"||!SAVE&&BDV.tab!=="reg"))body=tmAliasTxt(body);/* (12/12) la lista salvataggi ha già la grafica giusta per ognuno */
   const of=G&&ME?(G.offerte||[]).filter(o=>o.stato==="aperta").length:0,ast=G&&G.base?unreadLive():0,chu=G&&G.base?unreadAll():0,toast=G&&G.base?toastHtml():"";
   {const f2=()=>{try{const l=document.querySelector(".bdwa:not(.thr)");document.body.classList.toggle("bdchatbg",!!l&&cur==="bdream");document.documentElement.classList.toggle("bdchatbg",!!l&&cur==="bdream");if(l){const pr=l.closest(".bdroom"),ex=pr?document.documentElement.scrollHeight-(pr.getBoundingClientRect().bottom+scrollY):0;l.style.minHeight=Math.max(200,innerHeight-(l.getBoundingClientRect().top+scrollY)-Math.max(0,ex))+"px"}}catch(e){}};try{queueMicrotask(f2)}catch(e){}setTimeout(f2,0)}
   /* la chat si sistema PRIMA che lo schermo venga ridisegnato (niente tremolio): altezza giusta e ultimo messaggio in vista nello stesso istante in cui compare */
@@ -7031,11 +7031,11 @@ function vSalvi(){const x=SV();
   return`${HDR(x.list.length?"Scegli la partita":"Bleepers",`<em>${x.list.length} ${x.list.length===1?"salvataggio":"salvataggi"}</em>`)}
   ${x.list.length?`<button class="cdbtn" data-cd="svnew" style="margin-bottom:10px">＋ Nuova partita</button><h4 class="drplh">Continua un salvataggio<span>${x.list.length}</span></h4>`:""}
   <p class="note cdsvn">Ogni salvataggio è una dinastia a sé, salvata su questo telefono: scegli quante squadre (da 8 a 16) e quale guidare, fai il draft a crediti contro i GM bot e la lega va avanti da sola con le partite NBA vere, anno dopo anno.</p>
-  <div class="cdsvl">${x.list.slice().reverse().map(y=>{const g=ls(gKey(y.id))||{cfg:{}},io=g.cfg&&g.cfg.io,ok=io&&T16[io],on=SAVE&&SAVE.id===y.id;
+  <div class="cdsvl">${x.list.slice().reverse().map(y=>{const g=ls(gKey(y.id))||{cfg:{}},io=g.cfg&&g.cfg.io;tmAlias(g,y.nome);const ok=io&&T16[io],on=SAVE&&SAVE.id===y.id;
     const st=!ok?"Lega da creare":!g.base?(g.ds?`Draft in corso`:"Draft da fare"):`${g.cfg.teams.length} squadre · anno ${g.cfg.anno} · stagione ${H(g.cfg.season)}${(g.storia||[]).length?` · ${(g.storia||[]).filter(s=>s.ordine[0]===io).length} 🏆`:""}`;
     return`<div class="cdsv${on?" on":""}" style="--tc:${ok?TM[io].bg:"#475569"}">${ok?lg(io):`<span class="cdsvq">?</span>`}<div class="cdsvi"><b>${H(y.nome)}</b><small>${ok?TM[io].name+" · ":""}${st}</small><small>creata il ${new Date(y.ts).toLocaleDateString("it-IT")}</small></div>
       <div class="cdsvb">${on?`<button data-cd="tab" data-k="home">Continua ›</button>`:`<button data-cd="svgo" data-id="${y.id}">Gioca ›</button>`}<button class="alt" data-cd="svren" data-id="${y.id}">Rinomina</button><button class="alt del" data-cd="svdel" data-id="${y.id}">Elimina</button>${(()=>{const c=svPrep(y.id);return`<button class="alt cp" data-cd="svcp" data-id="${y.id}"${c?"":" disabled"}>${c?(SVP[y.id]&&Date.now()-(SVP[y.id].ok||0)<6000?"✅ Prompt copiato":"📋 Copia prompt"):"Preparo il prompt…"}</button>`})()}</div>
-      <details class="cdsvu"><summary>📥 Aggiorna con un prompt</summary><p class="note">Incolla il prompt (BLEEPERS · SALVATAGGIO …) che ti ha rimandato Claude o che hai copiato da un altro telefono: questo salvataggio viene sostituito da quello del prompt.</p><textarea id="svu_${y.id}" rows="3" placeholder="Incolla qui il prompt…" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><button class="cdbtn" data-cd="svupd" data-id="${y.id}">Aggiorna «${H(y.nome)}»</button></details></div>`}).join("")||`<div class="cempty">Nessuna dinastia: creane una per iniziare.</div>`}</div>
+      <details class="cdsvu"><summary>📥 Aggiorna con un prompt</summary><p class="note">Incolla il prompt (BLEEPERS · SALVATAGGIO …) che ti ha rimandato Claude o che hai copiato da un altro telefono: questo salvataggio viene sostituito da quello del prompt.</p><textarea id="svu_${y.id}" rows="3" placeholder="Incolla qui il prompt…" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><button class="cdbtn" data-cd="svupd" data-id="${y.id}">Aggiorna «${H(y.nome)}»</button></details></div>`}).join("")+(tmAlias(),"")||`<div class="cempty">Nessuna dinastia: creane una per iniziare.</div>`}</div>
   ${x.list.length?"":`<button class="cdbtn" data-cd="svnew">＋ Nuova partita</button>`}${lbCard()}${uffEntraCard()}`}
 
 /* ---------- nuova lega: quante squadre e chi sei ---------- */
@@ -9486,9 +9486,12 @@ function cdCrea(C){const T=DRK.slice();let k=1;for(;k<DR_REG;k++){if(!drWeek(k).
    che può fare) ma si vede con nome, colori, logo, maglie e voce di un'altra. Solo grafica: i dati della lega non cambiano. */
 const TM_ALIAS={772517142:{INV:"TWI"}};
 let TMA_BK=null;
-function tmAlias(){try{const tabs={T16,LURL,LURS,EST,LSTY,WM,JSTY,CSTY,VOICE,CVBACK,CVTIC,TEMGM,KIT,KSWAP};
+/* (12/12/2026, Francesco) vale SOLO per la lega Dinastia 5 (nome della lega o del salvataggio), non per gli altri salvataggi
+   con lo stesso codice (es. «Bleepers»), dove gli Aliens restano Aliens */
+function tmAliasDi(g,nome){try{const A=g&&g.cfg&&TM_ALIAS[+g.cfg.seed];if(!A)return null;const re=/dinastia\s*5\b/i;return re.test(g.nome||"")||re.test(nome||"")?A:null}catch(e){return null}}
+function tmAlias(g,nome){try{const tabs={T16,LURL,LURS,EST,LSTY,WM,JSTY,CSTY,VOICE,CVBACK,CVTIC,TEMGM,KIT,KSWAP};
   if(TMA_BK){for(const k in TMA_BK)for(const t in TMA_BK[k]){const v=TMA_BK[k][t];if(v===undefined)delete tabs[k][t];else tabs[k][t]=v}TMA_BK=null}
-  const A=G&&G.cfg&&TM_ALIAS[+G.cfg.seed];if(!A)return;TMA_BK={};
+  const A=g===undefined?tmAliasDi(G,typeof SAVE!=="undefined"&&SAVE?SAVE.nome:""):tmAliasDi(g,nome);if(!A)return;TMA_BK={};
   for(const k in tabs){TMA_BK[k]={};for(const t in A){const s=A[t];TMA_BK[k][t]=tabs[k][t];if(tabs[k][s]===undefined)delete tabs[k][t];else tabs[k][t]=k==="T16"?Object.assign({},tabs[k][s]):tabs[k][s]}}}catch(e){}}
 tmAlias();
 /* i testi già scritti (notizie, chat) col vecchio nome: a schermo diventano il nuovo */
