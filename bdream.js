@@ -7272,7 +7272,7 @@ function vDuel(){const[k,a,b]=BDV.open,W=week(k),A=squadra(k,a,W),B=squadra(k,b,
   const cardP=(x,t,slot)=>{if(!x)return`<div class="du du-vuoto"><span>Posto vuoto</span><b>${W.closed?"0,0":""}</b></div>`;const o=PL[x.n]||{r:"",nba:""},S=sett(x.n,W),gi=S.filter(Boolean),fatte=gi.filter(y=>y.fin).length;
     const wk=S.map(y=>{if(!y)return"";const gg=GG[wd(y.d)];if(y.v!=null)return`<span class="duw dug ${lvl(y.v)}${y.lv?" lv":""}" title="${H(y.opp)}"><i>${gg}</i><b>${f1(y.v)}</b></span>`;if(y.st==="P")return`<span class="duw dun0" title="${H(y.opp)} · rinviata"><i>${gg}</i><b>RINV</b></span>`;if(y.fin||y.ng)return`<span class="duw dun0" title="${H(y.opp)} · non ha giocato"><i>${gg}</i><b>NG</b></span>`;return`<span class="duw duu${y.lv?" lv":""}" title="${H(y.oppN)} · ${y.ora}"><i>${gg}</i><b>${H(y.opp)}</b></span>`}).join("");
     const dfin=gi.length>0&&fatte===gi.length&&!gi.some(y=>y.lv),cp=x.cal?"media":x.e==null?(W.closed?"NG":x.inj?"infort.":"attesa"):"";
-    return`<div class="du ${slot} ru-${o.r||"x"}${dfin?" fin":""}" data-rn="${RN[o.r]||""}"><div class="duh"><div class="dul"><span class="duj" data-cd="pl" data-n="${H(x.n)}" role="link" style="cursor:pointer">${maglia(t,x.n,t===b?"T":"C")}</span><span class="dufl"></span></div><div class="dur"><div class="dun"><b title="${H(x.n)}">${H(typeof duNm==="function"?duNm(x.n):nomeB(x.n))}</b><small>${RS[o.r]||""} · ${H(o.nba)}</small></div>
+    return`<div class="du ${slot} ru-${o.r||"x"}${dfin?" fin":""}" data-rn="${RN[o.r]||""}"><div class="duh"><div class="dul"><span class="duj" data-cd="pl" data-n="${H(x.n)}" role="link" style="cursor:pointer">${maglia(t,x.n,t===b&&!KSWAP[t]?"T":"C")}</span><span class="dufl"></span></div><div class="dur"><div class="dun"><b title="${H(x.n)}">${H(typeof duNm==="function"?duNm(x.n):nomeB(x.n))}</b><small>${RS[o.r]||""} · ${H(o.nba)}</small></div>
       <div class="dus"><span style="color:#fff!important;-webkit-text-fill-color:#fff!important" class="pdkx ${slot==="cap"&&x.f!=null?"dugold":x.e==null?"na":lvl(x.e)} dubig"><b>${(slot==="cap"||slot==="half")&&x.f!=null?f1(x.f):x.e==null?"—":f1(x.e)}</b>${cp?`<i>${cp}</i>`:""}</span></div></div></div>
       <div class="duwk">${wk||`<span class="duw none"><i>${x.cal?"punteggio medio":"nessuna partita"}</i></span>`}</div><div class="duf">${fatte}/${gi.length} partite giocate</div></div>`};
   const sez=[["cap","Capitano ×1,5",0,1],["full","Punteggio pieno",1,6],["half","Panchina · ½",6,10]];let r1="",r2="";
@@ -9071,7 +9071,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="ij"){BDV.ij=BDV.ij===d.t?null:d.t;top=false}
   else if(a==="team"){BDV.sq=d.t;BDV.sqkit=null;BDV.sqk=null;BDV.pl=null;BDV.open=null}
   else if(a==="sqx"){BDV.sq=null;BDV.sqkit=null}
-  else if(a==="sqkit"){const k=Math.max(k0(),Math.min(NT,BDV.sqk||kNow())),p=pairs(k).find(x=>x.includes(BDV.sq)),c0=BDV.sqkit||(p&&p[1]===BDV.sq?"T":"C");BDV.sqkit=c0==="T"?"C":"T";top=false}
+  else if(a==="sqkit"){const k=Math.max(k0(),Math.min(NT,BDV.sqk||kNow())),p=pairs(k).find(x=>x.includes(BDV.sq)),c0=BDV.sqkit||(p&&p[1]===BDV.sq&&!KSWAP[BDV.sq]?"T":"C");BDV.sqkit=c0==="T"?"C":"T";top=false}
   else if(a==="sqk"){BDV.sqk=Math.max(k0(),Math.min(NT,(BDV.sqk||kNow())+ +d.d));top=false}
   else if(a==="sqk0"){BDV.sqk=null;top=false}
   else if(a==="svnew"){svNuovo();BDV.tab="home";BDV.nl=null;BDV.msg={ok:1,t:`Nuova dinastia creata: <b>${H(SAVE.nome)}</b>. Scegli quante squadre e chi guidare.`}}
