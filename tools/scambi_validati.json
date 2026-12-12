@@ -1,0 +1,28 @@
+{
+  "_nota": "Scambi di prova giudicati da Francesco (Dinastia 5, lega 772517142, Twisters = INV che propone al bot). Servono da metro: a ogni modifica di valori o del cervello dei bot si rifanno questi scambi e l'esito deve restare quello atteso. esito: 'no' = il bot rifiuta qualunque cifra; 'paga N' = crediti minimi che deve aggiungere INV (±30%); 'riceve N' = il bot accetta e dà fino a N crediti (±30%); 'pari' = accetta senza crediti.",
+  "casi": [
+    {"d":"12/12/2026","bot":"MUS","dai":["Tyler Herro"],"ricevi":["Amen Thompson"],"esito":"paga 385","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"COM","dai":["Caleb Wilson"],"ricevi":["Chet Holmgren"],"esito":"pari","giudizio":"Wilson (rookie top 4 confermato) vale chiaramente più di Holmgren (4° anno, fragile): Holmgren −100"},
+    {"d":"12/12/2026","bot":"CRA","dai":["Darius Acuff Jr."],"ricevi":["Stephon Castle"],"esito":"no","giudizio":"giusto: Castle fenomeno già assodato"},
+    {"d":"12/12/2026","bot":"JAC","dai":["Daniel Gafford"],"ricevi":["Mark Williams"],"esito":"riceve 45","giudizio":"Gafford vale più di Mark Williams (sempre infortunato, incostante)"},
+    {"d":"12/12/2026","bot":"FLA","dai":["Jaden McDaniels"],"ricevi":["Jaylen Brown"],"esito":"paga 130","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"GIL","dai":["Joan Beringer","Daniel Gafford"],"ricevi":["Paul Reed","Walker Kessler"],"esito":"no","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"OWL","dai":["Meleek Thomas"],"ricevi":["Mikel Brown Jr."],"esito":"no","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"VOO","dai":["Caleb Wilson"],"ricevi":["Matas Buzelis"],"esito":"riceve 60","giudizio":"giusto: il bot ci deve guadagnare"},
+    {"d":"12/12/2026","bot":"KAN","dai":["Darius Acuff Jr.","Jaden McDaniels"],"ricevi":["Keyonte George","Brandon Miller"],"esito":"riceve 180","giudizio":"275 era troppo: Acuff sopravvalutato (punti scambio ~1400)"},
+    {"d":"12/12/2026","bot":"SCO","dai":["Brayden Burries"],"ricevi":["Kon Knueppel"],"esito":"paga 135","giudizio":"Knueppel (rookie top già fatto) vale più di Burries (panchina, pochi minuti): mai alla pari"},
+    {"d":"12/12/2026","bot":"BIS","dai":["Danny Wolf"],"ricevi":["Zaccharie Risacher"],"esito":"riceve 40","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"OWL","dai":["Caleb Wilson"],"ricevi":["AJ Dybantsa"],"esito":"no","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"SCO","dai":["Darius Acuff Jr."],"ricevi":["Darryn Peterson"],"esito":"paga 200","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"BIS","dai":["Jaden McDaniels"],"ricevi":["Zion Williamson"],"esito":"paga 90","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"JAC","dai":["Tyler Herro"],"ricevi":["Jalen Brunson"],"esito":"no","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"VOO","dai":["Ayo Dosunmu"],"ricevi":["Anthony Black"],"esito":"paga 70","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"KAN","dai":["Daniel Gafford"],"ricevi":["Dereck Lively II"],"esito":"riceve 60","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"MTH","dai":["Brayden Burries"],"ricevi":["Darius Garland"],"esito":"no","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"COM","dai":["Darius Acuff Jr.","Daniel Gafford"],"ricevi":["Immanuel Quickley","Donovan Clingan"],"esito":"no","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"CRA","dai":["Meleek Thomas","Allen Graves"],"ricevi":["Derrick White","De'Andre Hunter"],"esito":"no","giudizio":"giusto anche se il bot ci guadagnerebbe: prima viene il piano della squadra"},
+    {"d":"12/12/2026","bot":"MUS","dai":["Joan Beringer"],"ricevi":["Ace Bailey"],"esito":"no","giudizio":"giusto anche se il bot ci guadagnerebbe: prima viene il piano della squadra"},
+    {"d":"12/12/2026","bot":"SPU","dai":["Jaden McDaniels"],"ricevi":["Michael Porter Jr."],"esito":"paga 15","giudizio":"giusto"},
+    {"d":"12/12/2026","bot":"DRA","dai":["Brayden Burries","Joan Beringer"],"ricevi":["VJ Edgecombe","Jaime Jaquez Jr."],"esito":"paga 305","giudizio":"giusto"}
+  ]
+}

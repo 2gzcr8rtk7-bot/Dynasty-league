@@ -181,3 +181,13 @@ Prezzi (75 prezzi fissati): la formula prezzo attuale (PR) sbaglia in mediana de
 - Minuti: ultime 5 contro media di stagione, fino a ±3% (× 0,15), dalla 8ª partita.
 - Tetto settimanale ±15%; ±20% alla 3ª settimana di fila nella stessa direzione con almeno 10 partite.
 - Stesse regole per i giocatori senza valore Dreamers (faAuto/faFormula).
+
+## Bonus giovani della lega Bleepers e scambi di riferimento (12/12/2026)
+- Il bonus giovani (bdream.js, `gioV`) premia il rookie che ha CONFERMATO di essere un fenomeno: rendimento (PDK 10→22, efficienza per ruolo solo in proporzione ai minuti) × responsabilità (minuti 18→30) × pedigree (prime 4 scelte pieno, poi −17% a scelta, minimo 30%). Al 2° anno conta anche la stagione da rookie. Massimo +55% (1° anno), +30% (2° anno), ridotto se il valore è già alto.
+- Correzioni a mano: Holmgren 1100 (4° anno, fragile), Mark Williams 550 (sempre infortunato; Gafford vale di più).
+- `tools/scambi_validati.json`: scambi giudicati da Francesco con l'esito giusto. Ogni modifica di valori o del cervello dei bot va rifatta su questi casi: l'esito deve restare quello (crediti ±30%). Principi che ne escono:
+  - un rookie top 4 che rende con minuti da titolare vale più di un veterano fragile di valore simile;
+  - un rookie efficiente ma dalla panchina non vale un secondo anno che da rookie ha già fatto cose da top;
+  - un giocatore sempre infortunato e incostante vale meno di uno sano di pari livello;
+  - il piano della squadra bot (vincere adesso / non smontare / rifondare) viene prima del guadagno: un «no» per il piano va bene anche se i valori le convengono;
+  - chi rifonda fa pagare caro i suoi giovani.
