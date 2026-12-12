@@ -9486,9 +9486,8 @@ function cdCrea(C){const T=DRK.slice();let k=1;for(;k<DR_REG;k++){if(!drWeek(k).
    che può fare) ma si vede con nome, colori, logo, maglie e voce di un'altra. Solo grafica: i dati della lega non cambiano. */
 const TM_ALIAS={772517142:{INV:"TWI"}};
 let TMA_BK=null;
-/* (12/12/2026, Francesco) vale SOLO per la lega Dinastia 5 (nome della lega o del salvataggio), non per gli altri salvataggi
-   con lo stesso codice (es. «Bleepers»), dove gli Aliens restano Aliens */
-function tmAliasDi(g,nome){try{const A=g&&g.cfg&&TM_ALIAS[+g.cfg.seed];if(!A)return null;const re=/dinastia\s*5\b/i;return re.test(g.nome||"")||re.test(nome||"")?A:null}catch(e){return null}}
+/* (12/12/2026) vale per ogni salvataggio della lega Dinastia 5 (stesso codice, anche se rinominato, es. «Bleepers»); gli altri salvataggi restano come sono */
+function tmAliasDi(g,nome){try{return g&&g.cfg&&TM_ALIAS[+g.cfg.seed]||null}catch(e){return null}}
 function tmAlias(g,nome){try{const tabs={T16,LURL,LURS,EST,LSTY,WM,JSTY,CSTY,VOICE,CVBACK,CVTIC,TEMGM,KIT,KSWAP};
   if(TMA_BK){for(const k in TMA_BK)for(const t in TMA_BK[k]){const v=TMA_BK[k][t];if(v===undefined)delete tabs[k][t];else tabs[k][t]=v}TMA_BK=null}
   const A=g===undefined?tmAliasDi(G,typeof SAVE!=="undefined"&&SAVE?SAVE.nome:""):tmAliasDi(g,nome);if(!A)return;TMA_BK={};
