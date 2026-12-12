@@ -184,3 +184,4 @@ Nuovo:
 - Bleepers, con le persone vere i bot chiedono 2 punti di vantaggio in più (prima 1,5);
 - Bleepers, crediti dalle persone vere ai bot: ogni credito vale 1/1,5 per il bot → si paga circa il 50% in più a qualsiasi cifra (tarato: Zion → Mobley circa 175, Edwards+Edey per Mitchell+Allen circa 55).
 - `tools/scambi_validati.json` è stato giudicato con le regole poi annullate: gli esiti in crediti vanno ricontrollati, i «no» per il piano dei bot restano validi.
+- Bleepers, clausole (12/12/2026): un bot che gioca per vincere («compra») che riceve giocatori con clausola chiede fino a +6% di soglia (× parte di stagione persa) e rifiuta se le possibilità di titolo scendono o se il quintetto (contato dai turni dopo la scadenza) cresce meno dell'1,5%. Esempio: Edwards + Edey ai Jackals per Mitchell + Allen con clausola dal turno 28 → no.
