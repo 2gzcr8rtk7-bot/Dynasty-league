@@ -2199,21 +2199,23 @@ return `<g transform="translate(160 30) rotate(6)">`+OL(6,p(wd,"M-5 0H5L6 120H-4
 +OL(6,p(r,"M144 122L166 120L188 162H156Z"))+`<g opacity=".5">`+p(D0,"M160 121H168L178 162H170ZM150 136H178L182 144H152Z")+`</g>`+OL(6,p(sk,"M140 112Q138 104 148 102H160Q168 104 166 114L164 128Q152 132 142 126Z"))+p(skd,"M142 122Q152 128 164 122L164 128Q152 132 142 126Z")+L(skd,2,"M142 110H164M141 117H165")+p(skl,"M146 105H158Q150 107 146 110Z")
 +ball(38,138,19)}
 ,
-TWI:(P,T,W,K)=>{const p=(f,d)=>`<path fill="${f}" d="${d}"/>`,L=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const OR="#f97316",ball=(x,y,r)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="${OR}"/>`)+L(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`)+`<circle cx="${x-r*.4}" cy="${y-r*.45}" r="${r*.2}" fill="#fff" opacity=".4"/>`;
-const g="#a3b3c6",gd="#64748b",gl="#e2e8f0";
+TWI:(P,T,W,K)=>{const p=(f,d,x)=>`<path fill="${f}" d="${d}"${x?" "+x:""}/>`,L=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const OR="#f97316",ball=(x,y,r)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="${OR}"/>`)+p("#c2410c",`M${x-r} ${y}A${r} ${r} 0 0 0 ${x+r} ${y}Q${x} ${y+r*.6} ${x-r} ${y}Z`,'opacity=".55"')+L(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`)+`<circle cx="${x-r*.4}" cy="${y-r*.45}" r="${r*.22}" fill="#fff" opacity=".45"/>`;
+const bolt=(c,tr)=>`<g transform="${tr}">`+OL(4,p(c,"M10 0L-4 22H6L-8 46L20 14H10L18 0Z"))+`</g>`;
+/* tornado tutto azzurro: anelli ondulati + testa a scodella */
+const g="#38bdf8",gd="#0369a1",gl="#e0f2fe";
 const coil=(x,y,rx,ry)=>OL(6,`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${g}"/>`)+p(gd,`M${x-rx} ${y}Q${x} ${y+ry*2} ${x+rx} ${y}Q${x+rx*.9} ${y+ry} ${x} ${y+ry}Q${x-rx*.9} ${y+ry} ${x-rx} ${y}Z`)+L(gl,2.5,`M${x-rx*.7} ${y-ry*.5}Q${x} ${y-ry*1.1} ${x+rx*.5} ${y-ry*.6}`);
-return OL(5,p(g,"M110 146Q120 154 112 162Q122 160 124 150Z"))+coil(112,147,14,5)+coil(98,135,24,7)+coil(82,121,36,9)+coil(96,106,52,11)
-+ball(150,124,15)+L(W,3,"M130 140Q150 146 168 134M128 108Q140 100 156 104")
-+OL(5,p("#92400e","M26 138L50 128L53 136L30 146Z"))+OL(5,p("#b45309","M154 70L176 80L172 88L150 78Z"))
+return bolt(T,"translate(2 66) rotate(-10)")+bolt(T,"translate(172 70) rotate(14) scale(.9)")+L(T,2.5,"M6 118Q20 126 38 120M164 140Q180 134 194 138")
++OL(5,p(g,"M110 146Q120 154 112 162Q122 160 124 150Z"))+coil(112,147,14,5)+coil(98,135,24,7)+coil(82,121,36,9)+coil(96,106,52,11)
 +OL(6,p(g,"M16 40Q14 14 52 14Q100 4 148 14Q186 14 184 40Q182 62 160 76Q150 98 100 100Q50 98 40 76Q18 62 16 40Z"))
 +p(gd,"M40 76Q50 98 100 100Q150 98 160 76Q182 62 184 40Q170 70 140 82Q100 92 60 82Q30 70 16 40Q18 62 40 76Z")
-+p(gl,"M22 40Q24 26 40 22Q30 34 32 52Q24 48 22 40Z")+p("#475569","M30 26Q100 8 170 26Q160 36 100 36Q40 36 30 26Z")+L(gl,3,"M40 22Q100 10 160 22")
++p(gl,"M22 40Q24 26 40 22Q30 34 32 52Q24 48 22 40Z")+p("#075985","M30 26Q100 8 170 26Q160 36 100 36Q40 36 30 26Z")+L(gl,3,"M40 22Q100 10 160 22")
 +L(gd,3,"M20 48Q32 56 46 56M180 48Q168 56 154 56M44 80Q60 88 72 86M156 80Q140 88 128 86")+L(gl,3,"M24 36Q30 42 42 44M176 36Q170 42 158 44")
 +OL(4,p(T,"M52 50L90 62Q84 74 66 70Q54 64 52 50ZM148 50L110 62Q116 74 134 70Q146 64 148 50Z"))+`<circle cx="76" cy="62" r="4" fill="${K}"/><circle cx="124" cy="62" r="4" fill="${K}"/>`
 +OL(4,p("#334155","M44 40L94 56L92 62L46 48ZM156 40L106 56L108 62L154 48Z"))
 +OL(5,p("#1e1b4b","M66 74Q100 66 134 74Q128 96 100 96Q72 96 66 74Z"))+p(W,"M68 75L76 84L80 73L88 82L92 71L100 80L108 71L112 82L120 73L124 84L132 75Q120 72 100 72Q80 72 68 75Z")+p(W,"M80 94L86 88L90 95ZM110 95L114 88L120 94Z")
-+OL(4,p(T,"M178 96L166 116H176L164 138L188 110H178L186 96Z"))+OL(4,p(T,"M30 84L20 102H28L18 120L40 96H32L38 84Z"))},RAC:(P,T,W,K)=>{const p=(f,d,x)=>`<path fill="${f}" d="${d}"${x?" "+x:""}/>`,L=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;const ball=(x,y,r,rot)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="#f97316"/>`)+`<g transform="rotate(${rot||0} ${x} ${y})"><path d="M${x-r*.9} ${y+r*.2}A${r} ${r} 0 0 0 ${x+r*.6} ${y+r*.8}" fill="#c2410c" opacity=".55"/>${L(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`)}</g><circle cx="${x-r*.35}" cy="${y-r*.4}" r="${r*.22}" fill="#fff" opacity=".35"/>`;const g="#b4bcc8",gd="#7b8696",gl="#e3e8ef",m="#1f2633";
+
++ball(150,124,15)+L(W,3,"M130 140Q150 146 168 134")},RAC:(P,T,W,K)=>{const p=(f,d,x)=>`<path fill="${f}" d="${d}"${x?" "+x:""}/>`,L=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;const ball=(x,y,r,rot)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="#f97316"/>`)+`<g transform="rotate(${rot||0} ${x} ${y})"><path d="M${x-r*.9} ${y+r*.2}A${r} ${r} 0 0 0 ${x+r*.6} ${y+r*.8}" fill="#c2410c" opacity=".55"/>${L(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`)}</g><circle cx="${x-r*.35}" cy="${y-r*.4}" r="${r*.22}" fill="#fff" opacity=".35"/>`;const g="#b4bcc8",gd="#7b8696",gl="#e3e8ef",m="#1f2633";
  return OL(6,p(g,"M144 156Q188 146 190 100Q190 72 176 50Q166 66 170 100Q172 132 138 144Z"))+p(m,"M170 64L180 56L184 66L171 74ZM171 88L188 80L190 94L172 100ZM170 116L190 110L186 124L166 130Z")+p(gl,"M178 58Q186 76 186 96L182 98Q182 76 176 62Z")
  +OL(7,p(gd,"M18 160Q22 132 52 124L148 124Q178 132 182 160Z"))+p(g,"M30 150Q36 132 56 128L84 128Q60 136 30 150Z")
  +OL(6,p(g,"M40 44Q34 18 52 12Q66 14 74 32ZM160 44Q166 18 148 12Q134 14 126 32Z"))+p(m,"M46 38Q44 22 54 20Q62 24 66 34ZM154 38Q156 22 146 20Q138 24 134 34Z")
