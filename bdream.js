@@ -3586,7 +3586,7 @@ function mandaOfferta(b,o,d){if(STDL()&&o.chi!=="cnt"&&(G.offerte||[]).some(x=>x
 function valuta(b,dai,ricevi,cr,kv){return withKV(kv,()=>valuta0(b,dai,ricevi,cr))}
 /* (11/12) VIA LIBERA, solo nel codice e solo sul telefono che ha la chiave (la chiave non è qui: qui c'è solo la sua impronta).
    Vale nelle leghe elencate per seme; su ogni altro telefono i bot ragionano normalmente. */
-const VIA_LIB={772517142:"INV",387192618:"TWI"}/* seme della lega → squadra di Francesco (13/12: + Dinastia 9) */,VL_H="2d5cnwzyvfo",VL_K="dl_bdr_vk";
+const VIA_LIB={772517142:"INV",387192618:"TWI",182310157:"TWI"}/* seme della lega → squadra di Francesco (13/12: + Dinastia 9, + Dinastia 4) */,VL_H="2d5cnwzyvfo",VL_K="dl_bdr_vk";
 function vlCy(s,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
 function vlImpronta(k){let x=String(k||"");for(let i=0;i<5000;i++)x=vlCy(x,7);return x}
 let VL_OK=null;function vlTel(){if(VL_OK===null){let k="";try{k=localStorage.getItem(VL_K)||""}catch(e){}VL_OK=!!k&&vlImpronta(k)===VL_H}return VL_OK}
