@@ -3586,14 +3586,14 @@ function mandaOfferta(b,o,d){if(STDL()&&o.chi!=="cnt"&&(G.offerte||[]).some(x=>x
 function valuta(b,dai,ricevi,cr,kv){return withKV(kv,()=>valuta0(b,dai,ricevi,cr))}
 /* (11/12) VIA LIBERA, solo nel codice e solo sul telefono che ha la chiave (la chiave non è qui: qui c'è solo la sua impronta).
    Vale nelle leghe elencate per seme; su ogni altro telefono i bot ragionano normalmente. */
-const VIA_LIB=[772517142],VL_H="2d5cnwzyvfo",VL_K="dl_bdr_vk";
+const VIA_LIB={772517142:"INV",387192618:"TWI"}/* seme della lega → squadra di Francesco (13/12: + Dinastia 9) */,VL_H="2d5cnwzyvfo",VL_K="dl_bdr_vk";
 function vlCy(s,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
 function vlImpronta(k){let x=String(k||"");for(let i=0;i<5000;i++)x=vlCy(x,7);return x}
 let VL_OK=null;function vlTel(){if(VL_OK===null){let k="";try{k=localStorage.getItem(VL_K)||""}catch(e){}VL_OK=!!k&&vlImpronta(k)===VL_H}return VL_OK}
 function vlAttiva(c){if(!/^BLK-[A-Z0-9]{16}$/.test(c)||vlImpronta(c)!==VL_H)return false;try{localStorage.setItem(VL_K,c)}catch(e){return false}VL_OK=true;return true}
 function viaLib(){if(!G||!G.cfg)return false;if("viaLibera" in G)delete G.viaLibera;if("forzaSi" in G)delete G.forzaSi;return vlBtnOk()&&vlOn()}
 /* (11/12) interruttore senza scritte, solo sul telefono con la chiave, solo in quella lega e solo con la squadra di Francesco (Twisters): acceso = sì dei bot, spento = tutto normale */
-function vlBtnOk(){return !!(G&&G.cfg&&VIA_LIB.includes(+G.cfg.seed)&&ME==="INV"&&vlTel())}
+function vlBtnOk(){return !!(G&&G.cfg&&VIA_LIB[+G.cfg.seed]===ME&&vlTel())}
 function vlOn(){try{return localStorage.getItem("dl_bdr_vloff")!=="1"}catch(e){return true}}
 function vlBtn(){if(!vlBtnOk())return"";const on=vlOn();return`<button data-vlt="1" aria-pressed="${on}" style="width:30px;height:30px;border-radius:50%;margin-left:14px;vertical-align:middle;border:2px solid ${on?"#22c55e":"#475569"};background:${on?"#22c55e":"transparent"};padding:0;cursor:pointer"></button>`}
 if(typeof document!=="undefined")document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-vlt]");if(!b||!vlBtnOk())return;try{if(vlOn())localStorage.setItem("dl_bdr_vloff","1");else localStorage.removeItem("dl_bdr_vloff")}catch(x){}const y=scrollY;render();scrollTo(0,y)});
