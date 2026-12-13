@@ -7718,10 +7718,20 @@ function sxSimula(seed){const nn=(BDV.nl&&BDV.nl.n)||16,TT=sxSquadre(nn),ROLES=[
     const st=[["stelle",.3+1.2*Math.max(0,(Pp.star||1)-1)+.5*R()],["medi",.36+.2*(1-(Pp.spend||.5))+.5*R()],["affari",.28+.25*(1-(Pp.spend||.5))+.5*R()],["equilibrio",.4+.5*R()]].sort((a,b)=>b[1]-a[1])[0][0];
     return{t,P:Pp,yg,st,w:yg?.15:cl(.6+.45*p+(R()-.5)*.2,.25,1),giov:cl((R()*2-1)*.9-p*.4+(yg?.8:0),-1,1),fav:ROLES[Math.floor(R()*3)],furbo:Math.pow(R(),.8),
       a:st==="stelle"?1.9:st==="medi"?1.45:st==="affari"?1.6:1.7,ms:st==="stelle"?.5:st==="medi"?.36:.43,bud:BUD,n:0,cnt:{G:0,F:0,C:0}}});
+  /* (13/12) rimpiazzo = l'ultimo titolare del ruolo (ogni turno giocano 4 guardie, 4 ali, 2 centri), non l'ultimo della rosa: la panchina vale poco e i crediti vanno sui giocatori che contano */
+  const QS={G:4,F:4,C:2},QRK=.6,QR=r=>Q[r]+(QS[r]-Q[r])*QRK;
   T.forEach(t=>{t.U={};P.forEach(p=>{let u=t.w*p.ora+(1-t.w)*p.fut;u*=1+t.giov*cl((25-p.age)*.018,-.2,.2);if(p.r===t.fav)u*=1.04;if(rk[p.n]<20)u*=Math.pow(t.P.star||1,.5);if(t.yg&&p.age<=22)u*=1.12;if(p.inj)u*=1-.12*t.w;u*=.92+.16*R();t.U[p.n]=u});
-    const rep={};ROLES.forEach(r=>{const L=P.filter(p=>p.r===r).map(p=>t.U[p.n]).sort((a,b)=>b-a);rep[r]=L[nn*Q[r]]||0});
+    const rep={};ROLES.forEach(r=>{const L=P.filter(p=>p.r===r).map(p=>t.U[p.n]).sort((a,b)=>b-a);rep[r]=L[Math.round(nn*QR(r))]||0});
     const s={};let S=0;P.forEach(p=>{const x=Math.pow(Math.max(0,t.U[p.n]-rep[p.r]),t.a);s[p.n]=x;S+=x});t.F={};const C=nn*(BUD-NR);P.forEach(p=>t.F[p.n]=1+C*s[p.n]/Math.max(1e-9,S))});
+  /* (13/12/2026, Francesco) VALORE DI SCAMBIO: un giocatore si può sempre rivendere, quindi nessun GM lo lascia andare troppo sotto il suo valore di scambio
+     (giovani di prospettiva, infortunati che valgono tanto). Prezzo "da scambio" = crediti della lega spalmati sul valore di scambio sopra il rimpiazzo del ruolo;
+     ogni GM lo mescola al suo giudizio (i più furbi un po' di più) */
+  {const kt0=.75,ex=.9;const rv={};ROLES.forEach(r=>{const L=P.filter(p=>p.r===r).map(p=>p.mv).sort((a,b)=>b-a);rv[r]=L[Math.round(nn*QR(r))]||0});
+    let S=0;const x={};P.forEach(p=>{x[p.n]=Math.pow(Math.max(0,p.mv-rv[p.r]),ex);S+=x[p.n]});const C=nn*(BUD-NR),TV={};P.forEach(p=>TV[p.n]=1+C*x[p.n]/Math.max(1e-9,S));
+    T.forEach(t=>{const kt=cl(kt0+(t.furbo-.5)*.2,0,1);P.forEach(p=>t.F[p.n]=(1-kt)*t.F[p.n]+kt*TV[p.n])})}
   const MK={};P.forEach(p=>MK[p.n]=T.reduce((a,t)=>a+t.F[p.n],0)/T.length);
+  /* (13/12) chi chiamare: quanto lo vuole (U) mescolato al suo prezzo con dentro il valore di scambio, così i giovani e gli infortunati di valore escono quando i crediti ci sono ancora */
+  const UK=.7,UV=(t,p)=>(1-UK)*t.U[p.n]/Math.max(1e-9,t.Umax)+UK*t.F[p.n]/Math.max(1e-9,t.Fmax);T.forEach(t=>{t.Umax=Math.max(...P.map(p=>t.U[p.n]));t.Fmax=Math.max(...P.map(p=>t.F[p.n]))});
   const taken=new Set(),log=[],ord=T.map((t,i)=>i).sort(()=>R()-.5);let ni=0,g=0;
   const need=(t,r)=>t.cnt[r]<Q[r],slots=t=>NR-t.n,cap=t=>t.bud-(slots(t)-1);
   while(T.some(t=>slots(t)>0)&&g++<3000){const t=T[ord[ni++%nn]];if(slots(t)<=0)continue;const av=P.filter(p=>!taken.has(p.n)),fase=log.length/(nn*NR);
@@ -7735,10 +7745,10 @@ function sxSimula(seed){const nn=(BDV.nl&&BDV.nl.n)||16,TT=sxSquadre(nn),ROLES=[
     const soft=(L,f,tau)=>{const S2=L.map(p=>[p,f(p)*(.9+.2*R())]).sort((a,b)=>b[1]-a[1]).slice(0,10);if(!S2.length)return null;const w=S2.map((_,i)=>Math.exp(-i/tau)),tw=w.reduce((a,b)=>a+b,0);let y=R()*tw;for(let i=0;i<S2.length;i++){y-=w[i];if(y<=0)return S2[i][0]}return S2[0][0]};
     let pick=null;
     if(m==="drena")pick=soft(mine.filter(p=>MK[p.n]>=12&&t.F[p.n]<MK[p.n]*.92),p=>MK[p.n],2);
-    else if(m==="medio"){const L=av.slice().sort((a,b)=>MK[b.n]-MK[a.n]),ix={};L.forEach((p,i)=>ix[p.n]=i);pick=soft(mine.filter(p=>ix[p.n]>=nn*1.3&&ix[p.n]<nn*5),p=>t.U[p.n],3)}
+    else if(m==="medio"){const L=av.slice().sort((a,b)=>MK[b.n]-MK[a.n]),ix={};L.forEach((p,i)=>ix[p.n]=i);pick=soft(mine.filter(p=>ix[p.n]>=nn*1.3&&ix[p.n]<nn*5),p=>UV(t,p),3)}
     else if(m==="affare")pick=soft(mine,p=>t.F[p.n]/(MK[p.n]+6),2);
-    else if(m==="ruolo"){const r=ROLES.filter(r=>need(t,r)).sort((a,b)=>scar(b)-scar(a))[0];pick=soft(mine.filter(p=>p.r===r),p=>t.U[p.n],2.5)}
-    if(!pick)pick=soft(mine,p=>t.U[p.n],t.st==="stelle"?1.6:2.6);
+    else if(m==="ruolo"){const r=ROLES.filter(r=>need(t,r)).sort((a,b)=>scar(b)-scar(a))[0];pick=soft(mine.filter(p=>p.r===r),p=>UV(t,p),2.5)}
+    if(!pick)pick=soft(mine,p=>UV(t,p),t.st==="stelle"?1.6:2.6);
     const of=T.map(x=>({x,v:maxOf(x,pick)})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v||R()-.5),win=of[0]||{x:t,v:1},pr=Math.max(1,Math.min(win.v,(of[1]?of[1].v:0)+1));
     win.x.bud-=pr;win.x.n++;win.x.cnt[pick.r]++;taken.add(pick.n);log.push([pick.n,pr,win.x.t])}
   const px={};log.forEach(([n,p])=>px[n]=p);return{ord:log.map(x=>x[0]),px,log,seed}}
