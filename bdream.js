@@ -2939,9 +2939,14 @@ function dChiudi(){if(!DS||!DS.done||G.base)return;G.base={};G.cfg.dd=oggiIT();O
 /* (8/12) PARTENZA DA STANOTTE: se il draft è finito a turno del Dreamers già iniziato, la lega può partire subito con un turno ridotto
    (dalle partite di stanotte alla fine di quel turno) e poi prosegue con i turni normali. Il calendario dei turni del Dreamers non cambia. */
 const elD=d=>/^(8|11)\//.test(dIt(d)),dalD=d=>(elD(d)?"dall'":"dal ")+dIt(d),ilD=d=>(elD(d)?"l'":"il ")+dIt(d),delD=d=>(elD(d)?"dell'":"del ")+dIt(d),alD=d=>(elD(d)?"all'":"al ")+dIt(d);
-function kdOk(){if(!G||!G.base||G.cfg.pre||G.cfg.kd)return null;/* (11/12) lega con persone vere già pubblicata: l'inizio è deciso, niente «parti da stanotte» */if(G.pub&&typeof STDL==="function"&&STDL())return null;const k=curK();if(k>=k0()||k<1||k>NREG)return null;const W=week(k);if(W.closed)return null;
+function kdOk(){if(!G||!G.base||G.cfg.pre||G.cfg.kd||G.cfg.kp)return null;/* (11/12) lega con persone vere già pubblicata: l'inizio è deciso, niente «parti da stanotte» */if(G.pub&&typeof STDL==="function"&&STDL())return null;const k=curK();if(k>=k0()||k<1||k>NREG)return null;const W=week(k);if(W.closed)return null;
   const o=oggiUS(),via=(TV.days[o]||[]).some(g=>g[5]==="L"||g[5]==="F"),d=via?dAdd(o,1):o,e=TURNI[k-1][1];if(d>e)return null;
   const nG=[];for(let x=d;x<=e;x=dAdd(x,1))if((TV.days[x]||[]).length)nG.push(x);if(!nG.length)return null;return{k,d,e,n:nG.length}}
+/* (13/12/2026, Francesco) PARTI DAL TURNO: appena finito il draft si può scegliere da che turno parte la lega: uno già passato
+   (si contano le partite vere di quei turni), quello in corso (intero) o il prossimo. Si sceglie una volta sola, prima che la lega parta. */
+function kpOk(){if(!G||!G.base||G.cfg.pre||G.cfg.kp||G.cfg.kd)return null;if(G.pub&&typeof STDL==="function"&&STDL())return null;const K=k0();if(K<1||K>NREG||week(K).started)return null;return{K,c:curK()}}
+function kpGo(j){const x=kpOk();j=+j;if(!x||!(j>=1&&j<=x.K))return null;const k1=G.cfg.k0;G.cfg.k0=j;G.cfg.kp=1;(G.cassa||[]).forEach(c=>{if(c.k===k1&&/dopo il draft/.test(c.c||""))c.k=j});
+  RC={};WC={};SC=null;POC=null;news(`Si parte dal turno ${kL(j)} (${dIt(TURNI[j-1][0])}).`,null,"draft");gSave();return j}
 function kdGo(){const x=kdOk();if(!x)return null;const k1=G.cfg.k0;G.cfg.k0=x.k;G.cfg.kd=x.d;(G.cassa||[]).forEach(c=>{if(c.k===k1&&/dopo il draft/.test(c.c||""))c.k=x.k});
   RC={};WC={};SC=null;POC=null;news(`Si parte da stanotte: turno ${kL(x.k)} ridotto (partite ${dalD(x.d)} ${alD(x.e)}), poi i turni normali ${dalD(TURNI[x.k][0])}.`,null,"draft");gSave();return x}
 /* ============ INTELLIGENZA DEI BOT ============ */
@@ -8155,7 +8160,12 @@ function astaTimer(A){let t=0;try{t=tsRoma(A.close,20,30)}catch(e){return""}cons
   return`<div class="bdtimer" data-scad="${t}"><span class="bdtm">⏳ ${tmLeft(t-Date.now())}</span><small>${A.close===oggiIT()?"oggi":dIt(A.close)} alle 20:30${A.t0?` · chiamata ${dopo17?"dopo le 17: scade la sera dopo":"entro le 17: scade la sera stessa"}`:""}${STDL()?"":" (prima, se tutti gli altri mettono X)"}</small><small class="bdtm2">${(()=>{const L=astaTop(A)[0],c=A.cut&&A.cut[L];return c?`Fino ad allora ${H(nomeB(c))} resta ai ${TM[L].nick} e non è tra i free agent: lo svincolano solo se vincono, alla chiusura.`:"Fino alla chiusura nessuno viene svincolato."})()}</small></div>`}
 if(typeof window!=="undefined"&&!window.__bdTm){window.__bdTm=setInterval(()=>{try{document.querySelectorAll(".bdtimer[data-scad]").forEach(e=>{const s=e.querySelector(".bdtm");if(s)s.innerHTML="⏳ "+tmLeft(+e.dataset.scad-Date.now())})}catch(e){}},30000)}
 function newsTxt(x){return`<div class="cdnw">${x.t&&T16[x.t]?lg(x.t,"s"):'<i style="font-style:normal;flex:none">📰</i>'}<span>${H(x.txt)} <small>· ${dIt(x.d)}</small></span></div>`}
-function kdCard(){const x=kdOk();if(!x)return"";return`<div class="cdcta bdkd"><b>⚡ Partite da stanotte?</b><span>Il turno ${kL(x.k)} del Dreamers è già iniziato e finisce ${ilD(x.e)}. Potete partire subito con un <b>turno ${kL(x.k)} ridotto</b>: contano solo le partite ${dalD(x.d)} ${alD(x.e)} (${x.n} ${x.n>1?"notti":"notte"}), poi si prosegue normale dal turno ${kL(x.k+1)} ${delD(TURNI[x.k][0])}. Il calendario del Dreamers non cambia.${STDL()?" <b>Lega con persone vere:</b> lo fa chi ha creato la lega, poi manda a Claude il «Prompt della lega intera» (in Trade live) così parte uguale per tutti.":""}</span><button data-cd="kdgo">Parti da stanotte ›</button></div>`}
+function kdCard(){const x=kdOk(),y=kpOk();if(!x&&!y)return"";let o="";
+  if(y){const W=k=>week(k),lab=k=>{const w=W(k);return`Turno ${kL(k)} · ${dIt(TURNI[k-1][0])} – ${dIt(TURNI[k-1][1])}${w.closed?" · passato":w.started?" · in corso (intero)":k===y.K?" · prossimo":""}`};
+    for(let k=y.K;k>=1;k--)o+=`<option value="${k}"${k===y.K?" selected":""}>${lab(k)}</option>`}
+  return`<div class="cdcta bdkd"><b>📅 Da che turno partite?</b><span>Adesso la lega parte dal turno ${kL(k0())} (${dIt(TURNI[k0()-1][0])}). Potete scegliere un altro turno: uno <b>già passato</b> (si contano le partite vere di quei turni, con le rose del draft), quello <b>in corso</b> intero oppure il <b>prossimo</b>. Si sceglie una volta sola.${STDL()?" <b>Lega con persone vere:</b> lo fa chi ha creato la lega, poi manda a Claude il «Prompt della lega intera» (in Trade live) così parte uguale per tutti.":""}</span>
+  ${y?`<select id="kpsel" aria-label="Turno di partenza" style="width:100%;margin:6px 0;padding:8px;border-radius:10px;font:inherit">${o}</select><button data-cd="kpgo">Parti da questo turno ›</button>`:""}
+  ${x?`<span style="margin-top:8px">⚡ Oppure partite da stanotte con un <b>turno ${kL(x.k)} ridotto</b>: contano solo le partite ${dalD(x.d)} ${alD(x.e)} (${x.n} ${x.n>1?"notti":"notte"}), poi si prosegue normale dal turno ${kL(x.k+1)} ${delD(TURNI[x.k][0])}.</span><button data-cd="kdgo">Parti da stanotte ›</button>`:""}</div>`}
 function vHome(){if(!roseBase())return needRose()+vHomeInfo();
   const st=classifica(),pg=BDV.hpg||0,PGN=["Risultati","Turno","Classifica"];let body="";try{body=[hNotte,hTurno,hCla][pg]()}catch(e){console.error(e);body=`<p class="hmvu">Non disponibile.</p>`}
   const live=pg===0&&/hmd/.test(body),NW=(G.news||[]).slice(0,6),of=(G.offerte||[]).filter(o=>o.stato==="aperta"),me=st.findIndex(x=>x.t===ME);
@@ -10256,6 +10266,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
       let h=0;while(c.lead!==ME&&dNeed(ME,PL[c.n].r)&&dSlots(ME)>0&&myMax(c.n)>c.p&&h<80){h++;c.p=c.p+1;c.lead=ME;dWar()}
       dAss();dNext()}dSave()}
   else if(a==="dundo"){const H0=DS&&DS.hist||[];if(!H0.length)return;const z=H0.pop();Object.assign(DS,z,{hist:H0,done:false});dSave();top=false}
+  else if(a==="kpgo"){const el=document.getElementById("kpsel"),j=kpGo(el&&el.value);if(!j)return;LASTSIM=0;BDV.tab="home";BDV.msg={ok:1,t:`📅 Si parte dal turno ${kL(j)}.`}}
   else if(a==="kdgo"){const x=kdGo();if(!x)return;LASTSIM=0;BDV.tab="home";BDV.msg={ok:1,t:`⚡ Si parte da stanotte! Turno ${kL(x.k)} ridotto: contano le partite ${dalD(x.d)} ${alD(x.e)}, poi turni normali.`}}
   else if(a==="dfine"){if(!DS||!DS.done)return;dChiudi();LASTSIM=0;BDV.tab="home";BDV.msg={ok:1,t:`🏀 La lega parte dal turno ${kL(k0())}! Ogni franchigia ha ${CASSA0} crediti in cassa.`}}
   else return;
