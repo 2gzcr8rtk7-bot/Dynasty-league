@@ -10942,7 +10942,7 @@ function cdCrea(C){const T=DRK.slice();let k=1;for(;k<DR_REG;k++){if(!drWeek(k).
   BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega creata copiando il Dreamers: tu sei i <b>${H(TM[ME].name)}</b>, ${BOT.length} squadre ai bot${HUM.length?` e ${HUM.length} ad altre persone vere`:""}.`}}
 /* (11/12/2026, Francesco) GRAFICA SCAMBIATA PER LEGA: in quella lega la squadra resta la stessa (stesso codice, stessi dati, stesse cose
    che può fare) ma si vede con nome, colori, logo, maglie e voce di un'altra. Solo grafica: i dati della lega non cambiano. */
-const TM_ALIAS={772517142:{INV:"TWI"}};
+const TM_ALIAS={}/* (13/12/2026, Francesco) in Dinastia 5 / BIG 3 di nuovo Roswell Aliens: tolto lo scambio di grafica con i Twisters */;
 let TMA_BK=null,TMA_CD=0;
 /* (12/12/2026) vale per ogni salvataggio della lega Dinastia 5 (stesso codice, anche se rinominato, es. «Bleepers»); gli altri salvataggi restano come sono */
 function tmAliasDi(g,nome){try{return g&&g.cfg&&TM_ALIAS[+g.cfg.seed]||null}catch(e){return null}}
