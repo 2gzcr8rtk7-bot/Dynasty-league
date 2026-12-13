@@ -1,0 +1,34 @@
+# (13/12/2026, Francesco) CAMBI DI SQUADRA NBA: due volte al giorno GitHub confronta la squadra NBA dei giocatori dell'app
+# con i roster ESPN (scambi, firme, tagli) e aggiorna nba-mosse.js. L'app sposta da sola squadra, profilo e calendario. Nessun costo Claude.
+name: nba-mosse
+on:
+  schedule:
+    - cron: "23 4 * * *"
+    - cron: "23 17 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nba-mosse
+  cancel-in-progress: false
+jobs:
+  mosse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Confronta le squadre NBA con i roster ESPN
+        run: |
+          git config user.name "gm-bot"
+          git config user.email "gm-bot@users.noreply.github.com"
+          node tools/nba_mosse.mjs
+          if [ -z "$(git status --porcelain -- nba-mosse.js)" ]; then echo "Nessuna novità"; exit 0; fi
+          # solo la data dell'ultimo controllo cambiata: non serve un commit
+          if [ "$(git diff -U0 -- nba-mosse.js | grep '^[-+]window' | sed 's/"upd":"[^"]*",//' | sort -u | wc -l)" -le 1 ] && git ls-files --error-unmatch nba-mosse.js >/dev/null 2>&1; then echo "Solo l'ora del controllo"; exit 0; fi
+          git add nba-mosse.js
+          git commit -m "Cambi di squadra NBA dai roster ESPN [automatico]"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 10; done
+          exit 1
