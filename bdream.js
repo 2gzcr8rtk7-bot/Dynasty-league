@@ -133,7 +133,7 @@ const KIT={};ALL.forEach(t=>{const x=T16[t];KIT[t]={C:{bg:"#f8fafc",fg:x.bg,trim
 /* maglie disegnate apposta (casa C / trasferta T) */
 Object.assign(KIT,{GAT:{C:{bg:"#f8fafc",fg:"#14532d",trim:"#fbbf24"},T:{bg:"#14532d",fg:"#ffffff",trim:"#16a34a"}}});
 /* (11/12/2026, Francesco) squadre con la maglia colorata come principale (casa) e la bianca come seconda: si scambiano le due maglie, ognuna col suo disegno */
-const KSWAP={TWI:1};/* (12/12/2026) Aliens: tolti da qui, hanno le loro 3 maglie «Occhi» (sotto) */
+const KSWAP={TWI:1};/* (13/12/2026, Francesco) Aliens: la viola è la prima maglia, anche in trasferta (la bianca solo col tasto) */const KPRIM={INV:1},kPrim=t=>!!(KSWAP[t]||KPRIM[t]);/* (12/12/2026) Aliens: tolti da qui, hanno le loro 3 maglie «Occhi» (sotto) */
 /* (12/12/2026, Francesco) ALIENS: unici con 3 maglie, motivo «Occhi» (occhi da alieno ai fianchi). C = viola (casa), T = nera (trasferta), X = lime (terza, solo col tasto maglia).
    ts = disegnate tutte nello stile delle maglie colorate; ac = colore degli occhi */
 Object.assign(KIT,{INV:{C:{bg:"#4c1d95",fg:"#ffffff",trim:"#a3e635",ts:1},T:{bg:"#f5f5f4",fg:"#4c1d95",trim:"#65a30d",ts:1}}});/* (12/12, Francesco) restano solo 2: viola in casa (fulmini lime, stile Twisters), bianca con spalline verde scuro in trasferta (fulmini viola) (tolte nera, lime e bianca viola). Il codice accetta ancora maglie in più (X, W, V) se un giorno servono */
@@ -7762,7 +7762,7 @@ function sxCarica(c){c=String(c||"").trim().replace(/\s+/g,"");if(!c.startsWith(
 const jn=n=>PL[n]&&PL[n].num?String(PL[n].num):num(n);
 function maglia(t,n,v){return maglia0(t,jn(n),v)}
 /* in casa la maglia chiara, in trasferta quella colorata (turno k). (11/12/2026) Chi ha la colorata come principale (KSWAP, i Twisters) parte sempre con quella, anche in trasferta: la bianca solo col tasto */
-const kitK=(t,k)=>!KSWAP[t]&&pairs(k||BDV.k||curK()).some(p=>p[1]===t)?"T":"C";
+const kitK=(t,k)=>!kPrim(t)&&pairs(k||BDV.k||curK()).some(p=>p[1]===t)?"T":"C";
 /* ============ MAGLIE BLEEPERS (stessa qualità delle Dreamers): motivo della squadra, ombre leggere, scritte grandi con bordo scuro ============ */
 const JDK=(h,q)=>shade0(h,q);
 /* motivi (disegnati dentro la sagoma, sotto le scritte): a = colore accento, b = fondo */
@@ -8213,7 +8213,7 @@ function lbLive(t){if(typeof TV==="undefined"||!TV.days)return"";const kc=kNow()
   <tbody>${L.map(row).join("")}${WAIT.map(rowW).join("")}${REST.map(rowR).join("")}<tr class="tot"><td>${turno?"Somma migliori":"Totale notte"}</td><td class="pdkl">${L.length?f1(tot):"—"}</td>${e14}</tr></tbody></table></div>`:`<p class="note">${turno?"Nel turno nessun giocatore di questa squadra è ancora sceso in campo.":"Quella notte nessun giocatore di questa squadra scende in campo."}</p>`}
   <p class="note">${turno?`Per ogni giocatore la partita col PDK più alto del turno ${kL(kSel)} (quella che conta per la formazione). Con le frecce vedi i turni passati.`:"Box score della notte (data USA) dai tabellini di Dynasty TV, aggiornati da soli mentre i giocatori sono in campo; PDK provvisori fino al report ufficiale. Con N1, N2… scegli la notte del turno."}</p>`}
 function vSquadra(t){const c=TM[t],st=classifica(),pos=st.findIndex(x=>x.t===t),me=st[pos],kc=kNow();let k=BDV.sqk||kc;k=Math.max(k0(),Math.min(NT,k));
-  const W=week(k),T=squadra(k,t,W),p=pairs(k).find(x=>x.includes(t)),o=p?(p[0]===t?p[1]:p[0]):null,O=o?squadra(k,o,W):null,kit=BDV.sqkit||(p&&p[1]===t&&!KSWAP[t]?"T":"C");
+  const W=week(k),T=squadra(k,t,W),p=pairs(k).find(x=>x.includes(t)),o=p?(p[0]===t?p[1]:p[0]):null,O=o?squadra(k,o,W):null,kit=BDV.sqkit||(p&&p[1]===t&&!kPrim(t)?"T":"C");
   const lum=h=>{const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255},shade=(h,q)=>{const n=parseInt(h.slice(1),16),f=v=>Math.round(v*(1-q)).toString(16).padStart(2,"0");return"#"+f(n>>16)+f(n>>8&255)+f(n&255)};
   const has=typeof segD==="function",numS=v=>{const txt=v==null?"---,-":f1(v),[ip,dp]=txt.split(",");return has?[...ip.padStart(3," ")].map(segD).join("")+`<span class="sgdot"></span>`+segD(dp||"-"):txt};
   const live=!W.closed&&W.started,stt=W.closed?"fin":live?"live":"wait";
@@ -8332,7 +8332,7 @@ function vDuel(){const[k,a,b]=BDV.open,W=week(k),A=squadra(k,a,W),B=squadra(k,b,
   const cardP=(x,t,slot)=>{if(!x)return`<div class="du du-vuoto"><span>Posto vuoto</span><b>${W.closed?"0,0":""}</b></div>`;const o=PL[x.n]||{r:"",nba:""},S=sett(x.n,W),gi=S.filter(Boolean),fatte=gi.filter(y=>y.fin).length;
     const wk=S.map(y=>{if(!y)return"";const gg=GG[wd(y.d)];if(y.v!=null)return`<span class="duw dug ${lvl(y.v)}${y.lv?" lv":""}" title="${H(y.opp)}"><i>${gg}</i><b>${f1(y.v)}</b></span>`;if(y.st==="P")return`<span class="duw dun0" title="${H(y.opp)} · rinviata"><i>${gg}</i><b>RINV</b></span>`;if(y.fin||y.ng)return`<span class="duw dun0" title="${H(y.opp)} · non ha giocato"><i>${gg}</i><b>NG</b></span>`;return`<span class="duw duu${y.lv?" lv":""}" title="${H(y.oppN)} · ${y.ora}"><i>${gg}</i><b>${H(y.opp)}</b></span>`}).join("");
     const dfin=gi.length>0&&fatte===gi.length&&!gi.some(y=>y.lv),cp=x.cal?"media":x.e==null?(W.closed?"NG":x.inj?"infort.":"attesa"):"";
-    return`<div class="du ${slot} ru-${o.r||"x"}${dfin?" fin":""}" data-rn="${RN[o.r]||""}"><div class="duh"><div class="dul"><span class="duj" data-cd="pl" data-n="${H(x.n)}" role="link" style="cursor:pointer">${maglia(t,x.n,t===b&&!KSWAP[t]?"T":"C")}</span><span class="dufl"></span></div><div class="dur"><div class="dun"><b title="${H(x.n)}">${H(typeof duNm==="function"?duNm(x.n):nomeB(x.n))}</b><small>${RS[o.r]||""} · ${H(o.nba)}</small></div>
+    return`<div class="du ${slot} ru-${o.r||"x"}${dfin?" fin":""}" data-rn="${RN[o.r]||""}"><div class="duh"><div class="dul"><span class="duj" data-cd="pl" data-n="${H(x.n)}" role="link" style="cursor:pointer">${maglia(t,x.n,t===b&&!kPrim(t)?"T":"C")}</span><span class="dufl"></span></div><div class="dur"><div class="dun"><b title="${H(x.n)}">${H(typeof duNm==="function"?duNm(x.n):nomeB(x.n))}</b><small>${RS[o.r]||""} · ${H(o.nba)}</small></div>
       <div class="dus"><span style="color:#fff!important;-webkit-text-fill-color:#fff!important" class="pdkx ${slot==="cap"&&x.f!=null?"dugold":x.e==null?"na":lvl(x.e)} dubig"><b>${(slot==="cap"||slot==="half")&&x.f!=null?f1(x.f):x.e==null?"—":f1(x.e)}</b>${cp?`<i>${cp}</i>`:""}</span></div></div></div>
       <div class="duwk">${wk||`<span class="duw none"><i>${x.cal?"punteggio medio":"nessuna partita"}</i></span>`}</div><div class="duf">${fatte}/${gi.length} partite giocate</div></div>`};
   const sez=[["cap","Capitano ×1,5",0,1],["full","Punteggio pieno",1,6],["half","Panchina · ½",6,10]];let r1="",r2="";
@@ -10131,7 +10131,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;if(BDV.wsT&&Date.
   else if(a==="ij"){BDV.ij=BDV.ij===d.t?null:d.t;top=false}
   else if(a==="team"){BDV.sq=d.t;BDV.sqkit=null;BDV.sqk=null;BDV.pl=null;BDV.open=null}
   else if(a==="sqx"){BDV.sq=null;BDV.sqkit=null}
-  else if(a==="sqkit"){const k=Math.max(k0(),Math.min(NT,BDV.sqk||kNow())),p=pairs(k).find(x=>x.includes(BDV.sq)),c0=BDV.sqkit||(p&&p[1]===BDV.sq&&!KSWAP[BDV.sq]?"T":"C");const KL=["C","T","X","W","V"].filter(x=>KIT[BDV.sq]&&KIT[BDV.sq][x]);BDV.sqkit=KL.length>2?KL[(KL.indexOf(c0)+1)%KL.length]:c0==="T"?"C":"T";top=false}/* (12/12) chi ha più maglie (Aliens): casa › trasferta › terza › bianca */
+  else if(a==="sqkit"){const k=Math.max(k0(),Math.min(NT,BDV.sqk||kNow())),p=pairs(k).find(x=>x.includes(BDV.sq)),c0=BDV.sqkit||(p&&p[1]===BDV.sq&&!kPrim(BDV.sq)?"T":"C");const KL=["C","T","X","W","V"].filter(x=>KIT[BDV.sq]&&KIT[BDV.sq][x]);BDV.sqkit=KL.length>2?KL[(KL.indexOf(c0)+1)%KL.length]:c0==="T"?"C":"T";top=false}/* (12/12) chi ha più maglie (Aliens): casa › trasferta › terza › bianca */
   else if(a==="sqk"){BDV.sqk=Math.max(k0(),Math.min(NT,(BDV.sqk||kNow())+ +d.d));top=false}
   else if(a==="sqk0"){BDV.sqk=null;top=false}
   else if(a==="svnew"){svNuovo();BDV.tab="home";BDV.nl=null;BDV.msg={ok:1,t:`Nuova dinastia creata: <b>${H(SAVE.nome)}</b>. Scegli quante squadre e chi guidare.`}}
