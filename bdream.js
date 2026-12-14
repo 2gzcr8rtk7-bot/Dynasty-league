@@ -357,17 +357,25 @@ const cyFb=(b,n)=>CYB()&&BOT.includes(b)?cyF(b,n):1;
 /* draft cyber: il bot calcola il PREZZO DI MERCATO di ogni giocatore come in un'asta vera: tutti i crediti ancora in gioco (oltre a 1 per posto)
    divisi sui giocatori che finiranno nelle rose, in proporzione al valore SOPRA il rimpiazzo del ruolo; poi lo corregge per il suo progetto
    (adesso o futuro), per i crediti che ha rispetto agli altri e, verso la fine, per non lasciare crediti (che si perdono). Niente range, niente prezzi fissi */
+/* (14/12/2026, Francesco: «squadre sia potenti che di valore altissimo») il bot pesa ogni giocatore come PATRIMONIO:
+   30% quanto lo aiuta a vincere (valore cyber) + 70% quanto lo pagherebbero gli altri (valore Dreamers: è quello che si incassa negli scambi con le persone).
+   Tarato con draft di prova a 16 (8 bot cyber contro 8 "persone" che offrono dentro i range di Francesco): i bot escono più forti E con più valore */
+let DCY_MK=.7,DCY_PF=[1,1.8];const mvAs=n=>{const o=PL[n];if(!o)return 0;return(1-DCY_MK)*tpt(o.D)+DCY_MK*tpt(o.Dcl||o.D)};
 let DCYC={k:null};function dCyMkt(){const k=DS.seed+"|"+DS.log.length;if(DCYC.k===k)return DCYC;const pres=dPres(),rep={},need={},W={};let Ws=0;
-  for(const r of["G","F","C"]){const A=dPool().filter(z=>z.r===r).map(z=>mval(z.n)).sort((a,b)=>b-a);rep[r]=A[Math.min(A.length-1,DQ[r]*N)]||0;
+  for(const r of["G","F","C"]){const A=dPool().filter(z=>z.r===r).map(z=>mvAs(z.n)).sort((a,b)=>b-a);rep[r]=A[Math.min(A.length-1,DQ[r]*N)]||0;
     need[r]=ORD.reduce((a,t)=>a+Math.max(0,DQ[r]-DS.rose[t].filter(x=>PL[x[0]].r===r).length),0);
-    const R=dPool().filter(z=>z.r===r&&!pres.has(z.n)).map(z=>Math.max(0,mval(z.n)-rep[r]*.55)).sort((a,b)=>b-a).slice(0,need[r]);W[r]=R;Ws+=R.reduce((a,v)=>a+v,0)}
+    const R=dPool().filter(z=>z.r===r&&!pres.has(z.n)).map(z=>Math.max(0,mvAs(z.n)-rep[r]*.55)).sort((a,b)=>b-a).slice(0,need[r]);W[r]=R;Ws+=R.reduce((a,v)=>a+v,0)}
   const money=ORD.reduce((a,t)=>a+Math.max(0,DS.bud[t]-dSlots(t)),0),sl=ORD.reduce((a,t)=>a+dSlots(t),0);
   return DCYC={k,rep,need,Ws:Ws||1,money,avg:sl?money/sl:0}}
-function dMaxCy(t,n){const o=PL[n],M=dCyMkt(),w0=Math.max(0,mval(n)-M.rep[o.r]*.55),sl=dSlots(t),spare=Math.max(0,DS.bud[t]-sl);
-  let p=1+w0*M.money/M.Ws;{const sq=Math.min(1,1.5/Math.pow(Math.max(4,N),.46));if(p>60)p=60+(p-60)*sq}/* un solo giocatore non si mangia la rosa: sopra i 60 crediti la curva si schiaccia (come i prezzi di sempre) */const fit=Math.max(.55,Math.min(1.7,bv(t,n)/Math.max(1,mval(n))));p*=fit;
-  const mine=sl?spare/sl:0,pf=M.avg>0?Math.max(.75,Math.min(1.35,Math.sqrt(mine/M.avg))):1;p*=pf;
-  /* fine draft: i crediti avanzati si perdono. Sull'ultimo posto mette tutto, sugli ultimi tre almeno la sua quota per posto (se il giocatore è tra i migliori rimasti del ruolo) */
-  if(sl===1)p=Math.max(p,spare+1);else if(sl<=3){const pres=dPres(),best=dPool().filter(z=>z.r===o.r&&!pres.has(z.n)).sort((a,b)=>mval(b.n)-mval(a.n)).slice(0,3).map(z=>z.n);if(best.includes(n))p=Math.max(p,mine*1.1+1)}
+/* titolari prima della panchina: in campo 4 guardie, 4 ali, 2 centri. Il 5° del ruolo vale per quanto migliora il titolare più debole (o come riserva) */
+function dCySlot(t,n){const o=PL[n],R=DS.rose[t].map(x=>x[0]).filter(x=>PL[x]&&PL[x].r===o.r);if(R.length<QUOTE[o.r])return 1;
+  const w=x=>Math.max(1,mvAs(x)),wk=Math.min(...R.map(w)),wn=w(n);return wn>wk?Math.max(.35,(wn-wk+.35*wk)/wn):.35}
+function dMaxCy(t,n){const o=PL[n],M=dCyMkt(),w0=Math.max(0,mvAs(n)-M.rep[o.r]*.55),sl=dSlots(t),spare=Math.max(0,DS.bud[t]-sl);
+  let p=1+w0*M.money/M.Ws;{const sq=Math.min(1,1.5/Math.pow(Math.max(4,N),.46));if(p>60)p=60+(p-60)*sq}/* un solo giocatore non si mangia la rosa: sopra i 60 crediti la curva si schiaccia */
+  const fit=Math.max(.55,Math.min(1.7,bv(t,n)/Math.max(1,mval(n))));p*=fit*dCySlot(t,n);
+  const mine=sl?spare/sl:0,pf=M.avg>0?Math.max(.75,Math.min(DCY_PF[1],Math.pow(mine/M.avg,DCY_PF[0]))):1;p*=pf;/* chi ha più crediti degli altri per posto spinge di più (non vuole finire con crediti inutili) */
+  /* fine draft: i crediti avanzati si perdono. Sull'ultimo posto mette tutto, negli ultimi 4 almeno la sua quota per posto sui migliori rimasti del ruolo */
+  if(sl===1)p=Math.max(p,spare+1);else if(sl<=4){const pres=dPres(),best=dPool().filter(z=>z.r===o.r&&!pres.has(z.n)).sort((a,b)=>mvAs(b.n)-mvAs(a.n)).slice(0,4).map(z=>z.n);if(best.includes(n))p=Math.max(p,mine*1.15+1)}
   return Math.max(1,Math.min(dCap(t),Math.floor(p)))}
 const cyLab=o=>CYB()?`valore 🤖 Cyber <b>${Math.round(o.D)}</b> · Dreamers ${Math.round(o.Dcl||0)}`:`valore Dreamers <b>${Math.round(o.D)}</b>`;
 
