@@ -309,7 +309,9 @@ function bv(b,n){const o=PL[n];if(!o)return 0;if(CYB())return tpt(o.D)*cyF(b,n);
    - infortuni: le settimane che salta di questa stagione, l'integrità fisica per i prossimi anni, quante partite ha giocato finora;
    - quanto conta per vincere: solo la produzione SOPRA il livello di rimpiazzo (il 13×N-esimo giocatore), e in modo più che proporzionale (^1,4: le stelle vincono i titoli);
    - le stagioni future contano meno (×0,8 l'anno); quella in corso per la parte che resta.
-   Poi i valori si rimettono sulla scala di sempre (stessa distribuzione dei valori Dreamers: cambia l'ordine, non l'economia dei crediti).
+   (14/12, Francesco: «i valori li date voi») i valori sono SOLO del cervello: il valore è proporzionale al contributo alla vittoria; l'unica taratura
+   è la scala dei crediti (la somma dei punti dei giocatori in rosa resta come col Dreamers, così 1 credito vale come sempre).
+   Il turno vale la migliore di 2 partite (premia chi ha picchi), il rimpiazzo è per ruolo (4 guardie, 4 ali, 2 centri titolari).
    Ogni bot poi pesa adesso/futuro secondo il suo progetto (cyF): chi gioca per il titolo vuole la stagione in corso, chi ricostruisce gli anni dopo. */
 const CYB=()=>{try{return!!(G&&G.cfg&&G.cfg.modo==="cy")}catch(e){return false}};
 const CYG=a=>a<=19?1.14:a<=20?1.11:a<=21?1.08:a<=22?1.06:a<=23?1.04:a<=24?1.025:a<=26?1.01:a<=28?1:a<=29?.975:a<=30?.955:a<=31?.935:a<=32?.91:.87;
@@ -317,26 +319,36 @@ const CYG=a=>a<=19?1.14:a<=20?1.11:a<=21?1.08:a<=22?1.06:a<=23?1.04:a<=24?1.025:
 function cyImp(D,age){if(!(D>0))return 0;const c=6.4227-.0412*(age-25)-Math.log(D),a=.3492,b=1.6645,ds=b*b-4*a*c;
   if(ds>=0){const p=20*Math.exp((-b+Math.sqrt(ds))/(2*a));if(p>=10)return p}const F10=Math.exp(6.4227+1.6645*Math.log(.5)+.3492*Math.log(.5)**2-.0412*(age-25));return 10*Math.pow(Math.max(.001,D/F10),1/1.8)}
 const CYY=5,CYD=.8;let CYREP=16,CYZC={};
+/* pesi del cervello (tarati con le prove a ritroso: previsioni fatte a metà novembre/inizio dicembre contro le partite giocate dopo) */
+let CYK={ws:12,wr:16,pl:.5,fo:.3,nf:10};
 function cyApply(){CYZC={};const L=LIST.filter(o=>!o.fuori);if(!L.length)return;
   const T0=Date.parse(TURNI[0][0]),T1=Date.parse(TURNI[TURNI.length-1][1]),now=Date.parse(oggiUS()),rem=Math.max(.04,Math.min(1,(T1-now)/Math.max(1,T1-T0))),remD=Math.max(7,(T1-now)/864e5);
   const DZ=DZF(),tg={};for(const d of DAYS)for(const g of TV.days[d]||[]){if(g[5]!=="F"||(DZ&&d>DZ))continue;tg[g[0]]=(tg[g[0]]||0)+1;tg[g[1]]=(tg[g[1]]||0)+1}
   const FAM=new Map();try{FA.forEach(x=>FAM.set(x[0],x))}catch(e){}
   for(const o of L){const age=Math.max(19,Math.min(38,o.age||26)),G0=o.g.filter(x=>(x.min||0)>0),g=G0.length,ps=g?G0.reduce((a,x)=>a+x.v,0)/g:null;
     let pl=null;try{const f=FAM.get(o.n),l=f&&f[4]&&f[4]["25/26"];if(l&&l[0]>=10&&l[2])pl=l[2]}catch(e){}
+    /* talento: il valore di partenza tradotto in PDK pesa solo finché mancano partite vere (per i giovani si toglie la crescita già prezzata) */
     const young=age<=22||(o.yr&&o.yr<=2);let pi=cyImp(o.Dcl,age);if(young)pi/=CYG(age)*CYG(age+1);
-    const prior=pl!=null?.55*pl+.45*pi:pi,ws=g/(g+(o.yr===1?20:12));let p0=ps==null?prior:ws*ps+(1-ws)*prior;
-    if(g>=12&&ps>0){const R=G0.slice(-8),lm=R.reduce((a,x)=>a+x.v,0)/R.length;p0*=1+.3*(Math.max(.75,Math.min(1.3,lm/ps))-1)*Math.min(1,g/30)}
+    const prior=pl!=null?CYK.pl*pl+(1-CYK.pl)*pi:pi,ws=g/(g+(o.yr===1?CYK.wr:CYK.ws));let p0=ps==null?prior:ws*ps+(1-ws)*prior;
+    if(g>=12&&ps>0){const R=G0.slice(-CYK.nf),lm=R.reduce((a,x)=>a+x.v,0)/R.length;p0*=1+CYK.fo*(Math.max(.75,Math.min(1.3,lm/ps))-1)*Math.min(1,g/30)}
+    /* il turno del fanta vale la MIGLIORE di 2 partite: chi ha alti e bassi rende di più (massimo atteso di 2 ≈ media + 0,56 × scarto) */
+    let sd=.32*p0;if(g>=8){const m=ps;sd=Math.sqrt(G0.reduce((a,x)=>a+(x.v-m)*(x.v-m),0)/g);sd=(g*sd+8*.32*p0)/(g+8)}
+    const tv=Math.max(0,p0+.56*Math.min(sd,.6*p0));
     const T=tg[o.nba]||0,dur=T>=12?Math.max(.6,Math.min(1,.5+.55*g/T)):1;let out0=0,int=0;
     if(!DZ)try{const z=injF("",o.n);if(z){out0=z.fs?1:Math.max(0,Math.min(1,(z.gg||0)/remD));int=z.int||0}}catch(e){}
-    const P=[p0];for(let y=1;y<CYY;y++)P.push(P[y-1]*CYG(age+y-1));
+    const P=[tv];for(let y=1;y<CYY;y++)P.push(P[y-1]*CYG(age+y-1));
     const AV=P.map((_,y)=>{let a=y===0?(1-out0)*dur:Math.min(.9,.84+.06*dur)-(y===1?int*1.2:y===2?int*.6:0);if(y>0&&age+y>31)a*=1-.025*(age+y-31);return Math.max(0,a)});
-    o.cyP=P;o.cyA=AV;o.cyRem=rem}
-  const srt=L.map(o=>o.cyP[0]).sort((a,b)=>b-a);CYREP=srt[Math.min(srt.length-1,Math.max(8,N||8)*13)]||16;
-  const W=x=>Math.pow(Math.max(0,x-CYREP),1.4)+.15*Math.max(0,x-CYREP*.7);
-  for(const o of L){o.cyS=o.cyP.map((p,y)=>W(p)*o.cyA[y]);o.cyRaw=o.cyS.reduce((a,v,y)=>a+v*(y===0?o.cyRem:1)*Math.pow(CYD,y),0)}
-  /* scala di sempre: stessa distribuzione dei valori Dreamers, ordine del cervello cyber */
-  const DS0=L.map(o=>o.Dcl||0).sort((a,b)=>b-a),R=L.slice().sort((a,b)=>(b.cyRaw-a.cyRaw)||(b.cyP[0]-a.cyP[0]));
-  R.forEach((o,i)=>{o.D=Math.max(5,Math.round((DS0[i]||5)/5)*5)})}
+    o.cyP=P;o.cyA=AV;o.cyRem=rem;o.cyPdk=p0}
+  /* rimpiazzo PER RUOLO: in campo 4 guardie, 4 ali, 2 centri a squadra. Il rimpiazzo è il primo che resta fuori dai titolari di tutta la lega (+ mezza panchina) */
+  const n0=Math.max(8,N||8),REP={};for(const r of["G","F","C"]){const A=L.filter(o=>o.r===r).map(o=>o.cyP[0]).sort((a,b)=>b-a);REP[r]=A[Math.min(A.length-1,Math.round(n0*(QUOTE[r]+.5)))]||16}CYREP=REP;
+  /* quanto serve a vincere: produzione sopra il rimpiazzo del suo ruolo, più che proporzionale (il capitano vale ×1,5 e le stelle decidono i turni) */
+  const W=(x,r)=>Math.pow(Math.max(0,x-REP[r]),1.3)+.2*Math.max(0,x-REP[r]*.8);
+  for(const o of L){o.cyS=o.cyP.map((p,y)=>W(p,o.r)*o.cyA[y]);o.cyRaw=o.cyS.reduce((a,v,y)=>a+v*(y===0?o.cyRem:1)*Math.pow(CYD,y),0)}
+  /* VALORE CYBER: scala propria, i punti trade sono proporzionali al contributo alla vittoria (punti = K × contributo, valore = punti^(1/esponente)).
+     K è scelto solo per tenere la stessa economia dei crediti: i punti dei primi 13×N giocatori sommano come con i valori Dreamers */
+  const EX=(()=>{try{return VAL_EXP}catch(e){return 1.4}})(),pt=v=>Math.pow(Math.max(0,v)/1000,EX)*1000,inv=q=>1000*Math.pow(Math.max(0,q)/1000,1/EX);
+  const k=n0*NROSA,Sc=L.map(o=>pt(o.Dcl||0)).sort((a,b)=>b-a).slice(0,k).reduce((a,v)=>a+v,0),Sy=L.map(o=>o.cyRaw).sort((a,b)=>b-a).slice(0,k).reduce((a,v)=>a+v,0),K=Sy>0?Sc/Sy:1;
+  for(const o of L)o.D=Math.max(5,Math.round(inv(K*o.cyRaw)/5)*5)}
 /* progetto del bot da −1 (ricostruisce) a +1 (gioca per il titolo) */
 function cyZ(b){try{if(ygB(b))return-1;if(!G.base)return Math.max(-1,Math.min(1,TM[b].P.p||0));const f=faseB(b);return f==="compra"?.85:f==="vende"?-.85:0}catch(e){return 0}}
 const cyW=z=>{const m0=z>0?1+.9*z:1+.6*z,dl=CYD-.15*z;return Array.from({length:CYY},(_,y)=>(y===0?m0:1)*Math.pow(dl,y))};
@@ -8175,7 +8187,7 @@ function svCard(y,g){const io=g.cfg&&g.cfg.io;tmAlias(g,y.nome);const ok=io&&T16
 
 /* (14/12/2026, Francesco) le due modalità di Bleepers */
 const MODO_CL="<b>Classica</b>: draft e scambi con i valori e i range di prezzo tarati da Francesco, come sempre.";
-const MODO_CY="<b>Cyber</b>: i bot non seguono i range del draft né i valori di scambio di Francesco. Hanno un cervello loro: partono dai valori originali e li correggono con età, infortuni e risultati veri (partite di quest'anno e forma), stimano quanto renderà ogni giocatore nei prossimi anni e cercano di vincere più titoli possibile: al draft dividono la cassa in base a questo, negli scambi e nelle aste pesano adesso e futuro secondo il loro progetto (chi punta al titolo vuole rendimento subito, chi ricostruisce giovani in crescita). Non ci sono il bonus giovani né il bonus campione.";
+const MODO_CY="<b>Cyber</b>: i bot non seguono i range del draft né i valori di scambio di Francesco. I valori dei giocatori li calcolano loro, con la matematica del fanta: quanto rende ogni giocatore in un turno (la migliore di 2 partite), quanto sta sopra il rimpiazzo del suo ruolo, come cresce o cala con l'età, quanto salta per infortuni, nei prossimi 5 anni. Il valore di partenza conta solo finché mancano partite vere. Puntano a vincere più titoli possibile e a battere le persone vere: al draft dividono la cassa in base a questo, negli scambi e nelle aste pesano adesso e futuro secondo il loro progetto (chi punta al titolo vuole rendimento subito, chi ricostruisce giovani in crescita). Non ci sono il bonus giovani né il bonus campione.";
 /* ---------- nuova lega: quante squadre e chi sei ---------- */
 function vNuova(){const C0=BDV.nl||{};tmAlias({cfg:{dm:C0.tipo==="cd"?"cd":""}});try{return vNuova0()}finally{tmAlias()}}/* (12/12) form nuova lega: squadre Dreamers vere solo nella copia, altrimenti quelle Bleepers */
 function vNuova0(){if(BDV.sxo&&sxOk())return vSxEd();const C=BDV.nl||(BDV.nl={n:8,io:null,sel:[],auto:true});C.dm=C.dm||"cr";C.hum=(C.hum||[]).filter(t=>C.sel.includes(t)&&t!==C.io);C.sel=C.sel.filter(t=>t!==C.io);if(C.sel.length>C.n-1)C.sel=C.sel.slice(0,C.n-1);
