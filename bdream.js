@@ -324,13 +324,9 @@ let CYK={ws:12,wr:16,pl:.5,fo:.3,nf:10};
 function cyApply(){CYZC={};const L=LIST.filter(o=>!o.fuori);if(!L.length)return;
   const T0=Date.parse(TURNI[0][0]),T1=Date.parse(TURNI[TURNI.length-1][1]),now=Date.parse(oggiUS()),rem=Math.max(.04,Math.min(1,(T1-now)/Math.max(1,T1-T0))),remD=Math.max(7,(T1-now)/864e5);
   const DZ=DZF(),tg={};for(const d of DAYS)for(const g of TV.days[d]||[]){if(g[5]!=="F"||(DZ&&d>DZ))continue;tg[g[0]]=(tg[g[0]]||0)+1;tg[g[1]]=(tg[g[1]]||0)+1}
-  const FAM=new Map();try{FA.forEach(x=>FAM.set(x[0],x))}catch(e){}
-  for(const o of L){const age=Math.max(19,Math.min(38,o.age||26)),G0=o.g.filter(x=>(x.min||0)>0),g=G0.length,ps=g?G0.reduce((a,x)=>a+x.v,0)/g:null;
-    let pl=null;try{const f=FAM.get(o.n),l=f&&f[4]&&f[4]["25/26"];if(l&&l[0]>=10&&l[2])pl=l[2]}catch(e){}
-    /* talento: il valore di partenza tradotto in PDK pesa solo finché mancano partite vere (per i giovani si toglie la crescita già prezzata) */
-    const young=age<=22||(o.yr&&o.yr<=2);let pi=cyImp(o.Dcl,age);if(young)pi/=CYG(age)*CYG(age+1);
-    const prior=pl!=null?CYK.pl*pl+(1-CYK.pl)*pi:pi,ws=g/(g+(o.yr===1?CYK.wr:CYK.ws));let p0=ps==null?prior:ws*ps+(1-ws)*prior;
-    if(g>=12&&ps>0){const R=G0.slice(-CYK.nf),lm=R.reduce((a,x)=>a+x.v,0)/R.length;p0*=1+CYK.fo*(Math.max(.75,Math.min(1.3,lm/ps))-1)*Math.min(1,g/30)}
+  cyKload();for(const o of L){const age=Math.max(19,Math.min(38,o.age||26)),G0=o.g.filter(x=>(x.min||0)>0),g=G0.length,ps=g?G0.reduce((a,x)=>a+x.v,0)/g:null;
+    /* livello di oggi: partite vere + stagione scorsa + talento (il valore di partenza pesa solo finché mancano partite), con i pesi che il cervello impara da solo */
+    const p0=cyP0(cyIngr(o),CYK);
     /* il turno del fanta vale la MIGLIORE di 2 partite: chi ha alti e bassi rende di più (massimo atteso di 2 ≈ media + 0,56 × scarto) */
     let sd=.32*p0;if(g>=8){const m=ps;sd=Math.sqrt(G0.reduce((a,x)=>a+(x.v-m)*(x.v-m),0)/g);sd=(g*sd+8*.32*p0)/(g+8)}
     const tv=Math.max(0,p0+.56*Math.min(sd,.6*p0));
@@ -374,6 +370,63 @@ function dMaxCy(t,n){const o=PL[n],M=dCyMkt(),w0=Math.max(0,mval(n)-M.rep[o.r]*.
   if(sl===1)p=Math.max(p,spare+1);else if(sl<=3){const pres=dPres(),best=dPool().filter(z=>z.r===o.r&&!pres.has(z.n)).sort((a,b)=>mval(b.n)-mval(a.n)).slice(0,3).map(z=>z.n);if(best.includes(n))p=Math.max(p,mine*1.1+1)}
   return Math.max(1,Math.min(dCap(t),Math.floor(p)))}
 const cyLab=o=>CYB()?`valore 🤖 Cyber <b>${Math.round(o.D)}</b> · Dreamers ${Math.round(o.Dcl||0)}`:`valore Dreamers <b>${Math.round(o.D)}</b>`;
+
+/* ============ (14/12/2026, Francesco) I BOT CYBER IMPARANO DA SOLI ============
+   1) CERVELLO COMUNE (tutte le leghe Cyber): ogni giorno GitHub (tools/cyber_impara.mjs) fotografa gli "ingredienti" delle previsioni di ogni giocatore
+      (partite e media di quest'anno, stagione scorsa, talento dal valore di partenza, forma) in cyber-memoria.json. Dopo almeno 7 giorni confronta
+      le previsioni di quel giorno con le partite giocate DOPO (fino a 4 settimane): giusto o sbagliato, senza sapere il futuro.
+      Poi sposta i pesi del cervello di un passo verso quelli che sbagliano meno (cyber-pesi.js). La Classica non li usa mai.
+   2) MEMORIA DEI BOT (ogni lega Cyber con una sola persona vera): ogni scambio fatto da un bot viene ricordato con i valori del giorno;
+      dopo 3 settimane il bot guarda com'è andata (valori di oggi contro quelli di allora). Se ci ha perso diventa più esigente,
+      se ci ha guadagnato un po' meno; a parte impara quanto stringere con le persone vere. */
+const CYK0={ws:12,wr:16,pl:.5,fo:.3,nf:10};
+function cyKload(){try{if(window.CY_PESI&&CY_PESI.k)CYK=Object.assign({},CYK0,CY_PESI.k)}catch(e){}}
+/* ingredienti della previsione di un giocatore: [partite, media, media stagione scorsa, talento, rookie, media ultime 5, media ultime 10] */
+function cyIngr(o){const age=Math.max(19,Math.min(38,o.age||26)),G0=o.g.filter(x=>(x.min||0)>0),g=G0.length,ps=g?G0.reduce((a,x)=>a+x.v,0)/g:null;
+  let pl=null;try{const f=FA.find(x=>x[0]===o.n),l=f&&f[4]&&f[4]["25/26"];if(l&&l[0]>=10&&l[2])pl=l[2]}catch(e){}
+  const young=age<=22||(o.yr&&o.yr<=2);let pi=cyImp(o.Dcl,age);if(young)pi/=CYG(age)*CYG(age+1);
+  const lm=k=>{const R=G0.slice(-k);return R.length?R.reduce((a,x)=>a+x.v,0)/R.length:null};
+  return[g,ps,pl,pi,o.yr===1?1:0,lm(5),lm(10)]}
+/* previsione della media PDK con i pesi K */
+function cyP0(x,K){const[g,ps,pl,pi,r1,l5,l10]=x;const prior=pl!=null?K.pl*pl+(1-K.pl)*pi:pi,ws=g/(g+(r1?K.wr:K.ws));let p=ps==null?prior:ws*ps+(1-ws)*prior;
+  const lm=K.nf<=5?l5:l10;if(g>=12&&ps>0&&lm!=null)p*=1+K.fo*(Math.max(.75,Math.min(1.3,lm/ps))-1)*Math.min(1,g/30);return p}
+/* fotografia degli ingredienti (oggi, o un giorno passato per ricostruire la memoria la prima volta) */
+function cyFoto(d){const s0=SIMD;try{SIMD=d?dAdd(d,1):null;SIG="";rebuild();const P={};
+    LIST.filter(o=>!o.fuori&&(o.g.length>=5||(o.Dcl||0)>=600)).forEach(o=>{const x=cyIngr(o);P[o.n]=x.map(v=>v==null?null:Math.round(v*10)/10)});
+    return{d:d||oggiUS(),p:P}}finally{SIMD=s0;SIG="";rebuild()}}
+/* partite vere di quest'anno: nome → [[data, PDK]] */
+function cyPartite(){const R={};LIST.forEach(o=>{const g=o.g.filter(x=>(x.min||0)>0&&!x.lv);if(g.length)R[o.n]=g.map(x=>[x.d,x.v])});return R}
+/* giudizio: errore medio delle previsioni di ogni foto vecchia di almeno 7 giorni contro le partite dopo (fino a 28 giorni) */
+function cyErr(mem,K,oggi,fn){const GP=cyPartite();let s=0,w=0,n=0;for(const d in mem.foto){const F=mem.foto[d];if(F.r||dAdd(d,7)>oggi)continue;const fw=1;/* solo foto vere: niente futuro */
+    for(const nm in F.p){const x=F.p[nm];if(!(x[1]>=10))continue;const L=(GP[nm]||[]).filter(z=>z[0]>d&&z[0]<=dAdd(d,28));if(L.length<4)continue;const act=L.reduce((a,z)=>a+z[1],0)/L.length;
+      const pr=fn?fn(x):cyP0(x,K);s+=fw*Math.abs(pr-act);w+=fw;n++}}return{e:w?s/w:null,n}}
+/* un passo di apprendimento: ogni peso si sposta al massimo di un passo al giorno, solo se l'errore scende davvero */
+function cyImpara(mem,K0,oggi){const K={...CYK0,...(K0||{})},base=cyErr(mem,K,oggi);if(base.e==null||base.n<150)return{k:K,err:{n:base.n},mosse:[],pochi:true};
+  const ST={ws:[3,60,1.25],wr:[5,60,1.25],pl:[0,1,.1],fo:[0,1,.1],nf:[5,10,0]},mosse=[];let cur=base.e;
+  for(const p in ST){const[lo,hi,st]=ST[p];const C=p==="nf"?[K.nf===5?10:5]:st>1?[K[p]*st,K[p]/st]:[K[p]+st,K[p]-st];let best=null;
+    for(let v of C){v=Math.max(lo,Math.min(hi,Math.round(v*100)/100));if(v===K[p])continue;const e=cyErr(mem,{...K,[p]:v},oggi).e;if(e<cur*(1-.003)&&(!best||e<best[1]))best=[v,e]}
+    if(best){mosse.push([p,K[p],best[0],Math.round((cur-best[1])*1000)/1000]);K[p]=best[0];cur=best[1]}}
+  const dr=cyErr(mem,K,oggi,x=>x[3]),md=cyErr(mem,K,oggi,x=>x[1]);
+  return{k:K,err:{cyber:Math.round(cur*1000)/1000,prima:Math.round(base.e*1000)/1000,dreamers:dr.e&&Math.round(dr.e*1000)/1000,media:md.e&&Math.round(md.e*1000)/1000,n:base.n},mosse}}
+/* MEMORIA DEI BOT: scambi ricordati e lezioni */
+function cyMemo(){try{if(!CYB()||!G||!G.base||HUM.length)return;const M=G.cyM||(G.cyM={v:{},L:{},H:{th:0,n:0,s:[]}});const now=Date.now(),pt=n=>PL[n]?tpt(PL[n].D):0,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  for(const m of G.mosse){if(m.tipo!=="tr"||!m.id)continue;const bots=[m.a,m.b].filter(t=>BOT.includes(t));if(!bots.length)continue;let r=M.v[m.id];
+    if(!r){if(now-(m.ts||now)>4*864e5)continue;M.v[m.id]={ts:now,p:Object.fromEntries([...m.da,...m.ricevi].map(n=>[n,PL[n]?Math.round(PL[n].D):0]))};continue}
+    if(r.ok||now-r.ts<21*864e5)continue;r.ok=1;const um=[m.a,m.b].some(t=>!BOT.includes(t)),pT=n=>tpt(r.p[n]||0);
+    for(const b of bots){const inn=b===m.a?m.ricevi:m.da,out=b===m.a?m.da:m.ricevi,cr=(b===m.a?-(m.cr||0):(m.cr||0))*CRP();
+      const prima=inn.reduce((a,n)=>a+pT(n),0)-out.reduce((a,n)=>a+pT(n),0)+cr,ora=inn.reduce((a,n)=>a+pt(n),0)-out.reduce((a,n)=>a+pt(n),0)+cr,
+        sc=Math.max(1,(inn.reduce((a,n)=>a+pT(n),0)+out.reduce((a,n)=>a+pT(n),0))/2),es=(ora-prima)/sc,d=cl(-es*.25,-.012,.012);
+      const L=M.L[b]||(M.L[b]={th:0,n:0,s:[]});L.th=cl(L.th+d,-.03,.08);L.n++;L.s.push([m.id,Math.round(es*1000)/10,um?1:0,oggiIT()]);L.s=L.s.slice(-12);
+      if(um){M.H.th=cl(M.H.th+d,-.02,.1);M.H.n++;M.H.s.push([b,Math.round(es*1000)/10,oggiIT()]);M.H.s=M.H.s.slice(-20)}}}
+  /* pulizia: ricordi valutati più vecchi di 120 giorni */
+  for(const id in M.v)if(M.v[id].ok&&now-M.v[id].ts>120*864e5)delete M.v[id]}catch(e){console.error(e)}}
+const cyThL=(b,bb)=>{try{if(!CYB()||!G.cyM||!BOT.includes(b))return 0;return((G.cyM.L[b]||{}).th||0)+(bb?0:(G.cyM.H.th||0))}catch(e){return 0}};
+/* scheda del cervello nel regolamento */
+function cyBox(){try{if(!CYB())return"";const P=window.CY_PESI,M=G&&G.cyM,pc=v=>(v>=0?"+":"")+(Math.round(v*1000)/10).toString().replace(".",",")+"%";
+  const g=P&&P.err&&P.err.cyber?`<p>🧠 <b>Cervello comune</b> (aggiornato il ${H(P.upd||"")}): previsioni controllate su ${P.err.n} casi già giocati. Errore medio sulla media PDK: <b>cyber ${String(P.err.cyber).replace(".",",")}</b> · valori Dreamers ${String(P.err.dreamers).replace(".",",")} · media semplice ${String(P.err.media).replace(".",",")}.${(P.ultime||[]).length?` Ultime correzioni: ${P.ultime.map(x=>`${H(x[0])} ${x[1]}→${x[2]}`).join(", ")}.`:""}</p>`:`<p>🧠 <b>Cervello comune</b>: sta raccogliendo le prime previsioni da confrontare con le partite vere (servono almeno 7 giorni).</p>`;
+  const L=M?Object.entries(M.L).filter(([t,x])=>x.n&&TM[t]):[];
+  const b=L.length?`<p>📒 <b>Lezioni dei bot in questa lega</b>: ${L.map(([t,x])=>`${H(TM[t].nick)} ${x.n} scamb${x.n>1?"i":"io"} valutat${x.n>1?"i":"o"}, esito medio ${pc(x.s.reduce((a,z)=>a+z[1],0)/x.s.length/100)}, ora chiede ${pc(x.th)}`).join(" · ")}.${M.H.n?` Contro le persone vere: ${M.H.n} scamb${M.H.n>1?"i":"io"} giudicat${M.H.n>1?"i":"o"}, i bot ora chiedono ${pc(M.H.th)} in più.`:""}</p>`:`<p>📒 <b>Lezioni dei bot</b>: ogni scambio di un bot viene giudicato 3 settimane dopo (valori di allora contro quelli di oggi); se ci ha perso diventa più esigente.</p>`;
+  return`<div class="cdcta" style="margin:8px 0">${g}${b}</div>`}catch(e){return""}}
 /* quanto vale un credito per il bot (punti di valore per credito) */
 function crv(b){const P=TM[b].P,pr=prezzi();let s=0,c=0;LIST.forEach(o=>{const p=pr[o.n];if(p>=8){s+=mval(o.n)/p;c++}});return(c?s/c:2)*P.cash}
 
@@ -3076,6 +3129,7 @@ function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot r
   /* (9/12/2026) RIVALE PER IL TITOLO: se lo scambio fa crescere le possibilità di titolo dell'altra squadra (persona vera in corsa) più delle sue, il bot chiede di più */
   /* (12/12/2026, Francesco) con la clausola, chi gioca per vincere e vede scendere le sue possibilità di titolo chiede ancora di più (fino a +8% × la parte di stagione del ritardo) */
   if(pv&&pv.f==="compra"&&KV&&KV>effK()&&dai.length&&pv.dT<0)th+=Math.min(.08,-pv.dT*3)*(1-clFr(KV));
+  th+=cyThL(b,BBF);/* (14/12) Cyber: lezioni dagli scambi passati */
   let riv=null;if(!BBF&&pv&&pv.f==="compra"&&dai.length)try{const P=ORD.find(t=>t!==b&&((R[t]||[]).includes(dai[0])));if(P&&!BOT.includes(P)&&(ptT(P)||0)>=.06){const kk=effK(),Lh=(R[P]||[]).filter(n=>!spFuoriB(n,P,kk)),Lh2=Lh.filter(n=>!dai.includes(n)).concat(attivi(ricevi)),hT=tDelta(P,Lh,Lh2);if(hT>Math.max(.005,(pv.dT||0)+.005)){th+=.02;riv={t:P,hT}}}}catch(e){}
   return{ok:gain>=th&&(!pv||pv.ok),gain,th,piano:pv&&!pv.ok?pv.why:null,pv,riv,inj:dai.filter(n=>injD(b,n)>=.03),sur:dai.filter(n=>SUA.some(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))).map(n=>[n,SUA.find(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))]),cutN:CUTN}}
 /* regola del listone (art. 3): differenza fino a 3 cr ok; oltre, chi risparmia paga 10 volte l'eccedenza a chi ci perde */
@@ -3327,7 +3381,7 @@ function rientraSp(t,back,out){const k=effK(),m=spAttivaSu(t,back,k),L=roseNow()
   news(`↩️ ${TM[t].nick}: rientra ${back} (speciale ${m.sp} chiusa${m.fine0>k-1?" prima della scadenza":""}), svincolato ${out}`,t,"sp",{ev:"rin",t,in:back,out});RC={};POC=null;gSave();return{ok:true,k}}
 
 /* ============ SIMULAZIONE: ogni volta che si apre la partita i bot vivono i giorni passati (al massimo 10) ============ */
-function simula(){if(!G||!G.base||!G.sim||window.BD_NOSIM)return;if(STDL())return simulaStd();const oggi=oggiIT();let d=G.sim.last||oggi;if(dAdd(d,10)<oggi)d=dAdd(oggi,-10);let ch=false;
+function simula(){if(!G||!G.base||!G.sim||window.BD_NOSIM)return;cyMemo();if(STDL())return simulaStd();const oggi=oggiIT();let d=G.sim.last||oggi;if(dAdd(d,10)<oggi)d=dAdd(oggi,-10);let ch=false;
   /* aste scadute */
   (G.aste||[]).forEach(A=>{if(A.stato==="open"&&(astaScaduta(A)?(astaChiudi(A),true):astaUff(A)))ch=true});
   while(d<oggi||(d===oggi&&!G.sim.fatto)){ch=simGiorno(d)||ch;if(d===oggi){G.sim.fatto=oggi;break}d=dAdd(d,1);G.sim.fatto=null}
@@ -8907,7 +8961,7 @@ function vReg(){return`<div class="drrs cdreg"><h4>Bleepers · regolamento</h4>$
 <p><b>Giocatori esplosi 💥 e delusioni</b>: se un giocatore fa almeno 2 partite enormi nelle ultime 6 (molto sopra la sua media di prima, con minuti veri), per i bot vale di più, fino al +40%. Conta di più se è giovane (fino a 23 anni o al 1°-2° anno NBA), meno a 24-29 anni, quasi niente oltre. È una frenesia che passa in fretta: ogni partita normale dopo l'ultima enorme la dimezza, e in 12 giorni senza un'altra partita enorme sparisce. Se invece le partite enormi diventano 3 o 4 è una conferma e regge di più. Al contrario, chi di solito produce e nelle ultime 3 fa meno del 60% della sua media perde subito valore (fino al −25%). I bot che seguono la forma del momento si gasano (e si deprimono) di più, anche per i giocatori delle altre squadre, e diventano compratori disposti a pagare di più. Il proprietario che ama tenersi i suoi giocatori se lo tiene stretto (\"adesso non si muove\") e, se gli fai una proposta, chiede un prezzo ancora più alto del normale. I GM approfittatori invece lo vendono al prezzo del momento (valore di mercato più la maggiorazione), ma solo in cambio di un giocatore già fatto: più grande di almeno 2 anni e con un valore di mercato pari almeno all'80% di quel prezzo. Chi delude, invece, lo scaricano in fretta e a sconto. Ogni GM ha anche il suo umore del giorno, quindi le valutazioni cambiano da un giorno all'altro. Vale allo stesso modo per tutti: bot, te e le persone vere della lega.</p>
 <p><b>I bot si ricordano</b>: se hai proposto, chiesto o offerto un giocatore a un bot e nelle partite successive quel giocatore cambia passo (media su o giù di almeno il 30%), il bot ti riscrive: per un suo giocatore che vola ti chiede cosa sei disposto a dare adesso (l'approfittatore ti manda subito la proposta al prezzo nuovo); per uno che delude te lo ripropone a meno; per un tuo giocatore che gli offrivi e che vola, adesso lo vuole lui. Al massimo 2 messaggi così al giorno.</p>
 <p><b>Simpatia dei bot</b>: ogni bot ha verso di te un coefficiente da −100 a +100, che vedi come emoji in cima alla sua chat (❤️ ti adora, 🙂 simpatia, 😐 neutro, 😒 ti sopporta poco, 😠 non ti sopporta). Parte da un po' di carattere suo, sale con gli scambi fatti insieme, i complimenti e le scuse, scende con gli insulti, i messaggi urlati e le offerte al ribasso; col tempo le parole si dimenticano. Cambia solo il tono in chat (più caldo o più freddo): prezzi e decisioni sugli scambi restano gli stessi. Chiedigli «ti sto simpatico?» per sapere il numero. Nella chat di gruppo conta di più: se insulti (o lodi, o chiedi scusa a) un bot preciso, lui ti risponde davanti a tutti, i suoi amici bot si schierano e ti giudicano un po' anche loro, e poi in privato se lo ricorda. Vale uguale per ogni persona vera della lega.</p>
-<p><b>Modalità della lega</b> (si sceglie quando crei la lega o prima di iniziare il draft): ${MODO_CL} ${MODO_CY} In questa lega: <b>${CYB()?"🤖 Cyber":"🎯 Classica"}</b>.</p><p><b>Bonus campione</b>: se nello scambio il giocatore più forte sta da una parte e dall'altra ci sono due o più giocatori e il migliore di loro vale almeno 150 meno di lui (pacchetto di medi/buoni contro un forte + altri minori), per i bot il campione vale di più: chi dà il pacchetto deve aggiungere un valore pari allo stacco (100%), al massimo metà del valore del campione. Esempio: un 1500 si pareggia con 1000+1000, non con 750+750. In questi scambi i <b>crediti valgono meno</b> per chi dà il pacchetto (tanto meno quanto più grande è il bonus): per esempio Maxey + Kuminga per Burries + Beringer chiede circa 150 crediti. Conviene pareggiare con giocatori di valore più alto. Vale per tutti allo stesso modo, sia quando il campione lo dai sia quando lo ricevi.</p><p><b>Proposte dei bot</b>: ogni mezza giornata (mattina e pomeriggio/sera, mai di notte) ti arrivano da 2 a 4 proposte, distanziate tra loro, finché il mercato è aperto. Ogni bot ne tiene aperta al massimo una alla volta e in tutto non ne restano aperte più di 9.</p>
+<p><b>Modalità della lega</b> (si sceglie quando crei la lega o prima di iniziare il draft): ${MODO_CL} ${MODO_CY} In questa lega: <b>${CYB()?"🤖 Cyber":"🎯 Classica"}</b>.</p>${cyBox()}<p><b>Bonus campione</b>: se nello scambio il giocatore più forte sta da una parte e dall'altra ci sono due o più giocatori e il migliore di loro vale almeno 150 meno di lui (pacchetto di medi/buoni contro un forte + altri minori), per i bot il campione vale di più: chi dà il pacchetto deve aggiungere un valore pari allo stacco (100%), al massimo metà del valore del campione. Esempio: un 1500 si pareggia con 1000+1000, non con 750+750. In questi scambi i <b>crediti valgono meno</b> per chi dà il pacchetto (tanto meno quanto più grande è il bonus): per esempio Maxey + Kuminga per Burries + Beringer chiede circa 150 crediti. Conviene pareggiare con giocatori di valore più alto. Vale per tutti allo stesso modo, sia quando il campione lo dai sia quando lo ricevi.</p><p><b>Proposte dei bot</b>: ogni mezza giornata (mattina e pomeriggio/sera, mai di notte) ti arrivano da 2 a 4 proposte, distanziate tra loro, finché il mercato è aperto. Ogni bot ne tiene aperta al massimo una alla volta e in tutto non ne restano aperte più di 9.</p>
 <p><b>Premi di fine anno</b>: regular season (più crediti a chi arriva dietro) e playoff per piazzamento finale; la tabella con i premi di questa lega è in cima. Con la stagione NBA nuova la dinastia riparte con le rose di fine anno e le casse.</p></div>`}
 
 /* ============ (11/12/2026, Francesco) SIMPATIA: ogni bot ha un coefficiente di simpatia/antipatia verso la persona che gioca su questo telefono.
@@ -11062,6 +11116,6 @@ initData();try{usaSalvo(SV().cur)}catch(e){console.error(e)}
 let BDRL=null;try{BDRL=JSON.parse(sessionStorage.getItem("bd_reload")||"null");sessionStorage.removeItem("bd_reload");if(BDRL&&Date.now()-BDRL.t>30000)BDRL=null}catch(e){BDRL=null}
 try{if(BDRL&&BDRL.o){Object.assign(BDV,BDRL.o);BD_OUT=0;setTimeout(()=>{try{if(cur==="bdream"){BDV.scrollChat=false;render();scrollTo(0,BDRL.y||0);setTimeout(()=>{scrollTo(0,BDRL.y||0);BDV.scrollChat=undefined},120)}}catch(e){}},80)}else if(SV().list.length)BDV.tab="salvi"}catch(e){}
 try{if(!window.__bdSaveW&&window.__dlSave){window.__bdSaveW=1;const s0=window.__dlSave;const bdS=()=>{try{if(cur==="bdream"){const o={};Object.keys(BDV).forEach(k=>{if(["typing","toastTs","msg","scrollChat"].includes(k))return;try{const j=JSON.stringify(BDV[k]);if(j&&j.length<20000)o[k]=BDV[k]}catch(e){}});sessionStorage.setItem("bd_reload",JSON.stringify({t:Date.now(),y:scrollY,o}))}}catch(e){}};window.__dlSave=()=>{bdS();return s0()}}}catch(e){}
-VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx,tgTrova,tgPulisci,tgRisp,tgFatti,coTick,coDiscuti,coSettimana,coParere,coNotte,coBoard,CO,ctxTema,ctxSfida,ctxMerc,ctxDM,ctxGRP,ctxDMtema,tagMio,offTick,offPiano,intrTick,intrSegna,espl,esplK,esplVende}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
+VIEWS.bdream=vista;window.BDREAM={_art:()=>ART,cyFoto,cyImpara,cyErr,cyP0,cuginoJab,_dt:()=>({gergo,rpTick,falG,rvRisultati,rivTick,RV,rvArgomenti,scrCard,rivali,TV,PL,CH,BOT,ME,roseAt,kOfD,k0,oggiUS,direttaTick,qFlush,wpTurno,week,pairs,CHd:()=>CH().dlw,CVT,cvRun,G:()=>G,injTick,spiega,spiegaReq,spiegaMsg,cvNight,sfTick,sfPre,sfNotte,sfSw,sfGioc,sfInj,sfVig,sfFine,sfTemp,sfAvv,SF,UM,umTick,umRisposta,umIniziativa,umLeggi,umAff,umPropBet,umCtx,tgTrova,tgPulisci,tgRisp,tgFatti,coTick,coDiscuti,coSettimana,coParere,coNotte,coBoard,CO,ctxTema,ctxSfida,ctxMerc,ctxDM,ctxGRP,ctxDMtema,tagMio,offTick,offPiano,intrTick,intrSegna,espl,esplK,esplVende}),get G(){return G},PL,LIST,week,squadra,classifica,roseAt,po,pairs,val,bv,mval,prezzi,tradeEval,astaMax,simula,simGiorno,sched,curK,effK,k0,BOT:()=>BOT,ORD:()=>ORD,ME:()=>ME,saldo,liberi,crv,minBid,chatTick,offertaBot,valuta,CH,hot,parla,parlaGruppo,soglia,dv,stessiRuoli,scambioBot,fase:faseB,crvS,trovaNomi,trovaCr,cvRun,cvTick,CVT,statoB,vuoleCr,pupilli,incedibile,qFlush,ritG,ritD,typing,lente,lenteT,job,sayAt,ctxBot,rispCtx,JOBS,logoSvg,ALL,TM,metaCr,scout,radar,ora,resaSq,novita,dDraft,giorniDa,astaApri,astaUff,roseNow,kNow,temaDi,TEMGM,CVT,uffScan,uffLega,uffRun,uffApplica,attivaSp,rientraSp,eseguiScambio,eseguiMulti,mtApri,mtOf,mtRilancio,mtChiudi,mtCheck,capCr,postMax,pfMax,saldaDebiti,po,poTest:f=>{POTEST=f;POC=null},_tab:t=>{BDV.tab=t;render()},invCodice,invLeggi,dsCtrl,datiFP,get DS(){return DS},MAN,uffStato,uffCarica,uffPend,simulaStd,STDL,HUM:()=>HUM};
 if(cur==="bdream")render();
 })();

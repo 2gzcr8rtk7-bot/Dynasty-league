@@ -1,0 +1,35 @@
+# (14/12/2026, Francesco) MODALITÀ CYBER: ogni giorno il cervello dei bot fotografa le sue previsioni, giudica quelle di almeno 7 giorni fa
+# con le partite giocate dopo e sposta i suoi pesi verso quelli che sbagliano meno (cyber-pesi.js). La modalità Classica non li usa. Nessun costo Claude.
+name: cyber
+on:
+  schedule:
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cyber
+  cancel-in-progress: false
+jobs:
+  impara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Browser senza schermo
+        run: |
+          npm i --no-save --no-package-lock playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Il cervello Cyber impara
+        run: |
+          git config user.name "cyber-bot"
+          git config user.email "cyber-bot@users.noreply.github.com"
+          node tools/cyber_impara.mjs
+          if [ -z "$(git status --porcelain -- cyber-pesi.js cyber-memoria.json)" ]; then echo "Nessuna novità"; exit 0; fi
+          git add cyber-pesi.js cyber-memoria.json
+          git commit -m "Cervello Cyber: foto del giorno e pesi imparati [automatico]"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 10; done
+          exit 1
