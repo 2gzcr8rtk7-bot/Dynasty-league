@@ -8058,8 +8058,10 @@ function campoPav(t,id,x,y,w,h){const T=campoTema(t);
   return{defs:`<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="${T.w0}"/><stop offset=".5" stop-color="${T.w1}"/><stop offset="1" stop-color="${T.w0}"/></linearGradient>${cWoodPat(T.pat,id+"p")}<radialGradient id="${id}s" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>${(T.pat==="render"||T.pat==="granchir")?`<radialGradient id="${id}g"><stop offset="0" stop-color="#fff8e8" stop-opacity=".5"/><stop offset=".45" stop-color="#fff8e8" stop-opacity=".14"/><stop offset="1" stop-color="#fff8e8" stop-opacity="0"/></radialGradient>`:""}`,
     body:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}w)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}p)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}s)"/>${(T.pat==="render"||T.pat==="granchir")?`<g style="mix-blend-mode:screen">${[[.22,.18],[.5,.12],[.78,.2],[.35,.62],[.66,.7]].map(([a,b],i)=>`<ellipse cx="${(x+w*a).toFixed(1)}" cy="${(y+h*b).toFixed(1)}" rx="${(w*.09).toFixed(1)}" ry="${(h*.16).toFixed(1)}" fill="url(#${id}g)" opacity="${i<3?.55:.35}"/>`).join("")}</g>`:""}`,T}}
 /* campo della squadra (pagina squadra): grembiule col colore della squadra, parquet a tema, area e lunetta dipinte, linee e striscia interna nei colori della squadra */
-function campoSquadraSvg(t,id,logo){const c=cTM(t),PV=campoPav(t,id,3,6,94,106),T=PV.T,a=T.ap;
-  const aL=Math.max(c.city.length,c.nick.length),afs=Math.min(7.2,(35-(aL-1)*.5)/(aL*.49)),TX=11,ay=(8+afs*.43).toFixed(2),astk=shade0(c.bg,.55);
+/* (15/12/2026, Francesco) scritte a bordo campo diverse da città/soprannome: i King Crabs scrivono «KING (logo) CRABS» */
+const CBORDO={KCR:["King","Crabs"]};
+function campoSquadraSvg(t,id,logo){const c=cTM(t),PV=campoPav(t,id,3,6,94,106),T=PV.T,a=T.ap,[bS,bD]=(c.nick==="King Crabs"&&CBORDO[t])||[c.city,c.nick];
+  const aL=Math.max(bS.length,bD.length),afs=Math.min(7.2,(35-(aL-1)*.5)/(aL*.49)),TX=11,ay=(8+afs*.43).toFixed(2),astk=shade0(c.bg,.55);
   return`<svg class="cbg" viewBox="0 0 100 128.8" preserveAspectRatio="none" aria-hidden="true"><defs>${PV.defs}</defs>
     <rect width="100" height="128.8" fill="${a}"/><rect y="0" width="100" height="1.2" fill="${T.st}" opacity=".9"/>
     <g transform="translate(0,9.785) scale(1,1.0358)">${PV.body}
@@ -8067,7 +8069,7 @@ function campoSquadraSvg(t,id,logo){const c=cTM(t),PV=campoPav(t,id,3,6,94,106),
      <path d="M39 112A11 11 0 0 1 61 112Z" fill="${T.paint}" fill-opacity=".9"/>
      <g fill="none" stroke="${T.st}" stroke-width=".9" stroke-opacity=".95"><path d="M5 6V112M95 6V112"/><rect x="35.3" y="6" width="29.4" height="36.7"/></g>
      <g fill="none" stroke="${T.lc}" stroke-width=".8"><path d="M3 6H97M3.3 6V112M96.7 6V112M3 111.7H97"/><rect x="34" y="6" width="32" height="38"/><path d="M39 44A11 11 0 0 0 61 44"/><path d="M39 44A11 11 0 0 1 61 44" stroke-dasharray="1.6 1.3"/><path d="M7 6V20A43 43 0 0 0 93 20V6"/><circle cx="50" cy="112" r="11"/><circle cx="50" cy="112" r="4"/></g></g>
-    <g font-family="CourtBlock,Impact,Arial Narrow,sans-serif" font-size="${afs.toFixed(2)}" letter-spacing=".5" fill="#fff" stroke="${astk}" stroke-width=".45" stroke-linejoin="round" paint-order="stroke"><text x="${(50-TX).toFixed(2)}" y="${ay}" text-anchor="end">${c.city.toUpperCase()}</text><text x="${(50+TX).toFixed(2)}" y="${ay}" text-anchor="start">${c.nick.toUpperCase()}</text></g>
+    <g font-family="CourtBlock,Impact,Arial Narrow,sans-serif" font-size="${afs.toFixed(2)}" letter-spacing=".5" fill="#fff" stroke="${astk}" stroke-width=".45" stroke-linejoin="round" paint-order="stroke"><text x="${(50-TX).toFixed(2)}" y="${ay}" text-anchor="end">${bS.toUpperCase()}</text><text x="${(50+TX).toFixed(2)}" y="${ay}" text-anchor="start">${bD.toUpperCase()}</text></g>
     <image href="${logo}" x="40.5" y=".3" width="19" height="15.4" preserveAspectRatio="xMidYMid meet"/></svg>`}
 /* ============ VISUALE CAMPO (stessa di Dreamers: codice di campoScontro con i dati del College) ============ */
 const CAMPO=(function(drWeek,drTeam,TEAMS,ROSTER,drSettimana,dmJer,shLogo,ruoloDi,tvNm){
