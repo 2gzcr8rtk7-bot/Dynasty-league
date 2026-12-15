@@ -2777,6 +2777,9 @@ const riposa=k=>{if(isPO(k)){const P=pairs(k).flat();return ORD.filter(t=>!P.inc
 
 /* classifica della regular season: vittorie, poi media punti a turno (a parità nella sfida vince chi gioca in casa, il primo nome) */
 /* (9/12/2026) la classifica resta in memoria finché non cambiano rose, mosse, giorno o dati delle partite: i bot la consultano decine di migliaia di volte al giorno */
+/* (15/12/2026, Francesco) Copia NBA: la classifica che conta è quella della propria conference (le prime 8 di Est e Ovest ai playoff) */
+function claDi(t){const st=classifica();if(!NBAM())return st;const C=G.cfg.conf||{},c=C[t];return st.filter(x=>C[x.t]===c)}
+function claEW(st){if(!NBAM())return st;const C=G.cfg.conf||{};return[...st.filter(x=>C[x.t]==="E"),...st.filter(x=>C[x.t]!=="E")]}
 let CLC={};function classifica(){const c=CLC;if(c.g===G&&c.rc===RC&&c.wc===WC&&c.n===(G&&G.mosse?G.mosse.length:0)&&c.u===TV.upd&&c.d===SIMD&&c.pre===(G&&G.cfg.pre)&&c.v)return c.v.map(x=>({...x,f:x.f.slice()}));
   const v=classifica0();CLC={g:G,rc:RC,wc:WC,n:G&&G.mosse?G.mosse.length:0,u:TV.upd,d:SIMD,pre:G&&G.cfg.pre,v};return v.map(x=>({...x,f:x.f.slice()}))}
 function classifica0(){const S={};ORD.forEach(t=>S[t]={t,w:0,l:0,pf:0,pa:0,n:0,f:[]});if(G.cfg.pre)ORD.forEach(t=>{const p=G.cfg.pre[t];if(p)Object.assign(S[t],{w:p.w,l:p.l,pf:p.pf,pa:p.pa,n:p.n})});/* copia Dreamers: si parte dalla classifica vera */if(!roseBase())return ORD.map(t=>({...S[t],avg:null,pct:0}));
@@ -3651,7 +3654,7 @@ const sur=n=>{const p=String(n).split(" ");return p.length>1?p.slice(1).join(" "
 const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]!=null?o[k]:"");
 const nk=t=>t===ME?TM[ME].nick:TM[t].nick;
 const altri=(seed,...ex)=>BOT.filter(t=>!ex.includes(t)).sort((a,b)=>rng("al",seed,a)-rng("al",seed,b));
-const pos=t=>classifica().findIndex(x=>x.t===t)+1;
+const pos=t=>claDi(t).findIndex(x=>x.t===t)+1;
 
 const TX={
  brag:["{n} {v} stanotte. Prendete appunti 📝","Avete visto {n}? {v} PDK. L'avevo detto io {e}","{v} da {n}. Ditemi chi ce l'ha uno così","Buongiorno a tutti tranne a chi non ha {n} ☕️ ({v} PDK)","{n}: {v}. Niente da aggiungere {e}","Sveglia gente, {n} ha fatto {v} mentre dormivate {e}","Scusate se disturbo: {n} {v}. Tutto qui 😌","{v} PDK di {n}. Offerte? Scherzo, non è in vendita","Mi sono svegliato, ho visto {v} di {n} e mi sono rimesso a dormire felice {e}","{n} {v}. Ve lo dico con affetto: rosicate pure 😘","Mossi. {n} {v} e l'ho pure pagato poco 😂","Screenshot fatto: {n} {v}. Finisce in bacheca {e}"],
@@ -3909,7 +3912,7 @@ function alternativa(b,dai,ricevi,cr,ev){const k=effK(),mine=roseNow()[ME]||[],m
 
 /* ============ LA TESTA DEI GM BOT: progetto, soglia variabile, capire i messaggi ============ */
 /* DOVE SI TROVA il bot e QUAL È IL SUO PIANO: sempre netto, "compra" = vincere adesso, "vende" = rifondare. Decidono classifica, forza vera della rosa (quintetto di oggi) e carattere del GM */
-function statoB(b){const P=TM[b].P,k=effK(),prog=Math.min(1,k/Math.max(1,NREG));let p=0,giocate=false,ser=0,serT="";try{const st=classifica();p=st.findIndex(x=>x.t===b)+1;giocate=st.some(x=>x.w+x.l>0);const F=(st[p-1]||{}).f||[];for(let j=F.length-1;j>=0&&F[j]===F[F.length-1];j--)ser++;serT=F[F.length-1]||""}catch(e){}
+function statoB(b){const P=TM[b].P,k=effK(),prog=Math.min(1,k/Math.max(1,NREG));let p=0,giocate=false,ser=0,serT="";try{const st=claDi(b);p=st.findIndex(x=>x.t===b)+1;giocate=st.some(x=>x.w+x.l>0);const F=(st[p-1]||{}).f||[];for(let j=F.length-1;j>=0&&F[j]===F[F.length-1];j--)ser++;serT=F[F.length-1]||""}catch(e){}
   const top=Math.min(4,Math.max(2,Math.floor(N/2))),zona=p>0&&p<=top,vicino=p>0&&p<=top+Math.max(1,Math.round(N/8)),mom=!giocate||prog<.25?"inizio":prog>=.7?"finale":"meta";let f="neutro";
   const fr=forzaRank(b),forte=fr<=Math.ceil(N/2);
   if(mom==="inizio")f=(forte?.35:-.35)+(fr<=top?.25:0)+P.p*.8>=0?"compra":"vende";/* a inizio anno: rosa forte o GM che vuole vincere = si gioca il titolo, altrimenti si costruisce il futuro */
@@ -3933,13 +3936,13 @@ function statoB(b){const P=TM[b].P,k=effK(),prog=Math.min(1,k/Math.max(1,NREG));
   return{f,mom,prog,p,zona,vicino,top,fuori,ser,serT,svolta,pt,pp,fin,quota,ponte}}
 function ponteB(b,s){if(!BOT.includes(b)||!NPO(N)||!G||!G.cfg)return false;G.ponte=G.ponte||{};const key=(G.cfg.season||"")+"|"+b,on=!!G.ponte[key];
   const yg=ygB(b);if(!yg&&s.f!=="vende"&&!on)return false;if(s.mom==="inizio"||s.k<Math.max(15,Math.round(NREG*.4))||s.k>NREG)return false;
-  const line=Math.min(8,N);let gap=9;try{const st=classifica();gap=s.p>line?st[line-1].w-st[s.p-1].w:0}catch(e){}
+  const line=Math.min(8,N);let gap=9;try{const st=claDi(b);gap=s.p>line?st[line-1].w-st[s.p-1].w:0}catch(e){}
   const thr=.35+Math.max(0,-s.P.p)*.15+(yg?.05:0),pp=s.pp;
   if(on){if((pp!=null&&pp<.15)||gap>2.5){delete G.ponte[key];return false}return true}
   const ok=pp!=null?pp>=thr&&gap<=1.5:s.p>0&&s.p<=line&&gap<=0;if(ok)G.ponte[key]=oggiIT();return ok}
 const S_tit=(pt,mom)=>pt!=null&&mom==="finale"&&pt>=Math.max(.2,2.5/Math.max(1,N));
 /* fuori dalla corsa playoff: dopo almeno un terzo della regular season, troppe vittorie dietro l'ultimo posto playoff per i turni che restano */
-function fuoriCorsa(b){try{const st=classifica(),k=effK(),i=st.findIndex(x=>x.t===b),line=NPO(N)?Math.min(8,N):Math.ceil(N/2);if(i<0||i<line)return false;
+function fuoriCorsa(b){try{const st=claDi(b),k=effK(),i=st.findIndex(x=>x.t===b),line=NPO(N)?Math.min(8,N):Math.ceil(N/2);if(i<0||i<line)return false;
   const prog=Math.min(1,k/Math.max(1,NREG)),rem=Math.max(0,NREG-k+1),gap=st[line-1].w-st[i].w;return prog>=.33&&gap>Math.max(1.5,rem*.4)}catch(e){return false}}
 const faseB=b=>statoB(b).f;
 /* un credito vale come nel calcolatore Dreamers */
@@ -8367,7 +8370,7 @@ function hTurno(){let k=BDV.hk||kNow();k=Math.max(k0(),Math.min(NT,k));const W=w
     return`<div class="hmp hmrs" data-cd="open" data-k="${k}" data-a="${a}" data-b="${b}" role="link" tabindex="0"><span class="hmtm"><i class="hmrl">${badgeT(a)}</i><small>${TM[a].nick}</small></span><span class="hmsc">${d!=null?`<small class="hmsd">scarto ${f1(d)}</small>`:""}<b class="${la?"w":lb?"l":""}">${has?f1(A.score):"–"}</b><em>–</em><b class="${lb?"w":la?"l":""}">${has?f1(B.score):"–"}</b><small class="hmact">${stt==="LIVE"?'<span class="hmlv">LIVE</span>':stt==="FINALE"?"finale":"dal "+dIt(W.start)}</small></span><span class="hmtm"><i class="hmrl">${badgeT(b)}</i><small>${TM[b].nick}</small></span></div>`}).join("");
   const rp=riposa(k);
   return`${head}<div class="hmscroll">${rows||`<p class="hmvu">Nessuna sfida in questo turno.</p>`}${rp.length&&P.length?`<p class="hmvu">${isPO(k)?"Fuori dai playoff in questo turno":"Riposa"}: ${rp.map(t=>TM[t].nick).join(", ")}</p>`:""}</div>`}
-function hCla(){const st=classifica(),ld=st[0]?st[0].w:0,P=po();
+function hCla(){const st=classifica(),ld=st[0]?st[0].w:0,P=po();if(P.nba){const C=G.cfg.conf||{},row=(x,i,L)=>`${i===8?`<p class="hmvu" style="margin:4px 0;text-align:left;font-size:11px">— fuori dai playoff —</p>`:""}<div class="hmp hmcl" data-cd="team" data-t="${x.t}" role="link" tabindex="0"><span class="hmps">${i+1}</span><i class="hmrl">${badgeT(x.t)}</i><span class="hmn">${TM[x.t].nick}${x.t===ME?" · tu":""}<small>${P.champ===x.t?"🏆 campione":!x.n?"stagione da iniziare":i===0?"in testa alla conference":`a ${L[0].w-x.w} ${L[0].w-x.w===1?"vittoria":"vittorie"} dalla vetta`}</small></span><span class="hmwl"><b>${x.w}</b><b class="l">${x.l}</b><b class="a">${x.avg==null?"—":f1(x.avg)}</b></span></div>`,blk=c=>{const L=st.filter(x=>(C[x.t]==="E")===(c==="E"));return`<div class="hmh"><span>${c==="E"?"EASTERN CONFERENCE":"WESTERN CONFERENCE"}</span><span>V · P · MEDIA</span></div>${L.map((x,i)=>row(x,i,L)).join("")}`};return`<div class="hmscroll">${blk("E")}${blk("W")}</div>`}
   const rows=st.map((x,i)=>`<div class="hmp hmcl" data-cd="team" data-t="${x.t}" role="link" tabindex="0"><span class="hmps">${i+1}</span><i class="hmrl">${badgeT(x.t)}</i><span class="hmn">${TM[x.t].nick}${x.t===ME&&DRF()?" · tu":""}<small>${P.champ===x.t?"🏆 campione":!x.n?"stagione da iniziare":i===0?"in testa":`a ${ld-x.w} ${ld-x.w===1?"vittoria":"vittorie"} dalla vetta`}</small></span><span class="hmwl"><b>${x.w}</b><b class="l">${x.l}</b><b class="a">${x.avg==null?"—":f1(x.avg)}</b></span></div>`).join("");
   return`<div class="hmh"><span>CLASSIFICA BLEEPERS</span><span>V · P · MEDIA</span></div><div class="hmscroll">${rows}</div>`}
 function hSfide(){const k=kNow(),W=week(k),P=pairs(k).slice(),st=classifica(),RK={};st.forEach((x,i)=>RK[x.t]=i);
@@ -8403,7 +8406,7 @@ function vHome(){if(!roseBase())return needRose()+vHomeInfo();
   const live=pg===0&&/hmd/.test(body),NW=(G.news||[]).slice(0,6),of=(G.offerte||[]).filter(o=>o.stato==="aperta"),me=st.findIndex(x=>x.t===ME);
   return`${kdCard()}<div class="hbar cdhbar"><label class="hsrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input class="bdhq" type="search" placeholder="Cerca giocatore o squadra NBA" autocomplete="off" aria-label="Cerca giocatore" value="${H(BDV.hq||"")}"></label><button class="hdrm" data-cd="tab" data-k="fa" aria-label="Free agent">🔨</button><button class="hdrm" data-cd="tab" data-k="turno" aria-label="Apri il turno">🏀</button></div>
   <div id="bdhres">${hCerca(BDV.hq)}</div>
-  <div class="hn6 top cdhn" style="--tc:${TM[ME].bg}"><div class="hmrail" style="--rc:${N<=8?N:Math.ceil(N/2)}">${st.map(x=>`<button class="hrl" data-cd="team" data-t="${x.t}" style="--tc:${TM[x.t].bg}" aria-label="${TM[x.t].name} ${x.w}-${x.l}">${badgeT(x.t)}<small>${x.w}-${x.l}</small></button>`).join("")}</div>
+  <div class="hn6 top cdhn" style="--tc:${TM[ME].bg}"><div class="hmrail" style="--rc:${N<=8?N:Math.ceil(N/2)}">${claEW(st).map(x=>`<button class="hrl" data-cd="team" data-t="${x.t}" style="--tc:${TM[x.t].bg}" aria-label="${TM[x.t].name} ${x.w}-${x.l}">${badgeT(x.t)}<small>${x.w}-${x.l}</small></button>`).join("")}</div>
   <div class="hmmain"><div class="hmqrow hsxf">${hSfide()}</div>
   <div class="hmcard m all hmmulti${live?" live":""}"><div class="hmtabs" role="tablist">${PGN.map((n,i)=>`<button type="button" class="hmtab${i===pg?" on":""}" data-cd="hpg" data-k="${i}" role="tab" aria-selected="${i===pg}">${n}</button>`).join("")}</div><div class="hmcar"><div class="hmtrk"><div class="hmslot">${body}</div></div></div></div>
   <div class="hmcard s"><div class="hmh"><span>NOTIZIE DELLA LEGA</span><span></span></div>${NW.length?`<div class="cdnews">${NW.map(newsTxt).join("")}</div>`:`<p class="hmvu">Ancora nessuna notizia.</p>`}</div></div></div>`}
