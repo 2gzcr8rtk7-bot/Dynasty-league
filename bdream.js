@@ -2758,7 +2758,7 @@ function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=pre
 let SC=null;
 function sched(){if(SC)return SC;SC={};if(!N)return SC;if(G.cfg.cal){/* copia Dreamers: stesso calendario */for(const k in G.cfg.cal)SC[k]=G.cfg.cal[k];return SC}const T=ORD.slice(),odd=T.length%2===1;if(odd)T.push(null);const n=T.length,R=[];
   let arr=T.slice();for(let r=0;r<n-1;r++){const P=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a&&b)P.push(r%2===0?[a,b]:[b,a])}R.push(P);arr=[arr[0],arr[n-1],...arr.slice(1,n-1)]}
-  let j=0;for(let k=k0();k<=NREG;k++,j++){const giro=Math.floor(j/R.length),P=R[j%R.length].map(([a,b])=>giro%2?[b,a]:[a,b]);SC[k]=P}return SC}
+  let j=0;for(let k=k0();k<=NREG;k++,j++){const giro=Math.floor(j/R.length),P=R[j%R.length].map(([a,b])=>giro%2?[b,a]:[a,b]);SC[k]=P}/* (15/12/2026) correzioni di calendario a mano (Claude): cfg.calx={turno:[[a,b],…]} sostituisce i turni indicati */if(G.cfg.calx)for(const k in G.cfg.calx)if(SC[k])SC[k]=G.cfg.calx[k].map(p=>p.slice());return SC}
 const isPO=k=>k>NREG;
 function pairs(k){if(!N)return[];if(k<k0())return[];if(!isPO(k))return sched()[k]||[];const P=po();return(P.T[k]||[]).map(s=>[s.a,s.b])}
 const riposa=k=>{if(isPO(k)){const P=pairs(k).flat();return ORD.filter(t=>!P.includes(t))}const P=pairs(k).flat();return ORD.filter(t=>!P.includes(t))};
