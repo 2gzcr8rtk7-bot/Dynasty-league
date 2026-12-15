@@ -34,14 +34,14 @@ const SP={30:{dur:20,cr:30},40:{dur:30,cr:40},50:{dur:999,cr:50}};
 const TURNI=DR_TURNI,NT=DR_TOT,OFF=DR_OFF;let NREG=DR_REG;/* con 4 o 6 squadre niente playoff: la regular season dura fino all'ultimo turno */const NPO=n=>n>=8;const kL=k=>k+OFF;/* il numero di turno come in Dreamers (Turno k+2) */
 /* premi di fine anno: regular season (al contrario: più crediti a chi arriva dietro) e playoff, riscalati sul numero di squadre */
 const RS16=[30,40,50,60,70,80,90,100,150,200,250,300,350,400,450,500];/* (9/12) Fantasy 16: tabella scelta da Francesco */
-const premioRS=(pos,N)=>N>=16?(RS16[pos-1]??RS16[15]):NPO(N)?Math.max(0,premioRS0(pos,N)-prTaglio(N)):premioRS0(pos,N);/* (9/12) regular season = premio a chi arriva dietro; playoff = premio a chi arriva davanti. A tutti -PR_TAGLIO (mai sotto zero), girati sui playoff */
+const premioRS=(pos,N)=>NBAM()?Math.round((30+(pos-1)*470/Math.max(1,N-1))/5)*5/* copia NBA: come la lottery, più crediti a chi arriva dietro */:N>=16?(RS16[pos-1]??RS16[15]):NPO(N)?Math.max(0,premioRS0(pos,N)-prTaglio(N)):premioRS0(pos,N);/* (9/12) regular season = premio a chi arriva dietro; playoff = premio a chi arriva davanti. A tutti -PR_TAGLIO (mai sotto zero), girati sui playoff */
 const PR_TAGLIO=120,prTaglio=N=>N>=16?60:PR_TAGLIO,PO16=[0,40,30,20,15,10,5,0,100,90,80,70,60,50,40,10],/* (9/12) Fantasy 16: prime 8 come la v1634, dal 9° come la v1635; il taglio di 60 pareggia i conti */PO_W=[390,280,215,175,145,130,115,105,100,90,80,70,65,55,45,35],PO_C={};
 function poTab(N){if(PO_C[N])return PO_C[N];if(N>=16)return PO_C[N]=PO16;let R=0,T=0;for(let p=1;p<=N;p++){R+=Math.min(prTaglio(N),premioRS0(p,N));T+=premioPO0(p,N)}T+=R;
   const w=Array.from({length:N},(_,i)=>{const x=N<=1?0:i/(N-1)*(PO_W.length-1),j=Math.floor(x),f=x-j;return PO_W[j]+(PO_W[Math.min(PO_W.length-1,j+1)]-PO_W[j])*f}),sw=w.reduce((a,v)=>a+v,0);
   const A=w.map(v=>Math.round(T*v/sw/5)*5);A[0]+=T-A.reduce((a,v)=>a+v,0);return PO_C[N]=A}
 const premioRS0=(pos,N)=>{const A=[30,40,50,100,150,250,350,450];if(N<=1)return A[0];if(N>=8)return pos<=8?A[pos-1]:450+100*(pos-8);/* oltre le 8: come Dreamers fino all'8°, poi +100 a posizione */const x=(pos-1)/(N-1)*(A.length-1),i=Math.floor(x),f=x-i;return Math.round(A[i]+(A[Math.min(A.length-1,i+1)]-A[i])*f)};
 /* playoff come Dreamers per le prime 8 (4° 50, 5° 80 = chi vince il tabellone 5°-8°, poi 50/35/20); chi resta fuori dai playoff si gioca i premi del proprio tabellone */
-const premioPO=(pos,N)=>!NPO(N)?0:poTab(N)[pos-1]||0;
+const premioPO=(pos,N)=>NBAM()?(pos===1?100:pos===2?80:pos<=4?60:pos<=8?40:pos<=16?20:0):!NPO(N)?0:poTab(N)[pos-1]||0;
 const premioPO0=(pos,N)=>!NPO(N)?0:pos<=3?0:pos===4?50:pos<=8?[70,55,45,35][pos-5]:N>=16?[40,35,30,25,20,15,10,5][pos-9]:pos<=12?[60,40,30,20][pos-9]:[50,35][pos-13];/* (8/12) playoff a bracket: niente ai primi tre, poi per piazzamento */
 
 /* ============ LE 24 FRANCHIGIE (in lega ne entrano al massimo 16) E I LORO GM BOT ============ */
@@ -148,10 +148,12 @@ const SV=()=>{const x=ls(LD_SAVES);return x&&Array.isArray(x.list)?x:{cur:null,l
 const gKey=id=>"dl_bdr_"+id;
 function gSave(){if(SAVE&&G)ls(gKey(SAVE.id),G)}
 let ORD=[],ME=null,BOT=[],HUM=[],N=0;
+/* (15/12/2026, Francesco) lega «Copia NBA»: le 30 franchigie NBA vere, niente ruoli Dunkest (formazione = i 10 migliori), playoff Est/Ovest */
+function NBAM(){return!!(G&&G.cfg&&G.cfg.dm==="nba")}
 function usaSalvo(id){const x=SV();SAVE=x.list.find(y=>y.id===id)||null;x.cur=SAVE?SAVE.id:null;ls(LD_SAVES,x);G=SAVE?(ls(gKey(SAVE.id))||null):null;
   if(SAVE&&!G){G={cfg:{n:8,teams:[],io:null,season:typeof STAGIONE_CORRENTE!=="undefined"?STAGIONE_CORRENTE:"26/27",k0:null,seed:Math.floor(Math.random()*1e9),anno:1},ds:null,base:null,mosse:[],cassa:[],aste:[],offerte:[],news:[],storia:[],sim:{last:null},chiusi:{}};gSave()}
   setOrd();RC={};WC={};SC=null;POC=null;try{if(LIST.length)rebuild()}catch(e){}if(typeof BDV!=="undefined")Object.assign(BDV,{k:null,open:null,pl:null,sq:null,fa:null,scelta:false,hk:null,stk:null,sqk:null,asta:null,tr:{b:BOT[0],dai:[],ricevi:[]}})}
-function setOrd(){ORD=G&&G.cfg.teams&&G.cfg.teams.length?G.cfg.teams.slice():[];ME=G&&G.cfg.io&&ORD.includes(G.cfg.io)?G.cfg.io:null;HUM=(G&&G.cfg.hum||[]).filter(t=>ORD.includes(t)&&t!==ME);BOT=ORD.filter(t=>t!==ME&&!HUM.includes(t));N=ORD.length;NREG=N&&!NPO(N)?NT:G&&G.cfg&&G.cfg.cal?DR_REG:NT-9;if(typeof tmAlias==="function")tmAlias()}/* a 16 squadre: tabellone unico da 16, 4 turni di playoff al meglio delle 3 (12 turni), regular season più corta */
+function setOrd(){ORD=G&&G.cfg.teams&&G.cfg.teams.length?G.cfg.teams.slice():[];ME=G&&G.cfg.io&&ORD.includes(G.cfg.io)?G.cfg.io:null;HUM=(G&&G.cfg.hum||[]).filter(t=>ORD.includes(t)&&t!==ME);BOT=ORD.filter(t=>t!==ME&&!HUM.includes(t));N=ORD.length;NREG=N&&!NPO(N)?NT:G&&G.cfg&&G.cfg.dm==="nba"?NT-12:G&&G.cfg&&G.cfg.cal?DR_REG:NT-9;if(typeof tmAlias==="function")tmAlias()}/* a 16 squadre: tabellone unico da 16, 4 turni di playoff al meglio delle 3 (12 turni), regular season più corta */
 function svNuovo(){const x=SV();let i=x.list.length+1;while(x.list.some(y=>y.nome==="Dinastia "+i))i++;const id="b"+Date.now().toString(36);x.list.push({id,nome:"Dinastia "+i,ts:Date.now()});ls(LD_SAVES,x);usaSalvo(id);return id}
 
 /* ============ GIOCATORI NBA (tutta la NBA: rose della lega + listone FA) ============ */
@@ -2744,9 +2746,9 @@ function squadra(k,t,W){W=W||week(k);const R=roseAt(k);const F0=R&&R[t]?R[t].fil
     if(e==null&&o.nba){let has=false;for(let d=W.start;d<=W.end;d=dAdd(d,1)){const g=gOf(o.nba,d);if(g&&g[5]!=="P")has=true}if(!has){const m=avgTo(o,W.end);if(m!=null){e=m;cal=true}}}
     const inj=!W.closed&&e==null&&injOut2(n)?1:0;return{n,i,r:o.r,e,a,cal,inj}});
   const key=x=>x.e==null?-1e9:x.e,med=x=>x.e==null?(x.inj?-500:0)+((PL[x.n]&&PL[x.n].avg)??-99):0,ord=(p,q)=>key(q)-key(p)||med(q)-med(p)||p.i-q.i;
-  let sel=[];for(const r of["G","F","C"]){const l=pool.filter(x=>x.r===r).sort(ord);sel.push(...l.slice(0,QUOTE[r]))}
+  const nbm=NBAM();let sel=[];if(nbm)sel=pool.slice().sort(ord).slice(0,10);/* (15/12/2026) copia NBA: i 10 migliori della notte, senza ruoli */else for(const r of["G","F","C"]){const l=pool.filter(x=>x.r===r).sort(ord);sel.push(...l.slice(0,QUOTE[r]))}
   sel.sort(ord);let A=sel.slice(0,5),B=sel.slice(5);
-  for(const r of["C","F","G"]){if(A.some(x=>x.r===r))continue;const up=B.find(x=>x.r===r);if(!up)continue;const cnt=x=>A.filter(y=>y.r===x.r).length,down=[...A].reverse().find(x=>cnt(x)>1);if(!down)continue;A=A.filter(x=>x!==down).concat(up).sort(ord);B=B.filter(x=>x!==up).concat(down).sort(ord)}
+  if(!nbm)for(const r of["C","F","G"]){if(A.some(x=>x.r===r))continue;const up=B.find(x=>x.r===r);if(!up)continue;const cnt=x=>A.filter(y=>y.r===x.r).length,down=[...A].reverse().find(x=>cnt(x)>1);if(!down)continue;A=A.filter(x=>x!==down).concat(up).sort(ord);B=B.filter(x=>x!==up).concat(down).sort(ord)}
   const top=[...A,...B],inT=new Set(top),trib=pool.filter(x=>!inT.has(x)&&x.e!=null),wait=pool.filter(x=>!inT.has(x)&&x.e==null);
   top.forEach((x,i)=>{x.m=i===0?1.5:i>=6?.5:1;x.cap=i===0;x.half=x.m===.5;x.f=x.e!=null?x.e*x.m:(W.closed?0:null)});
   const played=top.filter(x=>x.e!=null).length,score=played||W.closed?top.reduce((a,x)=>a+(x.f||0),0):null;
@@ -2756,9 +2758,19 @@ function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=pre
 
 /* ============ CALENDARIO: girone all'italiana (metodo del cerchio) dal primo turno della partita alla fine della regular season ============ */
 let SC=null;
-function sched(){if(SC)return SC;SC={};if(!N)return SC;if(G.cfg.cal){/* copia Dreamers: stesso calendario */for(const k in G.cfg.cal)SC[k]=G.cfg.cal[k];return SC}const T=ORD.slice(),odd=T.length%2===1;if(odd)T.push(null);const n=T.length,R=[];
+function sched(){if(SC)return SC;SC={};if(!N)return SC;if(G.cfg.cal){/* copia Dreamers: stesso calendario */for(const k in G.cfg.cal)SC[k]=G.cfg.cal[k];return SC}if(G.cfg.dm==="nba")return nbaSched(SC);const T=ORD.slice(),odd=T.length%2===1;if(odd)T.push(null);const n=T.length,R=[];
   let arr=T.slice();for(let r=0;r<n-1;r++){const P=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a&&b)P.push(r%2===0?[a,b]:[b,a])}R.push(P);arr=[arr[0],arr[n-1],...arr.slice(1,n-1)]}
   let j=0;for(let k=k0();k<=NREG;k++,j++){const giro=Math.floor(j/R.length),P=R[j%R.length].map(([a,b])=>giro%2?[b,a]:[a,b]);SC[k]=P}/* (15/12/2026) correzioni di calendario a mano (Claude): cfg.calx={turno:[[a,b],…]} sostituisce i turni indicati */if(G.cfg.calx)for(const k in G.cfg.calx)if(SC[k])SC[k]=G.cfg.calx[k].map(p=>p.slice());return SC}
+/* (15/12/2026) calendario COPIA NBA: in ogni turno giocano tutte e 30. Girone all'italiana dentro la conference (15 squadre: a ogni giro chi riposa
+   nella sua conference gioca contro chi riposa nell'altra) e ogni 4 turni un turno Est contro Ovest (a rotazione). Più partite in conference, come in NBA. */
+function nbaSched(SC){const C=G.cfg.conf||{},E=ORD.filter(t=>C[t]==="E"),W=ORD.filter(t=>C[t]!=="E");
+  const rr=T=>{const A=T.slice();if(A.length%2)A.push(null);const n=A.length,R=[];let arr=A.slice();for(let r=0;r<n-1;r++){const P=[];let bye=null;for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a&&b)P.push(r%2===0?[a,b]:[b,a]);else bye=a||b}R.push({P,bye});arr=[arr[0],arr[n-1],...arr.slice(1,n-1)]}return R};
+  const RE=rr(E),RW=rr(W),nc=Math.max(RE.length,RW.length,1),m=Math.min(E.length,W.length),XS=Array.from({length:m},(_,i)=>i).sort((x,y)=>hash(G.cfg.seed+"x"+x)-hash(G.cfg.seed+"x"+y));
+  let ci=0,xi=0,j=0;for(let k=k0();k<=NREG;k++,j++){let P;
+    if(m&&j%4===3){const s=XS[xi%m],g=Math.floor(xi/m);P=[];for(let i=0;i<m;i++){const a=E[i],b=W[(i+s)%m];P.push((i+g)%2?[b,a]:[a,b])}xi++}
+    else{const g=Math.floor(ci/nc),e=RE[ci%nc]||{P:[]},w=RW[ci%nc]||{P:[]};P=[...e.P,...w.P].map(([a,b])=>g%2?[b,a]:[a,b]);if(e.bye&&w.bye)P.push((ci+g)%2?[w.bye,e.bye]:[e.bye,w.bye]);ci++}
+    SC[k]=P}
+  if(G.cfg.calx)for(const k in G.cfg.calx)if(SC[k])SC[k]=G.cfg.calx[k].map(p=>p.slice());return SC}
 const isPO=k=>k>NREG;
 function pairs(k){if(!N)return[];if(k<k0())return[];if(!isPO(k))return sched()[k]||[];const P=po();return(P.T[k]||[]).map(s=>[s.a,s.b])}
 const riposa=k=>{if(isPO(k)){const P=pairs(k).flat();return ORD.filter(t=>!P.includes(t))}const P=pairs(k).flat();return ORD.filter(t=>!P.includes(t))};
@@ -2800,6 +2812,17 @@ function po(){if(POC)return POC;const st=classifica(),regFin=POTEST?true:week(NR
      Da 8 a 14 squadre: tabellone da 8 (quarti, semifinali, finale), East a sinistra 1-8 e 4-5, West a destra 3-6 e 2-7. Chi esce prende i posti secondo la classifica (quarti 5°-8°, semifinali 3°-4°).
      Le altre (dalla 9ª in giù) fanno il loro percorso per i crediti: 9ª-12ª semifinali e finali per il 9° e l'11° posto; una coppia rimasta (9ª-10ª o 13ª-14ª) gioca una serie secca.
      A 16 squadre: tabellone unico da 16 (ottavi, quarti, semifinali, finale), East 1-16, 8-9, 5-12, 4-13, West 3-14, 6-11, 7-10, 2-15. */
+  if(NBAM()){/* (15/12/2026) COPIA NBA: 8 per conference, primo turno, semifinali e finali di conference, poi Finale NBA Est contro Ovest; serie al meglio delle 3 */
+    const C=G.cfg.conf||{},E=seed.filter(t=>C[t]==="E"),Wc=seed.filter(t=>C[t]!=="E"),RR=[];for(let r=0;r<4;r++)RR.push([NREG+1+3*r,r===3?NT:NREG+3+3*r]);
+    const NM=["Primo turno","Semifinale di conference","Finale di conference","Finale NBA"],PAIR=[[0,7],[3,4],[2,5],[1,6]],cs={},POS=[9,5,3,1],br=[],si=t=>seed.indexOf(t);E.forEach((t,i)=>cs[t]=i+1);Wc.forEach((t,i)=>cs[t]=i+1);
+    const ser2=(a,b,R,lab)=>{if(a&&b&&(cs[b]<cs[a]||cs[b]===cs[a]&&si(b)<si(a)))[a,b]=[b,a];return{a,b,s:a&&b?serie(a,b,R[0],R[1],lab,0,2):null}};
+    let cur=[...PAIR.map(([x,y])=>[E[x],E[y]]),...PAIR.map(([x,y])=>[Wc[x],Wc[y]])];
+    for(let r=0;r<4;r++){const row=cur.map(([a,b],i)=>ser2(a,b,RR[r],r<3?NM[r]+(i<cur.length/2?" · Est":" · Ovest"):NM[r])),nxt=row.map(z=>z.s&&z.s.done?z.s.win:null);br.push(row);
+      if(regFin&&row.every(z=>z.s&&z.s.done)){if(r===3){place[row[0].s.win]=1;place[row[0].s.los]=2}else row.map(z=>z.s.los).sort((x,y)=>si(x)-si(y)).forEach((t,i)=>place[t]=POS[r]+i)}
+      const nn=[];for(let i=0;i<nxt.length;i+=2)nn.push([nxt[i],nxt[i+1]]);cur=nn}
+    const IN=new Set([...E.slice(0,8),...Wc.slice(0,8)]);if(regFin)seed.filter(t=>!IN.has(t)).forEach((t,i)=>place[t]=17+i);
+    const done=regFin&&ORD.every(t=>place[t]);
+    return POC={seed,groups:[seed.slice(0,16)],base:[0],T,S,place,done,regFin,champ:done?ORD.find(t=>place[t]===1):null,F1,F2,R1:RR[0],R2:RR[1],R3:RR[2],R4:RR[3],RR,br,B:16,nr:4,NM,cons:[],b16:true,bk:true,big:true,npo:true,nba:true,cs,E,W:Wc}}
   if(NPO(N)){const B=8,nr=B===16?4:3,RR=[];for(let r=0;r<nr;r++)RR.push([NREG+1+3*r,r===nr-1?NT:NREG+3+3*r]);
     const NM=B===16?["Ottavi","Quarti","Semifinale","Finale per il titolo"]:["Quarti","Semifinale","Finale per il titolo"],PAIR=B===16?[[0,15],[7,8],[4,11],[3,12],[2,13],[5,10],[6,9],[1,14]]:[[0,7],[3,4],[2,5],[1,6]],POS=B===16?[9,5,3,1]:[5,3,1],br=[],si=t=>seed.indexOf(t);
     const ser2=(a,b,R,lab,g)=>{if(a&&b&&si(b)<si(a))[a,b]=[b,a];return{a,b,s:a&&b?serie(a,b,R[0],R[1],lab,g,2):null}};
@@ -2831,9 +2854,9 @@ function po(){if(POC)return POC;const st=classifica(),regFin=POTEST?true:week(NR
     else if(g.length===1)place[g[0]]=b0+1});
   const done=regFin&&ORD.every(t=>place[t]);
   return POC={seed,groups,base,T,S,place,done,regFin,champ:done?ORD.find(t=>place[t]===1):null,F1,F2,R1,R2,R3,big:BIG,npo:NPO(N)}}
-const fase=k=>k<=NREG?"Regular season":N>=16?(k<=NREG+3?"Playoff · ottavi":k<=NREG+6?"Playoff · quarti":k<=NREG+9?"Playoff · semifinali":"Playoff · finale"):N>=8?(k<=NREG+3?"Playoff · quarti":k<=NREG+6?"Playoff · semifinali":"Playoff · finale"):N>8?(k<=NREG+3?"Playoff · quarti":k<=NREG+6?"Playoff · semifinali":"Playoff · finali"):k<=NREG+5?"Playoff · fase 1 (semifinali)":"Playoff · fase 2 (finali)";
+const fase=k=>k<=NREG?"Regular season":NBAM()?(k<=NREG+3?"Playoff · primo turno":k<=NREG+6?"Playoff · semifinali di conference":k<=NREG+9?"Playoff · finali di conference":"Finale NBA"):N>=16?(k<=NREG+3?"Playoff · ottavi":k<=NREG+6?"Playoff · quarti":k<=NREG+9?"Playoff · semifinali":"Playoff · finale"):N>=8?(k<=NREG+3?"Playoff · quarti":k<=NREG+6?"Playoff · semifinali":"Playoff · finale"):N>8?(k<=NREG+3?"Playoff · quarti":k<=NREG+6?"Playoff · semifinali":"Playoff · finali"):k<=NREG+5?"Playoff · fase 1 (semifinali)":"Playoff · fase 2 (finali)";
 /* nome del tabellone: titolo, 5°-8°, e sotto chi è rimasto fuori dai playoff */
-const tabNome=(gi,len)=>N>=16?"Playoff · tabellone a 16":N>8?(gi===0?"Playoff · tabellone per il titolo (1ª-8ª)":`Playoff degli esclusi · ${9}°-${8+len}° posto (premi)`):gi===0?"Playoff · tabellone per il titolo (1ª-4ª)":gi===1?`Playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`:`Fuori dai playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`;
+const tabNome=(gi,len)=>NBAM()?"Playoff NBA · Est e Ovest":N>=16?"Playoff · tabellone a 16":N>8?(gi===0?"Playoff · tabellone per il titolo (1ª-8ª)":`Playoff degli esclusi · ${9}°-${8+len}° posto (premi)`):gi===0?"Playoff · tabellone per il titolo (1ª-4ª)":gi===1?`Playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`:`Fuori dai playoff · tabellone ${gi*4+1}°-${gi*4+len}° posto`;
 
 /* ============ CASSA ============ */
 const saldo=t=>G?G.cassa.filter(x=>x.t===t).reduce((a,x)=>a+x.v,0):0;
@@ -3126,16 +3149,16 @@ const roseNow=()=>roseAt(Math.min(NT,effK()))||{};
 const cntR=L=>{const c={G:0,F:0,C:0};L.forEach(n=>{if(PL[n])c[PL[n].r]++});return c};
 /* (9/12/2026) REGOLA MADRE: ogni rosa ha sempre almeno 5 guardie, 5 ali e 3 centri (in più solo lo slot rookie e le speciali).
    Chi è già sotto (salvataggi vecchi, quando il minimo era 4-4-2) non può scendere ancora: per lui il minimo è quello che ha adesso */
-function rMin(c,t){let h=null;try{if(t&&G&&G.base){const k=effK();h=cntR((roseNow()[t]||[]).filter(n=>!spFuoriB(n,t,k)))}}catch(e){}return["G","F","C"].every(r=>c[r]>=(h?Math.min(DQ[r],h[r]):DQ[r]))}
+function rMin(c,t){if(NBAM())return true;/* copia NBA: niente quote di ruolo */let h=null;try{if(t&&G&&G.base){const k=effK();h=cntR((roseNow()[t]||[]).filter(n=>!spFuoriB(n,t,k)))}}catch(e){}return["G","F","C"].every(r=>c[r]>=(h?Math.min(DQ[r],h[r]):DQ[r]))}
 /* peso del posto in rosa: i 10 titolari contano (capitano, pieni, panchina), la tribuna poco (di più per chi ricostruisce) */
 function teamVal(b,L){const P=TM[b].P,sorted=L.slice().sort((x,y)=>bv(b,y)-bv(b,x)),q={G:0,F:0,C:0},w=[];let i=0;
-  for(const n of sorted){const r=PL[n]?PL[n].r:"F";if(q[r]<QUOTE[r]&&i<10){q[r]++;w.push([n,i===0?1.3:i<6?1:.6]);i++}else w.push([n,P.p<0?.45:.25])}
+  for(const n of sorted){const r=PL[n]?PL[n].r:"F";if((q[r]<QUOTE[r]||NBAM())&&i<10){q[r]++;w.push([n,i===0?1.3:i<6?1:.6]);i++}else w.push([n,P.p<0?.45:.25])}
   return w.reduce((a,[n,k])=>a+bv(b,n)*k,0)}
 /* il bot accetta uno scambio se, con il suo metro, ci guadagna almeno dal 5% al 10%: 5% se lo scambio rispecchia in pieno i suoi gusti, 10% se no */
 /* REGOLA DEI RUOLI (Dreamers): ogni giocatore che esce deve tornare con uno dello stesso ruolo */
 /* i giocatori FUORI per una trade speciale non contano nella regola dei ruoli: si aggiungono ai pacchetti senza contropartita */
 const attivi=L=>L.filter(n=>!spFuoriB(n,"",effK()));const nFuori=(t,k)=>(roseNow()[t]||[]).filter(n=>spFuoriB(n,t,k)).length;
-const stessiRuoli=(A,B)=>{const a=attivi(A),b=attivi(B);return (a.length>0||A.length+B.length>0)/* chi è fuori per speciale si può anche vendere da solo per crediti */&&a.length===b.length&&a.map(n=>PL[n]?PL[n].r:"?").sort().join()===b.map(n=>PL[n]?PL[n].r:"?").sort().join()};const RUOLI_TXT="per la regola dei ruoli ogni giocatore che esce deve tornare con uno dello stesso ruolo (guardia per guardia, ala per ala, centro per centro); quelli fuori per una trade speciale invece si aggiungono liberi, senza contropartita";
+const stessiRuoli=(A,B)=>{const a=attivi(A),b=attivi(B);return (a.length>0||A.length+B.length>0)/* chi è fuori per speciale si può anche vendere da solo per crediti */&&a.length===b.length&&(NBAM()/* copia NBA: basta lo stesso numero di giocatori */||a.map(n=>PL[n]?PL[n].r:"?").sort().join()===b.map(n=>PL[n]?PL[n].r:"?").sort().join())};const RUOLI_TXT="per la regola dei ruoli ogni giocatore che esce deve tornare con uno dello stesso ruolo (guardia per guardia, ala per ala, centro per centro); quelli fuori per una trade speciale invece si aggiungono liberi, senza contropartita";
 /* valore di scambio: chi è fuori per speciale vale meno finché non rientra (e al rientro bisogna svincolare uno dello stesso ruolo) */
 const mvT=n=>{const k=effK(),m=spFuoriM(n,k);if(!m)return mval(n);const fr=Math.min(1,(m.fine-k+1)/Math.max(1,NT-k+1));return mval(n)*(.92-.4*fr)};
 /* quanto un bot è disposto a mettere sul piatto: cassa + portafoglio + premi futuri (post-Draft), meno una riserva secondo il carattere */
@@ -4209,9 +4232,9 @@ function tPW(n,k,wf){const key=oggiUS()+"|"+(TV.upd||"")+"|"+tCal().wf;if(TPW.ke
   return TPW.m[ck]=r}
 /* punti attesi e deviazione di una rosa L nel turno k (t = squadra, per chi è fuori per speciale) */
 function tSq(L,k,t,raw,wf){const P=[];for(const n of L){if(!PL[n]||(t&&spFuoriB(n,t,k)))continue;const x=tPW(n,k,wf);P.push({r:PL[n].r,e:x[0],s:x[1]})}
-  const sel=[];for(const r of["G","F","C"])sel.push(...P.filter(x=>x.r===r).sort((a,b)=>b.e-a.e).slice(0,QUOTE[r]));sel.sort((a,b)=>b.e-a.e);
+  let sel=[];if(NBAM())sel=P.slice().sort((a,b)=>b.e-a.e).slice(0,10);else for(const r of["G","F","C"])sel.push(...P.filter(x=>x.r===r).sort((a,b)=>b.e-a.e).slice(0,QUOTE[r]));sel.sort((a,b)=>b.e-a.e);
   let mu=0,v=0;sel.forEach((x,i)=>{const m=i===0?1.5:i>=6?.5:1;mu+=x.e*m;v+=(x.s*m)**2});const c=raw?{mu:1,sd:1}:tCal();return[mu*c.mu,Math.sqrt(v)*c.sd]}
-const tRR=()=>{const R=[];for(let r=0;r<3;r++)R.push([NREG+1+3*r,r===2?NT:NREG+3+3*r]);return R};
+const tRR=()=>{const R=[],nr=NBAM()?4:3;for(let r=0;r<nr;r++)R.push([NREG+1+3*r,r===nr-1?NT:NREG+3+3*r]);return R};
 const tPrimo=()=>{for(let k=Math.max(k0(),1);k<=NT;k++)if(!week(k).closed)return k;return NT+1};
 /* tabelle della simulazione: punti attesi per squadra e turno, risultati veri dei turni di playoff già chiusi, classifica di partenza */
 function tPrep(){const R=roseNow(),kc=tPrimo(),MU=[],SD=[],REAL=[],ix={};ORD.forEach((t,i)=>{ix[t]=i;MU.push({});SD.push({});REAL.push({})});const today=oggiUS();
@@ -4223,7 +4246,7 @@ function tPrep(){const R=roseNow(),kc=tPrimo(),MU=[],SD=[],REAL=[],ix={};ORD.for
 const tRng=seed=>{let s=Math.abs(Math.floor(seed))%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647};
 /* una serie di simulazioni. bo = {i, r, p, s}: squadra i con punti +r in regular season, +p ai playoff, varianza +s ai playoff (per le sensibilità) */
 function tRun(T,ns,seed,bo){const n=ORD.length,rnd=tRng(seed);let sp=null;const z=()=>{if(sp!=null){const v=sp;sp=null;return v}let u=rnd();while(u<=1e-12)u=rnd();const v=rnd(),r=Math.sqrt(-2*Math.log(u));sp=r*Math.sin(6.283185307*v);return r*Math.cos(6.283185307*v)};
-  const tit=new Float64Array(n),fin=new Float64Array(n),pof=new Float64Array(n),RR=tRR(),PAIR=[[0,7],[3,4],[2,5],[1,6]];
+  const tit=new Float64Array(n),fin=new Float64Array(n),pof=new Float64Array(n),RR=tRR(),PAIR=[[0,7],[3,4],[2,5],[1,6]],NBM=NBAM(),CF=NBM&&G.cfg.conf||{};
   /* oltre alla fortuna del singolo turno, su tante settimane cambia anche la forza delle squadre (infortuni, minuti, forma): un fattore per squadra e simulazione, più largo quanto più lontano è il turno */
   const hR=Math.max(0,NREG-T.kc+1),hP=Math.max(0,NREG+1-T.kc),sR=Math.min(.08,.05*Math.sqrt(hR/10)),sP=Math.min(.06,.035*Math.sqrt(hP/10)),fR=new Float64Array(n),fP=new Float64Array(n);
   const sc=(i,k)=>{const rv=T.REAL[i][k];if(rv!=null)return rv;let m=T.MU[i][k]||0,s=T.SD[i][k]||0;const zz=z();if(bo&&bo.i===i){if(k<=NREG)m*=1+bo.r;else{m*=1+bo.p;s*=1+bo.s}}return m*(1+(k<=NREG?fR[i]:fP[i]))+s*zz};
@@ -4232,10 +4255,10 @@ function tRun(T,ns,seed,bo){const n=ORD.length,rnd=tRng(seed);let sp=null;const 
     const ord=ORD.map((t,i)=>i).sort((x,y)=>{const px=nn[x]?w[x]/nn[x]:0,py=nn[y]?w[y]/nn[y]:0;return py-px||w[y]-w[x]||(nn[y]?pf[y]/nn[y]:-1)-(nn[x]?pf[x]/nn[x]:-1)||x-y});
     if(!NPO(n)){tit[ord[0]]++;fin[ord[0]]++;continue}
     const seedOf={};ord.forEach((i,j)=>seedOf[i]=j);
-    let cur=PAIR.map(([x,y])=>[ord[x],ord[y]]);ord.slice(0,8).forEach(i=>pof[i]++);
-    for(let r=0;r<3;r++){const nx=[];for(let[a,b]of cur){if(seedOf[b]<seedOf[a])[a,b]=[b,a];let wa=0,wb=0,pa=0,pb=0;
+    let cur;if(NBM){const E=ord.filter(i=>CF[ORD[i]]==="E"),Wc=ord.filter(i=>CF[ORD[i]]!=="E");cur=[...PAIR.map(([x,y])=>[E[x],E[y]]),...PAIR.map(([x,y])=>[Wc[x],Wc[y]])];E.slice(0,8).concat(Wc.slice(0,8)).forEach(i=>pof[i]++)}else{cur=PAIR.map(([x,y])=>[ord[x],ord[y]]);ord.slice(0,8).forEach(i=>pof[i]++)}
+    for(let r=0;r<RR.length;r++){const nx=[];for(let[a,b]of cur){if(seedOf[b]<seedOf[a])[a,b]=[b,a];let wa=0,wb=0,pa=0,pb=0;
         for(let k=RR[r][0];k<=RR[r][1];k++){const A=sc(a,k),B=sc(b,k);pa+=A;pb+=B;if(A>=B)wa++;else wb++;if(wa>=2||wb>=2)break}
-        const win=wa!==wb?(wa>wb?a:b):(pa>=pb?a:b);if(r===2){fin[a]++;fin[b]++;tit[win]++}nx.push(win)}
+        const win=wa!==wb?(wa>wb?a:b):(pa>=pb?a:b);if(r===RR.length-1){fin[a]++;fin[b]++;tit[win]++}nx.push(win)}
       const nn2=[];for(let i=0;i<nx.length;i+=2)nn2.push([nx[i],nx[i+1]]);cur=nn2}}
   const P=x=>Array.from(x,v=>v/ns);return{tit:P(tit),fin:P(fin),po:P(pof)}}
 /* QUOTE TITOLO di tutte le squadre (una volta per giorno/mossa) + sensibilità: quanto sale la probabilità di titolo se la squadra fa il 5% di punti in più
@@ -5372,7 +5395,7 @@ const prF0=v=>Math.round(v).toLocaleString("it-IT"),prCap=s=>s?s[0].toUpperCase(
 function prS(n){const o=PL[n];if(!o)return null;const g=(o.g||[]).map(x=>+x.v).filter(v=>!isNaN(v)),avg=o.avg||(g.length?g.reduce((a,b)=>a+b,0)/g.length:0);
   let inj=false;try{inj=!!injOut2(n)}catch(e){}return{n,r:o.r,age:o.age||27,avg,l5:g.length>=5?g.slice(-5).reduce((a,b)=>a+b,0)/5:avg,val:mval(n),inj,gp:g.length}}
 /* forza della formazione tipo (media a turno): 4 G, 4 A, 2 C; il migliore capitano ×1,5, poi 5 pieni e 4 a metà. Gli infortunati non giocano */
-function prForza(R,k){const S=R.map(prS).filter(x=>x&&!x.inj),sel=[];for(const r of["G","F","C"])sel.push(...S.filter(x=>x.r===r).sort((a,b)=>b[k]-a[k]).slice(0,QUOTE[r]));
+function prForza(R,k){const S=R.map(prS).filter(x=>x&&!x.inj),sel=[];for(const r of["G","F","C"])sel.push(...S.filter(x=>x.r===r).sort((a,b)=>b[k]-a[k]).slice(0,NBAM()?10:QUOTE[r]));if(NBAM()){sel.sort((a,b)=>b[k]-a[k]);sel.length=Math.min(sel.length,10)}
   sel.sort((a,b)=>b[k]-a[k]);return sel.reduce((a,x,i)=>a+x[k]*(i===0?1.5:i<6?1:.5),0)}
 /* l'analisi di un lato dello scambio (squadra t, x={get,give,cr}) */
 function prLato(t,x){const R=((roseNow()||{})[t]||[]).slice(),dopo=x.get.length&&x.get.every(n=>R.includes(n)),
@@ -5522,7 +5545,7 @@ function prDifesa(t,X,AN,sk,vot,crit){const F=prGiudizio(t,AN[t],X,prCtx(t,false
   return me?pk([`Voi guardate le figurine, io ho guardato la squadra: ${me}. ${VE(t)}`,`${cvTag(crit)} ${me}. Questo non l'avete visto, eh?`,`Siete in ${vot} a criticare, ma ${me}. Ne riparliamo ad aprile`,`Il motivo vero? ${prCap(me)}. Il resto sono chiacchiere`,`Ridete pure. Intanto ${me} 😎`],"cvqdf",sk)
     :pk([`Ridete, ridete. Lo rifarei domani mattina ${VE(t)}`,`So io cosa mi serve. Voi pensate alle vostre rose`,`I conti si fanno ad aprile. ${cvTag(crit)} ne riparliamo`],"cvpr6",sk)}
 /* ======= i messaggi PRIVATI a te ======= */
-function prConsiglio(A,sk){const L=[];for(const r of["C","F","G"]){const o=A.ruoli[r];if(o.b<QUOTE[r]){let fa=null;try{fa=liberi().filter(x=>x.r===r).map(x=>({n:x.n,a:(PL[x.n]||{}).avg||0})).sort((a,b)=>b.a-a.a)[0]}catch(e){}
+function prConsiglio(A,sk){const L=[];for(const r of(NBAM()?[]:["C","F","G"])){const o=A.ruoli[r];if(o.b<QUOTE[r]){let fa=null;try{fa=liberi().filter(x=>x.r===r).map(x=>({n:x.n,a:(PL[x.n]||{}).avg||0})).sort((a,b)=>b.a-a.a)[0]}catch(e){}
     L.push(pk([`adesso però ${o.b<QUOTE[r]-1?"sei proprio scoperto":"sei corto"} di ${RNP[r]} (${o.b} per ${QUOTE[r]} posti)${fa?`: tra gli svincolati io guarderei ${cvP(fa.n)}, ${f1(fa.a)} di media`:""}`,
       `occhio ai ${RNP[r]}: ne hai ${o.b} e ne giocano ${QUOTE[r]}${fa?`. ${cvP(fa.n)} è libero e fa ${f1(fa.a)}, pensaci`:""}`],"cvqcs"+r,sk));break}}
   if(A.iG.length)L.push(`tieni d'occhio ${cvP(A.iG[0].n)}: finché è in infermeria non ti dà punti`);
@@ -5968,7 +5991,7 @@ function rvArgomenti(o,usati){const st=classifica(),k=curK(),reg=k<=NREG,gioc=st
     /* primo posto */
     const a=st[0],b=st[1];if(b&&a.w-b.w<=1&&!usati.cla1){A.push({id:"c1",sc:5+rvHeat(a.t,b.t)*.5,run:t0=>{const s="rvc1"+o;if(rvParla(a.t))rvBotta(s,a.t,b.t,fill(pk(RVX.cla1,"rvc1",s),{o:rvNm(b.t)}),rvCla(st,0,4,[a.t,b.t],{ti:"Corsa al primo posto"}),fill(pk(RVX.corsaR,"rvc1r",s),{g:a.w-b.w?"una vittoria":"zero vittorie"}),pk(RVX.corsaC,"rvc1c",s),t0);else if(rvParla(b.t))say("GRP",b.t,`📸 ${rvNm(a.t)} ${pk(["goditi la vetta finché puoi. Arrivo","primo per ora. PER ORA 😤","ti respiro sul collo, lo senti?","la vetta ti sta stretta, lo sento","primo? Ti do una settimana","goditela, che dura poco","ti sto venendo a prendere 😤","in cima c'è posto per uno solo. Indovina chi","la vetta non è tua per sempre","goditela, finché dura","arrivo, non dormire","la vetta non è tua per sempre","goditi il primo posto, finché dura","arrivo, e ti prendo"],"rvc1b",s)}`,{ts:t0,k:"scr",x:rvCla(st,0,4,[a.t,b.t],{ti:"Corsa al primo posto"}),...(a.t===ME?{tag:1}:{})})}})}
     /* linea dei playoff (con più di 8 squadre) */
-    if(N>8){const a=st[7],b=st[8];if(a&&b&&a.w-b.w<=1)A.push({id:"po",sc:5.5+rvHeat(a.t,b.t)*.5,run:t0=>{const s="rvpo"+o,card=rvCla(st,5,11,[a.t,b.t],{ti:"Zona playoff",cut:8});if(rvParla(a.t))rvBotta(s,a.t,b.t,fill(pk(RVX.po,"rvpo",s),{o:rvNm(b.t),p:8,q:9}),card,pk(RVX.poR,"rvpor",s),pk(RVX.corsaC,"rvpoc",s),t0);else if(rvParla(b.t))say("GRP",b.t,`📸 ${rvNm(a.t)} ${pk(["quel posto playoff è mio, te lo vengo a prendere","ottavo per una vittoria. Non dormire tranquillo","guardati alle spalle 👀","quel posto lo voglio io","sto arrivando, tienti forte","tra poco ci scambiamo di posto","non sei al sicuro, sappilo","il treno playoff lo prendo io 🚂","il posto playoff lo voglio io","guardati alle spalle","non sei al sicuro lì","quel posto playoff lo voglio io","non dormire tranquillo, arrivo","ti tolgo il posto playoff"],"rvpob",s)}`,{ts:t0,k:"scr",x:card,...(a.t===ME?{tag:1}:{})})}})}
+    if(N>8&&!NBAM()){const a=st[7],b=st[8];if(a&&b&&a.w-b.w<=1)A.push({id:"po",sc:5.5+rvHeat(a.t,b.t)*.5,run:t0=>{const s="rvpo"+o,card=rvCla(st,5,11,[a.t,b.t],{ti:"Zona playoff",cut:8});if(rvParla(a.t))rvBotta(s,a.t,b.t,fill(pk(RVX.po,"rvpo",s),{o:rvNm(b.t),p:8,q:9}),card,pk(RVX.poR,"rvpor",s),pk(RVX.corsaC,"rvpoc",s),t0);else if(rvParla(b.t))say("GRP",b.t,`📸 ${rvNm(a.t)} ${pk(["quel posto playoff è mio, te lo vengo a prendere","ottavo per una vittoria. Non dormire tranquillo","guardati alle spalle 👀","quel posto lo voglio io","sto arrivando, tienti forte","tra poco ci scambiamo di posto","non sei al sicuro, sappilo","il treno playoff lo prendo io 🚂","il posto playoff lo voglio io","guardati alle spalle","non sei al sicuro lì","quel posto playoff lo voglio io","non dormire tranquillo, arrivo","ti tolgo il posto playoff"],"rvpob",s)}`,{ts:t0,k:"scr",x:card,...(a.t===ME?{tag:1}:{})})}})}
     /* corsa a una posizione qualsiasi: due rivali vicini */
     for(let i=1;i<st.length-1;i++){const a=st[i],b=st[i+1];const h=rvHeat(a.t,b.t);if(a.w-b.w>1||h<2)continue;if(N>8&&i===7)continue;A.push({id:"cs"+i,sc:3+h,run:t0=>{const s="rvcs"+o+i,card=rvCla(st,i-1,i+3,[a.t,b.t],{ti:"Classifica"}),g=a.w-b.w?"una vittoria":"niente";
       if(rvParla(a.t))rvBotta(s,a.t,b.t,fill(pk(b.t===ME?RVX.corsaMe:RVX.corsa,"rvcs",s),{o:rvNm(b.t),g,p:i+1,q:i+2}),card,fill(pk(RVX.corsaR,"rvcsr",s),{g}),pk(RVX.corsaC,"rvcsc",s),t0);
@@ -6367,7 +6390,7 @@ const UMI={
  ciao:["Ehi! Bella vittoria nel turno {k} 💪 Come va la squadra?","Ciao! Ho visto il tuo turno {k}, bel colpo. Ci sentiamo per il mercato? {e}"],
  ciaoP:["Ciao! Ho visto il turno {k}… dai, ci si rifà subito 💪","Ehi, tutto ok? Turno {k} storto, capita. Se ti serve qualcosa dal mercato scrivimi {e}"],
  ciaoN:["Frate, come butta? Io qui a soffrire con la mia squadra 😅 Tu?","Ciao! Niente di che, solo per salutarti {e} Come va?"]};
-function umRuoloManca(c){const R=(roseNow()[c]||[]).filter(n=>PL[n]),q={G:0,F:0,C:0};R.forEach(n=>q[PL[n].r]=(q[PL[n].r]||0)+1);const r=["C","G","F"].find(x=>q[x]<DQ[x]);return r?{C:"un centro",G:"una guardia",F:"un'ala"}[r]:null}
+function umRuoloManca(c){if(NBAM())return null;const R=(roseNow()[c]||[]).filter(n=>PL[n]),q={G:0,F:0,C:0};R.forEach(n=>q[PL[n].r]=(q[PL[n].r]||0)+1);const r=["C","G","F"].find(x=>q[x]<DQ[x]);return r?{C:"un centro",G:"una guardia",F:"un'ala"}[r]:null}
 function umIniziativa(s){const U=UM(),R=roseNow(),mine=(R[ME]||[]).filter(n=>PL[n]),now=Date.now(),O=[];const amici=BOT.filter(b=>umA(b)>=1),parla=b=>umA(b)>-4;
   const pickB=(L,k)=>{L=L.filter(parla);if(!L.length)return null;const w=L.map(b=>1+Math.max(0,umA(b))/3+TM[b].P.act);let x=rng("umpb",s,k)*w.reduce((a,v)=>a+v,0);for(let i=0;i<L.length;i++){x-=w[i];if(x<=0)return L[i]}return L[L.length-1]};
   /* soffiata: un altro bot sogna un tuo giocatore */
@@ -8297,8 +8320,8 @@ function vNuova(){const C0=BDV.nl||{};tmAlias({cfg:{dm:C0.tipo==="cd"?"cd":""}})
 function vNuova0(){if(BDV.sxo&&sxOk())return vSxEd();const C=BDV.nl||(BDV.nl={n:8,io:null,sel:[],auto:true});C.dm=C.dm||"cr";C.hum=(C.hum||[]).filter(t=>C.sel.includes(t)&&t!==C.io);C.sel=C.sel.filter(t=>t!==C.io);if(C.sel.length>C.n-1)C.sel=C.sel.slice(0,C.n-1);
   if(C.auto){const pool=SCEGLI.filter(t=>t!==C.io&&!C.sel.includes(t)).sort((a,b)=>hash(G.cfg.seed+a)-hash(G.cfg.seed+b));while(C.sel.length<C.n-1&&pool.length)C.sel.push(pool.shift());C.auto=false}
   const tot=(C.io?1:0)+C.sel.length;
-  const tipo=`<h4 class="drplh" style="margin-top:0">Come si parte<span></span></h4><div class="drtabs cdsub bdopt"><button data-uf="cdtipo" data-k="n" aria-pressed="${C.tipo!=="cd"}">Lega nuova con draft</button><button data-uf="cdtipo" data-k="cd" aria-pressed="${C.tipo==="cd"}"${DRK.length?"":" disabled"}>Copia il Dreamers</button></div>`;
-  if(C.tipo==="cd")return tipo+cdForm(C);
+  const tipo=`<h4 class="drplh" style="margin-top:0">Come si parte<span></span></h4><div class="drtabs cdsub bdopt"><button data-uf="cdtipo" data-k="n" aria-pressed="${C.tipo!=="cd"&&C.tipo!=="nba"}">Lega nuova con draft</button><button data-uf="cdtipo" data-k="cd" aria-pressed="${C.tipo==="cd"}"${DRK.length?"":" disabled"}>Copia il Dreamers</button><button data-uf="cdtipo" data-k="nba" aria-pressed="${C.tipo==="nba"}">Copia NBA</button></div>`;
+  if(C.tipo==="cd")return tipo+cdForm(C);if(C.tipo==="nba")return tipo+nbaForm(C);
   return`${tipo}<div class="cdcta" style="margin-top:10px"><b>Nuova lega · ${H(SAVE.nome)}</b><span>Scegli quante franchigie (da 8 a 16, sempre pari, tra le ${SCEGLI.length} disponibili: le prime 8 vanno ai playoff a bracket, a 16 ci vanno tutte; chi resta fuori fa il suo percorso per i crediti), poi tocca la tua squadra: le altre le guidano i GM bot, ognuno col suo carattere. Tocca una squadra bot per toglierla o rimetterla.</span></div>
   <h4 class="drplh" style="margin-top:6px">Modalità<span></span></h4><div class="drtabs cdsub bdopt"><button data-cd="nlmo" data-k="cl" aria-pressed="${C.mo!=="cy"}">🎯 Classica</button><button data-cd="nlmo" data-k="cy" aria-pressed="${C.mo==="cy"}">🤖 Cyber</button></div>
   <p class="note" style="margin:6px 0 10px">${C.mo==="cy"?MODO_CY:MODO_CL}</p>
@@ -8463,16 +8486,22 @@ function corsaT(){let Q=null;try{Q=quoteT()}catch(e){Q=null}if(!Q)return"";const
   return`<h4 class="drplh">Corsa al titolo<span></span></h4><div class="ttbox${npo?"":" nopo"}"><p class="ttin">Ogni giorno l'app gioca il resto della stagione${npo?" e i playoff":""} 400 volte con le rose di oggi, le partite NBA di ogni turno e i rientri dagli infortuni. Sono le percentuali su cui i bot decidono le loro mosse.</p>
   <div class="tthd"><span></span>${npo?"<b>Playoff</b><b>Finale</b>":""}<b>Titolo</b></div>
   ${L.map(t=>{let sb=null;try{sb=BOT.includes(t)?statoB(t):null}catch(e){}const fn=(()=>{try{return finT(t).f}catch(e){return""}})();return`<div class="ttr" data-cd="team" data-t="${t}" role="button">${lg(t,"s")}<div class="ttn"><b>${H(TM[t].name)}</b><small>${sb?(sb.f==="vende"&&ygB(t)?"progetto giovane":PN[sb.f]||""):t===ME?"tu":"persona vera"}${FN[fn]?" · "+FN[fn]:""}</small><i style="width:${Math.round(Q.tit[t]/mx*100)}%;--tc:${TM[t].bg}"></i></div>${npo?`<b class="ttp">${pcT(Q.po[t])}</b><b class="ttp">${pcT(Q.fin[t])}</b>`:""}<b class="ttp tt">${pcT(Q.tit[t])}</b></div>`}).join("")}</div>`}
-function vCla(){const st=classifica(),ld=st[0]?st[0].w:0,P=po(),npo=Math.min(N,8);
+function vCla(){const st=classifica(),ld=st[0]?st[0].w:0,P=po(),npo=Math.min(N,8);if(P.nba)return vClaNBA(st,P);
   return`<h4 class="drplh" style="margin-top:0">Classifica<span></span></h4><div class="drcla">${st.map((x,i)=>{const f=x.f.slice(-5);return`${P.b16?"":P.bk?(i===8?`<div class="bdcut out">fuori dai playoff · percorso per i crediti</div>`:""):P.npo&&i===4?`<div class="bdcut">playoff · tabellone 5°-8° posto</div>`:P.npo&&i===8?`<div class="bdcut out">fuori dai playoff · si giocano il ${9}°-${N}° posto</div>`:""}<div class="drcr tint ${i<1?"lead":""}" style="--tc:${TM[x.t].bg};--tf:${tf(x.t)};cursor:pointer" data-cd="team" data-t="${x.t}" role="button"><span class="drpos">${i+1}</span>${lg(x.t,"l")}<div class="drci"><b>${TM[x.t].name}${x.t===ME&&DRF()?" · tu":""}</b><small>${x.n?`${x.n} turni giocati · ${f1(x.pf)} fatti`:"nessun turno giocato"}</small><span class="drfm">${f.length?f.map(r=>`<i class="${r}">${r}</i>`).join(""):'<em>forma —</em>'}</span></div><div class="drcwl"><b>${x.w}<small>V</small></b><b class="l">${x.l}</b><b class="avg">${x.avg==null?"—":f1(x.avg)}<small>MEDIA</small></b>${i>0&&ld>x.w?`<em>−${ld-x.w} V</em>`:""}</div></div>`}).join("")}</div>
   ${P.champ?`<div class="cdcta win"><b>🏆 Campione ${H(G.cfg.season)}: ${TM[P.champ].name}</b><span>${P.npo?"Ha vinto la finale playoff.":"Prima in classifica alla fine della regular season."}</span></div>`:corsaT()}
   <p class="note">Vittoria = punteggio di turno più alto (a parità vince chi gioca in casa, il primo nome). Classifica per percentuale di vittorie, poi vittorie, poi media punti. ${P.bk?`Dopo il turno ${kL(NREG)} le prime 8 vanno ai playoff a bracket, serie al meglio delle 3${N>8?`; le altre ${N-8} fanno il loro percorso per i crediti`:""}.`:P.npo?`Dopo il turno ${kL(NREG)} le prime 8 vanno ai playoff come in Dreamers: 1ª-4ª per il titolo, 5ª-8ª per il 5° posto${N>8?`; le altre ${N-8} restano fuori e si giocano tra loro le ultime posizioni`:""}.`:`Con ${N} squadre non ci sono playoff: il titolo va alla prima in classifica dopo l'ultimo turno.`}</p>`}
+/* (15/12/2026) classifica della lega Copia NBA: Est e Ovest separate, le prime 8 di ognuna ai playoff */
+function vClaNBA(st,P){const C=G.cfg.conf||{};const riga=(x,i,ld)=>{const f=x.f.slice(-5);return`${i===8?`<div class="bdcut out">fuori dai playoff</div>`:""}<div class="drcr tint ${i<1?"lead":""}" style="--tc:${TM[x.t].bg};--tf:${tf(x.t)};cursor:pointer" data-cd="team" data-t="${x.t}" role="button"><span class="drpos">${i+1}</span>${lg(x.t,"l")}<div class="drci"><b>${H(TM[x.t].nick)}${x.t===ME?" · tu":""}</b><small>${x.n?`${x.n} turni giocati · ${f1(x.pf)} fatti`:"nessun turno giocato"}</small><span class="drfm">${f.length?f.map(r=>`<i class="${r}">${r}</i>`).join(""):'<em>forma —</em>'}</span></div><div class="drcwl"><b>${x.w}<small>V</small></b><b class="l">${x.l}</b><b class="avg">${x.avg==null?"—":f1(x.avg)}<small>MEDIA</small></b>${i>0&&ld>x.w?`<em>−${ld-x.w} V</em>`:""}</div></div>`};
+  const conf=c=>{const L=st.filter(x=>(C[x.t]==="E")===(c==="E")),ld=L[0]?L[0].w:0;return`<h4 class="drplh"${c==="E"?' style="margin-top:0"':""}>${c==="E"?"Eastern Conference":"Western Conference"}<span></span></h4><div class="drcla">${L.map((x,i)=>riga(x,i,ld)).join("")}</div>`};
+  return`${conf("E")}${conf("W")}
+  ${P.champ?`<div class="cdcta win"><b>🏆 Campione NBA ${H(G.cfg.season)}: ${TM[P.champ].name}</b><span>Ha vinto la Finale NBA.</span></div>`:corsaT()}
+  <p class="note">Vittoria = punteggio di turno più alto (a parità vince chi gioca in casa, il primo nome). Classifica per percentuale di vittorie, poi vittorie, poi media punti. Dopo il turno ${kL(NREG)} le prime 8 di ogni conference vanno ai playoff (serie al meglio delle 3); le altre 14 restano fuori.</p>`}
 /* (8/12) LEGA A 16: tabellone a specchio (metà sinistra e destra che convergono al centro), coppa sopra la finale */
 const COPPA=`<svg class="bkcup" viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="bkg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a16207"/><stop offset=".35" stop-color="#fde68a"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#854d0e"/></linearGradient><linearGradient id="bkg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#ca8a04"/></linearGradient></defs>
 <path d="M22 14h76v10c0 30-14 50-38 56C36 74 22 54 22 24z" fill="url(#bkg1)"/><path d="M22 22H8c0 20 10 32 22 34M98 22h14c0 20-10 32-22 34" fill="none" stroke="url(#bkg1)" stroke-width="6" stroke-linecap="round"/>
 <ellipse cx="60" cy="14" rx="38" ry="6" fill="url(#bkg2)"/><path d="M52 80h16l4 22H48z" fill="url(#bkg1)"/><rect x="36" y="102" width="48" height="10" rx="3" fill="url(#bkg1)"/><rect x="28" y="112" width="64" height="22" rx="4" fill="#3f2a06"/><rect x="34" y="117" width="52" height="12" rx="2" fill="url(#bkg1)"/>
 <path d="M40 22c2 18 8 32 16 40" stroke="#fff" stroke-opacity=".55" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="60" cy="42" r="9" fill="#fef9c3" fill-opacity=".85"/><path d="M60 35l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#b45309"/></svg>`;
-function vBracket(P,ser){const si=t=>P.seed.indexOf(t)+1,nr=P.nr,RN=P.B===16?["Ottavi","Quarti","Semifinali","Finale"]:["Quarti","Semifinali","Finale"],EW=t=>{const h=P.br[0].findIndex(z=>z.a===t||z.b===t);return h<0?"":h<P.br[0].length/2?"East":"West"};
+function vBracket(P,ser){const si=t=>P.cs?P.cs[t]:P.seed.indexOf(t)+1,nr=P.nr,RN=P.nba?["Primo turno","Semif. conference","Finali conference","Finale NBA"]:P.B===16?["Ottavi","Quarti","Semifinali","Finale"]:["Quarti","Semifinali","Finale"],EW=t=>{const h=P.br[0].findIndex(z=>z.a===t||z.b===t);return h<0?"":h<P.br[0].length/2?"East":"West"};
   const riga=(z,t)=>{if(!t)return`<div class="bkt tbd"><i></i><b>${z.s?"":"da definire"}</b><em></em></div>`;const s=z.s,w=s?s.w[t]||0:0,cl=s&&s.done?(s.win===t?" w":" l"):"";
     return`<div class="bkt${cl}${t===ME?" me":""}" data-cd="team" data-t="${t}" role="button" style="--tc:${TM[t].bg}"><i>${si(t)}</i>${lg(t,"s")}<b>${H(TM[t].nick)}</b><em>${s?`<span class="bkd">${[0,1].map(j=>`<u class="${j<w?"on":""}"></u>`).join("")}</span>`:""}</em></div>`};
   const box=z=>`<div class="bkm${z.s&&!z.s.done&&z.s.gare.length?" live":""}">${riga(z,z.a)}${riga(z,z.b)}</div>`;
@@ -8488,7 +8517,7 @@ function vBracket(P,ser){const si=t=>P.seed.indexOf(t)+1,nr=P.nr,RN=P.B===16?["O
   <div class="bkw" onscroll="window.__bkx=this.scrollLeft"><div class="bkin"><div class="bkcf"><span style="width:${hw}px">East</span><span class="m"></span><span style="width:${hw}px">West</span></div><div class="bk">${Ls.join("")}${centro}${Rs.join("")}</div></div></div>
   <button class="cdbtn bkshb" data-cd="bkshare">📤 Condividi il tabellone</button>
   ${cons?`<h4 class="drplh">Fuori dai playoff · il percorso per i crediti<span></span></h4>${cons}`:""}
-  <p class="note">${P.regFin?"":"Tabellone provvisorio, con la classifica di oggi. "}${P.B===16?"Tutte e 16 ai playoff, in un solo tabellone.":`Le prime 8 ai playoff${N>8?`, le altre ${N-8} fanno il loro percorso per i crediti`:""}.`} Ogni serie è al meglio delle 3 (vince chi arriva a 2 vittorie, in 3 turni): ${P.RR.map((R,r)=>`${RN[r].toLowerCase()} turni ${kL(R[0])}-${kL(R[1])}`).join(", ")}. A parità di punteggio in una gara vince la testa di serie migliore. Chi esce prende i posti secondo la classifica: ${P.B===16?"ottavi 9°-16°, ":""}quarti 5°-8°, semifinali 3°-4°. Scorri il tabellone di lato.</p>
+  <p class="note">${P.regFin?"":"Tabellone provvisorio, con la classifica di oggi. "}${P.nba?`Come in NBA: le prime 8 dell'Est (a sinistra) e le prime 8 dell'Ovest (a destra), numerate secondo la classifica della loro conference; le altre 14 restano fuori. Ogni serie è al meglio delle 3 (vince chi arriva a 2 vittorie, in 3 turni): ${P.RR.map((R,r)=>`${RN[r].toLowerCase()} turni ${kL(R[0])}-${kL(R[1])}`).join(", ")}. A parità di punteggio in una gara vince la testa di serie migliore. Scorri il tabellone di lato.</p><p class="note" style="display:none">`:""}${P.B===16?"Tutte e 16 ai playoff, in un solo tabellone.":`Le prime 8 ai playoff${N>8?`, le altre ${N-8} fanno il loro percorso per i crediti`:""}.`} Ogni serie è al meglio delle 3 (vince chi arriva a 2 vittorie, in 3 turni): ${P.RR.map((R,r)=>`${RN[r].toLowerCase()} turni ${kL(R[0])}-${kL(R[1])}`).join(", ")}. A parità di punteggio in una gara vince la testa di serie migliore. Chi esce prende i posti secondo la classifica: ${P.B===16?"ottavi 9°-16°, ":""}quarti 5°-8°, semifinali 3°-4°. Scorri il tabellone di lato.</p>
   ${P.S.some(s=>s.gare.length)?`<h4 class="drplh">Le serie, gara per gara<span></span></h4>${P.S.filter(s=>s.gare.length).slice().reverse().map(ser).join("")}`:""}`}
 /* l'immagine orizzontale da condividere: East a sinistra, West a destra, coppa e finale al centro */
 async function bkShare(btn){const P=po();if(!P.bk)return;const nr=P.nr,W=1920,Hh=1080,cv=document.createElement("canvas");cv.width=W;cv.height=Hh;const c=cv.getContext("2d");
@@ -10694,7 +10723,7 @@ function gMedico(){const R=roseNow(),k=effK();const B=ORD.map(t=>({t,L:(R[t]||[]
 /* (9/12) CAMBIA SQUADRE: nelle leghe dove giochi solo tu contro i bot puoi cambiare nome, logo, campo e maglie di qualunque franchigia
    (la tua e quelle dei bot): scambiandola con un'altra della lega o prendendone una che non è in lega. Rose, crediti, classifica e storia restano
    alla franchigia; con l'identità passa anche il suo GM bot (carattere e nome vanno con la squadra). */
-const canSkin=()=>!!(G&&N&&!HUM.length&&!G.pub&&G.cfg.dm!=="cd"&&!G.cfg.pre);
+const canSkin=()=>!!(G&&N&&!HUM.length&&!G.pub&&G.cfg.dm!=="cd"&&G.cfg.dm!=="nba"&&!G.cfg.pre);
 function skinCambia(a,b){if(!canSkin()||!ORD.includes(a)||!TM[b]||a===b)return false;const swap=ORD.includes(b),map=swap?{[a]:b,[b]:a}:{[a]:b};
   const re=new RegExp('"('+Object.keys(map).join("|")+')"',"g");G=JSON.parse(JSON.stringify(G).replace(re,(m,k)=>'"'+map[k]+'"'));DS=G.ds;
   setOrd();RC={};WC={};SC=null;POC=null;prezzi.c=null;try{PVLB={key:"",m:{}}}catch(e){}for(const x in INCC)delete INCC[x];
@@ -11090,7 +11119,9 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   if(a==="invcopy"){if(!G)return;uffCopy(invCodice());BDV.msg={ok:1,t:"📋 Codice copiato: mandalo ai tuoi amici."};return fine()}
   if(a==="join"){const j=BDV.join;if(!j)return;uffEntra(j,b.dataset.t);BDV.tab="home";LASTSIM=0;BDV.msg={ok:1,t:`Sei entrato nella lega <b>${H(SAVE.nome)}</b> con i ${H(TM[b.dataset.t].nick)}.`};render();scrollTo(0,0);return}
   if(!G)return;
-  if(a==="cdtipo"){if(BDV.nl)BDV.nl.tipo=b.dataset.k==="cd"?"cd":"n";return fine()}
+  if(a==="cdtipo"){if(BDV.nl)BDV.nl.tipo=b.dataset.k==="cd"?"cd":b.dataset.k==="nba"?"nba":"n";return fine()}
+  if(a==="nbio"){const C=BDV.nl;if(!C)return;C.nio=b.dataset.t;return fine()}
+  if(a==="nbgo"){const C=BDV.nl;if(!C||!C.nio)return;nbaCrea(C);render();scrollTo(0,0);return}
   if(a==="cdio"){const C=BDV.nl;if(!C)return;C.cio=b.dataset.t;C.chum=(C.chum||[]).filter(t=>t!==C.cio);return fine()}
   if(a==="cdh"){const C=BDV.nl,t=b.dataset.t;if(!C)return;C.chum=C.chum||[];if(C.chum.includes(t))C.chum=C.chum.filter(x=>x!==t);else if(C.chum.length<DRK.length-2)C.chum.push(t);else BDV.msg={ok:0,t:"Almeno una squadra deve restare a un bot."};return fine()}
   if(a==="cdgo"){const C=BDV.nl;if(!C||!C.cio)return;cdCrea(C);render();scrollTo(0,0);return}
@@ -11128,6 +11159,37 @@ try{const OBJT={titolo:"gioca per vincere adesso",ricostruzione:"sta ricostruend
     x.P=Object.assign({},x.P,{p,role:{G:1+(M.role.G||0)/100,F:1+(M.role.F||0)/100,C:1+(M.role.C||0)/100},spend:o==="titolo"?.8:p<-.3?.35:.55,cash:p<-.3?1.2:1});
     const gu=Object.entries(M.pl).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);
     x.gm="Il GM vero dei "+x.nick;x.stile=(OBJT[o]||(p>.2?"cerca giocatori pronti per vincere":"bada al futuro e all'età"))+(gu.length?". Gli piacciono "+gu.join(", "):"")+" (dai gusti e dagli scambi veri del Dreamers)"}}catch(e){}
+/* ============ QUARTA MODALITÀ: COPIA NBA (15/12/2026, Francesco) ============
+   Le 30 franchigie NBA vere (nomi e loghi interni di Dynasty TV, loghi/nba/<id>.svg), ognuna coi suoi 13 giocatori di valore più alto tra quelli che oggi giocano lì.
+   Tu ne scegli una, le altre 29 le guidano i bot (carattere preso da un GM di Bleepers). Si parte dal turno dopo, 80 crediti a testa.
+   Niente ruoli Dunkest: formazione = i 10 migliori del turno (capitano ×1,5, dal 2° al 6° pieni, dal 7° al 10° metà, 3 in tribuna), scambi liberi (basta lo stesso numero di giocatori).
+   Regular season con più partite in conference, poi playoff come in NBA: 8 per conference, serie al meglio delle 3, Finale NBA Est contro Ovest.
+   Da qui in poi le rose cambiano solo con le mosse di Bleepers, non con gli scambi NBA veri. */
+const NBA_CONF={E:"ATL BOS BKN CHA CHI CLE DET IND MIA MIL NYK ORL PHI TOR WAS".split(" "),W:"DAL DEN GSW HOU LAC LAL MEM MIN NOP OKC PHX POR SAC SAS UTA".split(" ")};
+const NBA_TRIM={ATL:"#FDB927",BOS:"#BA9653",BKN:"#FFFFFF",CHA:"#00788C",CHI:"#000000",CLE:"#FDBB30",DAL:"#B8C4CA",DEN:"#FEC524",DET:"#1D42BA",GSW:"#FFC72C",HOU:"#C4CED4",IND:"#FDBB30",LAC:"#1D428A",LAL:"#FDB927",MEM:"#12173F",MIA:"#F9A01B",MIL:"#EEE1C6",MIN:"#78BE20",NOP:"#B4975A",NYK:"#F58426",OKC:"#EF3B24",ORL:"#C4CED4",PHI:"#ED174C",PHX:"#E56020",POR:"#000000",SAC:"#63727A",SAS:"#C4CED4",TOR:"#000000",UTA:"#F9A01B",WAS:"#E31837"},NBA_BG={SAS:"#1f2937",BKN:"#18181b"};
+const NBA_ALL=[...NBA_CONF.E,...NBA_CONF.W];
+let NBV=null;function nbaDefs(){if(NBV)return NBV;const TT=(typeof TV!=="undefined"&&TV.teams)||{};if(!TT.ATL)return{T16:{}};const V={T16:{},KIT:{},LURL:{},LURS:{},VOICE:{},CVTIC:{},CVBACK:{},TEMGM:{},EST:{}},O={VOICE,CVTIC,CVBACK,TEMGM,EST};
+  NBA_ALL.forEach((ab,i)=>{const d=TT[ab];if(!d)return;const nm=d[0],w=nm.split(" "),k2=/Trail Blazers$/.test(nm)?2:1,nick=w.slice(-k2).join(" "),city=w.slice(0,-k2).join(" "),h=ALL[(i*7+3)%ALL.length],x=T16[h]||{};
+    const bg=NBA_BG[ab]||d[2],trim=NBA_TRIM[ab]||"#ffffff",y=Object.assign({},x,{name:nm,city,nick,bg,fg:"#ffffff",trim,mono:ab,nba:1,conf:NBA_CONF.E.includes(ab)?"E":"W"});delete y.dr;y.acc=lumH(trim)<.3||lumH(trim)>.93?bg:trim;
+    V.T16[ab]=y;V.KIT[ab]={C:{bg:"#f8fafc",fg:bg,trim},T:{bg,fg:lumH(bg)>.68?"#0b1220":"#ffffff",trim}};V.LURL[ab]=V.LURS[ab]="loghi/nba/"+d[1]+".svg";for(const k in O)if(O[k]&&O[k][h]!==undefined)V[k][ab]=O[k][h]});
+  return NBV=V}
+/* valore di scambio (come nel valore rosa): valore Dreamers × coefficiente giovani */
+const nbaV=n=>{const o=PL[n];return o?(o.D0||0)*(o.gv||1):0};
+function cnbaRose(){const R={},all=Object.values(PL);NBA_ALL.forEach(ab=>{R[ab]=all.filter(o=>o.nba===ab).sort((a,b)=>nbaV(b.n)-nbaV(a.n)||(b.avg||0)-(a.avg||0)).slice(0,NROSA).map(o=>o.n)});return R}
+/* si parte dal primo turno che non è ancora cominciato (servono almeno 4 turni di regular season) */
+function nbaK0(){const o=oggiUS();for(let k=1;k<=NT-12;k++)if(TURNI[k-1]&&TURNI[k-1][0]>o)return k<=NT-12-3?k:null;return null}
+function nbaForm(C){const V=nbaDefs(),R=cnbaRose(),k=nbaK0();if(!V.T16.ATL)return`<p class="note">Dati NBA non ancora caricati: riprova tra un attimo.</p>`;
+  const card=ab=>{const x=V.T16[ab],me=ab===C.nio,L=R[ab]||[],tot=L.reduce((a,n)=>a+nbaV(n),0);return`<div class="cdsqc${me?" me":""}" style="--tc:${x.bg}"><div class="cdsqh"><span class="drlg" style="--tc:${x.bg}"><span class="badge logo" role="img" aria-label="${H(x.nick)}" style="background-image:url(&quot;${V.LURL[ab]}&quot;)"></span></span><div><b>${H(x.nick)} <small style="opacity:.6;font-weight:600">${H(x.city)}</small></b><small>${L.slice(0,3).map(n=>H(n)).join(", ")}${L.length>3?"…":""} · valore ${Math.round(tot/100)/10}k${me?"":` · bot: <i>${H(x.gm||"")}</i>`}</small></div></div>
+    <div class="bdsqb"><button data-uf="nbio" data-t="${ab}">${me?"✔ Sei tu":"Gioca con loro"}</button></div></div>`};
+  return`<div class="cdcta" style="margin-top:10px"><b>Copia NBA · ${H(SAVE.nome)}</b><span>Le 30 franchigie NBA, ognuna coi suoi 13 giocatori di valore più alto tra quelli che oggi giocano lì. Scegli la tua: le altre 29 le guidano i bot. ${k?`Si parte dal turno ${kL(k)}, 80 crediti a testa.`:"La regular season è quasi finita: la lega si potrà creare dalla prossima stagione."}</span></div>
+  <p class="note" style="margin:8px 0">Regole di questa modalità: <b>niente ruoli</b>. In ogni turno giocano i tuoi <b>10 migliori</b>: il migliore è capitano (×1,5), dal 2° al 6° pieni, dal 7° al 10° a metà, gli altri 3 in tribuna. Scambi liberi: basta che entrino ed escano lo stesso numero di giocatori. Regular season con più partite in conference; poi playoff come in NBA: le prime 8 dell'Est e le prime 8 dell'Ovest, serie al meglio delle 3, finali di conference e Finale NBA Est contro Ovest. Da qui in poi le rose cambiano solo con le mosse di questa lega, non con gli scambi NBA veri.</p>
+  ${["E","W"].map(c=>`<h4 class="drplh">${c==="E"?"Eastern Conference":"Western Conference"}<span></span></h4><div class="cdsq bdsq">${NBA_CONF[c].map(card).join("")}</div>`).join("")}
+  <button class="cdbtn" data-uf="nbgo"${C.nio&&k?"":" disabled"}>${!k?"Non disponibile adesso":C.nio?`Crea la lega NBA con i ${H(V.T16[C.nio].nick)} (29 bot) ›`:"Prima scegli la tua squadra"}</button>`}
+function nbaCrea(C){const k=nbaK0();if(!k||!C.nio||!NBA_ALL.includes(C.nio))return;const T=NBA_ALL.slice().sort((x,y)=>hash(G.cfg.seed+"nb"+x)-hash(G.cfg.seed+"nb"+y)),RO=cnbaRose();
+  G.cfg.teams=T;G.cfg.io=C.nio;G.cfg.n=T.length;G.cfg.dm="nba";G.cfg.hum=[];G.cfg.k0=k;G.cfg.dd=oggiIT();G.cfg.conf={};T.forEach(t=>G.cfg.conf[t]=NBA_CONF.E.includes(t)?"E":"W");["cal","pre","sx","modo","calx"].forEach(x=>delete G.cfg[x]);
+  setOrd();G.ds=null;G.base={};T.forEach(t=>G.base[t]=(RO[t]||[]).slice());G.mosse=[];G.cassa=T.map(t=>({t,v:CASSA0,c:"Cassa iniziale",d:oggiIT(),k,ts:Date.now()}));G.debiti=[];G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
+  news(`Lega Copia NBA creata: 30 franchigie con i loro 13 giocatori migliori. Si parte dal turno ${kL(k)}.`,null,"draft");prezzi.c=null;SC=null;RC={};WC={};POC=null;gSave();
+  BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega NBA creata: tu sei i <b>${H(TM[ME].name)}</b>, le altre 29 franchigie ai bot.`}}
 function cdForm(C){C.chum=(C.chum||[]).filter(t=>t!==C.cio);let cr={};try{cr=CREDITI}catch(e){}
   return`<div class="cdcta" style="margin-top:10px"><b>Copia il Dreamers · ${H(SAVE.nome)}</b><span>Niente draft: la lega parte uguale al Dreamers di oggi, con le stesse ${DRK.length} squadre, le stesse rose, le stesse casse, lo stesso calendario e la classifica di adesso. Scegli la tua squadra; per ognuna delle altre decidi se la guida un 🤖 bot o una 👤 persona vera. Da qui in poi è una lega a parte: quello che succede qui non tocca il Dreamers vero.</span></div>
   <div class="cdsq bdsq">${DRK.map(t=>{const me=t===C.cio,hu=C.chum.includes(t);return`<div class="cdsqc${me?" me":""}" style="--tc:${TM[t].bg}"><div class="cdsqh">${lg(t)}<div><b>${TM[t].name}</b><small>${(ROSTER[t]||[]).length} giocatori · ${+cr[t]||0} crediti${me?"":hu?" · persona vera":` · bot: <i>${TM[t].gm}</i>`}</small></div></div>
@@ -11154,7 +11216,7 @@ let TMA_BK=null,TMA_CD=0;
 function tmAliasDi(g,nome){try{return g&&g.cfg&&TM_ALIAS[+g.cfg.seed]||null}catch(e){return null}}
 function tmAlias(g,nome){try{const tabs={T16,LURL,LURS,EST,LSTY,WM,JSTY,CSTY,VOICE,CVBACK,CVTIC,TEMGM,KIT,KSWAP};
   if(TMA_BK){for(const k in TMA_BK)for(const t in TMA_BK[k]){const v=TMA_BK[k][t];if(v===undefined)delete tabs[k][t];else tabs[k][t]=v}TMA_BK=null}
-  const gg=g===undefined?G:g;if(gg&&gg.cfg&&gg.cfg.dm==="cd"){/* lega copia Dreamers: le squadre Dreamers con codice già usato da Bleepers (MOO) */TMA_BK={};for(const k in tabs){TMA_BK[k]={};for(const t in DRV.T16){TMA_BK[k][t]=tabs[k][t];const v=DRV[k]?DRV[k][t]:undefined;if(v===undefined)delete tabs[k][t];else tabs[k][t]=v}}TMA_CD=1;return}TMA_CD=0;
+  const gg=g===undefined?G:g;if(gg&&gg.cfg&&gg.cfg.dm==="nba"){/* lega copia NBA: le 30 franchigie NBA (TOR è anche un codice Bleepers: qui vale Toronto) */const V=nbaDefs();TMA_BK={};for(const k in tabs){TMA_BK[k]={};for(const t in V.T16){TMA_BK[k][t]=tabs[k][t];const v=V[k]?V[k][t]:undefined;if(v===undefined)delete tabs[k][t];else tabs[k][t]=v}}TMA_CD=1;return}if(gg&&gg.cfg&&gg.cfg.dm==="cd"){/* lega copia Dreamers: le squadre Dreamers con codice già usato da Bleepers (MOO) */TMA_BK={};for(const k in tabs){TMA_BK[k]={};for(const t in DRV.T16){TMA_BK[k][t]=tabs[k][t];const v=DRV[k]?DRV[k][t]:undefined;if(v===undefined)delete tabs[k][t];else tabs[k][t]=v}}TMA_CD=1;return}TMA_CD=0;
   const A=g===undefined?tmAliasDi(G,typeof SAVE!=="undefined"&&SAVE?SAVE.nome:""):tmAliasDi(g,nome);if(!A)return;TMA_BK={};
   for(const k in tabs){TMA_BK[k]={};for(const t in A){const s=A[t];TMA_BK[k][t]=tabs[k][t];if(tabs[k][s]===undefined)delete tabs[k][t];else tabs[k][t]=k==="T16"?Object.assign({},tabs[k][s]):tabs[k][s]}}}catch(e){}}
 tmAlias();
