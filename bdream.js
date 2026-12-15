@@ -3186,7 +3186,7 @@ function starPrem(b,A,B){if(CYB())return 0;try{const L=[...(A||[]),...(B||[])].f
 function starCrF(b,A,B){try{const p=starPrem(b,A,B);if(!p)return 1;const top=(A||[]).filter(n=>PL[n]).reduce((x,y)=>mvT(y)>mvT(x)?y:x);const vt=mvT(top);return vt>0?1/(1+STAR_CRK*p/vt):1}catch(e){return 1}}
 function tradeEval(b,dai,ricevi,compToB,mul,thX){/* dai = giocatori che il bot riceve, ricevi = quelli che cede; compToB = crediti che il bot incassa (negativo se paga).
    Il conto è quello del CALCOLATORE Dreamers: punti trade dei giocatori + crediti. Il bot dice sì se il suo vantaggio è almeno la sua soglia (da -5% a +10%) */
-  if(!stessiRuoli(dai,ricevi))return{ok:false,gain:-1,th:.1,motivo:RUOLI_TXT};{const mo=ricevi.map(n=>clPuo(b,n,KV)).concat(dai.map(n=>{const m=impegnato(n);return!m?null:impDove(n)===b?`${n} è già mio dopo la clausola`:clK(KV)<m.k?`${n} arriva da te ${clTxt(m.k)}: per girarmelo serve una clausola da quel turno in poi`:null})).find(Boolean);if(mo)return{ok:false,gain:-1,th:.1,motivo:mo}}const R=roseK(KV),L=(R[b]||[]).slice(),L2=L.filter(n=>!ricevi.includes(n)).concat(dai);const c=cntR(attivi(L2));if(L2.length>NROSA+2)return{ok:false,gain:-1,th:.1,motivo:"avrei troppi giocatori fuori per speciale in rosa"};
+  if(!stessiRuoli(dai,ricevi))return{ok:false,gain:-1,th:.1,motivo:RUOLI_TXT};{const mo=ricevi.map(n=>clPuo(b,n,KV)).concat(dai.map(n=>{const m=impegnato(n);return!m?null:impDove(n)===b?`${n} è già mio dopo la clausola`:clK(KV)<m.k?`${n} arriva da te ${clTxt(m.k)}: per girarmelo serve una clausola da quel turno in poi`:null})).find(Boolean);if(mo)return{ok:false,gain:-1,th:.1,motivo:mo}}const R=roseK(KV),L=(R[b]||[]).slice(),L2=L.filter(n=>!ricevi.includes(n)).concat(dai);const c=cntR(attivi(L2));if(L2.length>(NBAM()?1e9:NROSA+2))return{ok:false,gain:-1,th:.1,motivo:"avrei troppi giocatori fuori per speciale in rosa"};
   if(!rMin(c,b))return{ok:false,gain:-1,th:.1,motivo:"resterebbe sotto le 5 guardie, 5 ali e 3 centri"};
   if(TM[b].dr&&drGG(b))return drEval(b,dai,ricevi,compToB||0,mul==null&&thX!=null);/* squadra del Dreamers vero: decide il modello del suo GM vero */
   let CUTN=[];const SU=surplus(b),SF=sellF(b),SUA=SU.filter(n=>ricevi.includes(n)&&!SF.includes(n)),inn=dai.reduce((a,n)=>a+mvT(n)*trM(b,n)*cyFb(b,n)*(1-injD(b,n))*(SUA.some(w=>PL[w]&&PL[n]&&PL[w].r===PL[n].r&&bv(b,n)<=bv(b,w))?.12:1),0),INJD=(()=>{/* (9/12/2026) chi non corre per il titolo vende un po' più volentieri chi è fuori a lungo (rientro oltre 3 settimane) */try{const p=ptT(b);return p!=null&&p<.03&&faseB(b)!=="compra"}catch(e){return false}})(),out=ricevi.reduce((a,n)=>a+(SF.includes(n)?valF(b,n):mvT(n)*trM(b,n)*(SU.includes(n)?.12:1)*(INJD&&tLungo(n)?.88:1)*Math.min(1,fidF(b,n))),0)||1,SPi=starPrem(b,dai,ricevi),SPo=starPrem(b,ricevi,dai),cut=(()=>{/* (9/12/2026) PACCHETTO: se arrivano più giocatori di quanti ne escono, i più deboli della rosa vanno tagliati e il loro valore non conta */const ex=attivi(dai).length-attivi(ricevi).length;if(ex<=0)return 0;CUTN=attivi(L2).sort((x,y)=>bv(b,x)-bv(b,y)).slice(0,ex);return CUTN.reduce((a,n)=>a+mvT(n),0)})(),crF=SPo&&compToB>0?starCrF(b,ricevi,dai):SPi&&compToB<0?starCrF(b,dai,ricevi):1,gain=(inn-cut+(BBF||!(compToB>0)?(compToB||0):crUm(compToB))*CRP()*crF-out-SPo+SPi)/(out+SPo),th0=thX!=null?thX:soglia(b,dai,ricevi,compToB||0,false,true);
@@ -3262,7 +3262,7 @@ function clPuo(t,n,kv){const m=impegnato(n);if(!m)return null;const fo=impDove(n
 const clIn=t=>{try{const now=new Set(roseNow()[t]||[]);return[...impSet().keys()].filter(n=>impDove(n)===t&&!now.has(n))}catch(e){return[]}};/* chi arriverà a t con una clausola */
 const clNeed=L=>Math.max(0,...L.map(n=>{const m=impegnato(n);return m?m.k:0}));/* il turno minimo di clausola per poter scambiare questi giocatori */
 const roseK=kv=>{const k=effK(),kk=clK(kv);return kk>k?(roseAt(Math.min(NT+1,kk))||roseNow()):roseNow()};
-function eseguiScambio(a,b,da,ricevi,cr,kv){cr=cr||0;if(!stessiRuoli(da,ricevi))return{ok:false,motivo:RUOLI_TXT};{const mo=da.map(n=>clPuo(a,n,kv)).concat(ricevi.map(n=>clPuo(b,n,kv))).find(Boolean);if(mo)return{ok:false,motivo:mo}}{const R0=roseK(kv);if((R0[a]||[]).length-da.length+ricevi.length>NROSA+2||(R0[b]||[]).length-ricevi.length+da.length>NROSA+2)return{ok:false,motivo:"una rosa avrebbe troppi giocatori fuori per speciale (massimo 2)"}}const k=effK(),c=compens(a,b,da,ricevi);const need={[a]:(c&&c.da===a?c.v:0)+Math.max(0,cr),[b]:(c&&c.da===b?c.v:0)+Math.max(0,-cr)};if(capCr(a)<need[a]||capCr(b)<need[b])return{ok:false,motivo:`crediti insufficienti per chiudere (${TM[capCr(a)<need[a]?a:b].nick}), anche contando portafoglio e post-Draft`};let pg="";if(cr){const p=cr>0?a:b,r=cr>0?b:a;pg=pagaCr(p,r,Math.abs(cr),`Scambio con ${TM[r].nick}`.replace(`con ${TM[r].nick}`,`${TM[p].nick}–${TM[r].nick}`))}
+function eseguiScambio(a,b,da,ricevi,cr,kv){cr=cr||0;if(!stessiRuoli(da,ricevi))return{ok:false,motivo:RUOLI_TXT};{const mo=da.map(n=>clPuo(a,n,kv)).concat(ricevi.map(n=>clPuo(b,n,kv))).find(Boolean);if(mo)return{ok:false,motivo:mo}}{const R0=roseK(kv);if((R0[a]||[]).length-da.length+ricevi.length>(NBAM()?1e9:NROSA+2)||(R0[b]||[]).length-ricevi.length+da.length>(NBAM()?1e9:NROSA+2))return{ok:false,motivo:"una rosa avrebbe troppi giocatori fuori per speciale (massimo 2)"}}const k=effK(),c=compens(a,b,da,ricevi);const need={[a]:(c&&c.da===a?c.v:0)+Math.max(0,cr),[b]:(c&&c.da===b?c.v:0)+Math.max(0,-cr)};if(capCr(a)<need[a]||capCr(b)<need[b])return{ok:false,motivo:`crediti insufficienti per chiudere (${TM[capCr(a)<need[a]?a:b].nick}), anche contando portafoglio e post-Draft`};let pg="";if(cr){const p=cr>0?a:b,r=cr>0?b:a;pg=pagaCr(p,r,Math.abs(cr),`Scambio con ${TM[r].nick}`.replace(`con ${TM[r].nick}`,`${TM[p].nick}–${TM[r].nick}`))}
   const kk=clK(kv),cl=kk>k?1:0;
   G.mosse.push({id:"m"+Date.now().toString(36)+Math.floor(Math.random()*999),tipo:"tr",a,b,da:da.slice(),ricevi:ricevi.slice(),comp:c,cr,k:kk,ts:Date.now(),...(cl?{cl:1,kf:k}:{})});
   if(c){mov(c.da,-c.v,`Compensazione scambio con ${TM[c.a].nick} (listone +${Math.round(c.diff*10)/10} cr)`);mov(c.a,c.v,`Compensazione scambio con ${TM[c.da].nick}`)}
@@ -3461,6 +3461,13 @@ function simulaStd(ts){const oggi=oggiIT(ts),tardi=oraITmin(ts)>=20*60+30;if(!G.
   if(d<=oggi){try{while(d<=oggi){simClock(d);scad(A=>A.close<d);ch=simGiorno(d)||ch;G.sim.std=d;d=dAdd(d,1)}}finally{simClock(null)}}
   scad(A=>A.close<oggi||(A.close===oggi&&tardi));
   if(!ts)fineStagione();if(ch){RC={};POC=null}gSave();return ch}
+/* (15/12/2026, Francesco) FREQUENZA DEGLI SCAMBI (lega Copia NBA): "n" normale (come sempre) o "r" ridotta, come in NBA:
+   pochi scambi in autunno, sempre di più verso la trade deadline di febbraio (circa il primo giovedì: 4/2), dopo la deadline i bot non scambiano più fino a fine stagione.
+   In un giorno "di mercato" ogni bot ragiona come sempre, ma gli scambi tra bot del giorno hanno un tetto. */
+let FQL=Infinity;
+const frqR=()=>!!(G&&G.cfg&&G.cfg.frq==="r");
+function frqDL(){const y=2000+(+(String(G.cfg.season||"26/27").split("/")[1])||27);return y+"-02-04"}
+function frqF(d){const dl=frqDL();if(d>dl)return 0;const t=(Date.parse(dl)-Date.parse(d))/864e5;return t<=10?1:t<=25?.6:t<=45?.3:.1}
 function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espImpara();const k=curK();if(k>NT)return false;const R=roseNow(),wk=wd(d);
   /* 1) speciali scadute: il bot svincola il meno utile (deve tornare a 13) */
   G.mosse.filter(m=>m.tipo==="sp"&&m.fine<k&&!m.chiusa).forEach(m=>{m.chiusa=true;const own=ORD.find(t=>(roseNow()[t]||[]).includes(m.out))||m.t;if(!BOT.includes(own)){if(own===ME)news(`⏰ ${m.t===ME?"La tua trade speciale è scaduta":`Finita la trade speciale su ${m.out} (che ti è arrivato con uno scambio)`}: ${m.out} torna disponibile. Se hai più di ${NROSA} giocatori svincolane uno dello stesso ruolo dalla pagina Trade live.`,ME,"sp");return}
@@ -3487,6 +3494,8 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
   /* 4) il lunedì: proposte di scambio a Francesco e scambi tra bot */
   if(!REG)return ch;
   try{if(annGiorno(d))ch=true}catch(e){console.error(e)}
+  if(frqR()){const f=frqF(d);if(!f||rng("frq",G.cfg.seed,d)>Math.min(1,f*1.3))return ch;FQL=Math.max(1,Math.round(4*f))}
+  try{
   if(wk===1&&ME){G.offerte=(G.offerte||[]).filter(o=>o.scade>=d&&o.stato==="aperta");
     for(const b of BOT){if(rng("of",b,d)>.26+.36*TM[b].P.act+(bisogno(b)&&vuoleVincere(b)||tankB(b)?.2:0)+(surplus(b).length?.35:0)+(faseB(b)==="vende"&&cacciaB(b).some(x=>x.t===ME&&cmOk(b,x.n,ME))?.25:0))continue;const o=offertaBot(b);if(o){mandaOfferta(b,o,d);try{o.ricevi.forEach(n=>cmSet(b,n,ME))}catch(e){}ch=true}}}
   /* (9/12/2026) ANALISI DEI BOT OGNI 2 GIORNI (prima solo il lunedì): ognuno guarda se gli conviene muoversi per quello che vuole ottenere.
@@ -3502,7 +3511,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
        quanto spesso si mette davvero a trattare dipende dal carattere (attività) */
     /* scambi a 3, 4 o 5 squadre tra bot (giro "a ragnatela") tra chi oggi non ha già scambiato.
        Un giorno su 3 si guarda prima la ragnatela (prima anche della caccia ai giovani e degli altri giri), poi il resto (così i giri possibili non vengono sempre "mangiati" dalle coppie) */
-    const ragn=()=>{try{const cy=ragnaBot(usati)||cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,cy.cr||{},id);if(r&&r.ok){G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}};
+    const ragn=()=>{if(FQL<=0)return;try{const cy=ragnaBot(usati)||cicliBot(usati);if(cy&&rng("cy",cy.teams.join(),d)<.6){const id="bbm"+Date.now().toString(36);const r=eseguiMulti(cy.teams[0],cy.teams,cy.mv,cy.cr||{},id);if(r&&r.ok){FQL--;G.mosse.filter(m=>m.multi===id).forEach(m=>{m.bb=1;m.why=cy.why;m.dn=cy.dn});cy.teams.forEach(t=>usati.add(t));ch=true}}}catch(e){console.error(e)}};
     const ragP=rng("cyf",d)<.35;if(ragP)ragn();
     /* (11/12/2026) ESPLOSIONI: il GM approfittatore che ha in rosa un giocatore appena esploso prova a venderlo al massimo
        a chi lo vuole di più (chi segue la forma), ma solo in cambio di un giocatore già fatto (più vecchio di almeno 2 anni) che valga, per lui, quasi quanto il prezzo pieno del momento */
@@ -3514,6 +3523,7 @@ function simGiorno(d){let ch=false;if(saldaDebiti(false))ch=true;tImpara();espIm
     try{if(clGiro(usati,d))ch=true}catch(e){console.error(e)}
     let fatti=0;try{for(const c of mercatoTutto(usati)){if(fatti>=2)break;if(usati.has(c.a)||usati.has(c.b))continue;if(rng("bt",c.a,c.b,d)>.35*(TM[c.a].P.act+TM[c.b].P.act)/2+.1)continue;bbEsegui(c.a,c.b,c.s);usati.add(c.a);usati.add(c.b);fatti++;ch=true}}catch(e){console.error(e)}
     if(!ragP)ragn();}
+  }finally{FQL=Infinity}
   return ch}
 /* (9/12) LIVELLO DEI LIBERI: chi gioca per vincere confronta i free agent con i suoi titolari sul livello di tutta la stagione (i dati dicono che la forma di 5 partite non dura).
    Se un libero rende molto di più del suo titolare peggiore dello stesso ruolo, lo prende con una trade speciale (fuori il titolare in calo):
@@ -3557,7 +3567,7 @@ function motivoTxt0(b,gets,gives,cr,e){const pv=e&&e.pv;if(!pv)return"affare all
   if(pv.f==="meta"&&pv.df>=.04)return`nel mezzo: affare per il futuro (${pc1(pv.df)})`;if(pv.f==="meta"&&pv.dn>0)return`nel mezzo: quintetto ${pc1(pv.dn)} senza smontare la squadra`;
   if(cr>0)return`incassa ${cr} crediti`;return"giocatori più nel suo stile"}
 /* esegue uno scambio tra bot e ne scrive il perché nella mossa */
-function bbEsegui(a,b,s,why){const r=eseguiScambio(a,b,s.da,s.ricevi,s.cr||0,s.kv||null);if(r&&r.ok!==false){const m=G.mosse.slice().reverse().find(x=>x.tipo==="tr"&&x.a===a&&x.b===b);if(m){m.bb=1;m.why=why||{[a]:s.wa||"",[b]:s.wb||""};m.dn={[a]:s.dA||0,[b]:s.dB||0}}}return r}
+function bbEsegui(a,b,s,why){if(FQL<=0)return{ok:false,motivo:"mercato fermo oggi"};const r=eseguiScambio(a,b,s.da,s.ricevi,s.cr||0,s.kv||null);if(r&&r.ok!==false){const m=G.mosse.slice().reverse().find(x=>x.tipo==="tr"&&x.a===a&&x.b===b);if(m){m.bb=1;m.why=why||{[a]:s.wa||"",[b]:s.wb||""};m.dn={[a]:s.dA||0,[b]:s.dB||0}}if(FQL!==Infinity)FQL--}return r}
 /* SCAMBI A 3, 4 E 5 SQUADRE TRA BOT ("a ragnatela"), rifatti il 10/12/2026 (Francesco), con l'idea del calcolatore IA Trade del Dreamers ma su misura per i bot.
    1) ogni bot mette sul tavolo al massimo 5 giocatori che cederebbe (prima quelli che vuole vendere, mai il nucleo né l'incedibile);
    2) per ognuno guarda al massimo 4 giocatori dello stesso ruolo messi sul tavolo dagli altri, quelli che gli piacciono di più (gusti, quintetto se vince, età se rifonda);
@@ -4110,7 +4120,7 @@ function tipoScambio(t){const r={},ctx=/scamb|trade|tratt|affar|propo|offr|offer
   return r.n||r.mis||r.multi||r.big||r.altra?r:null}
 function chiedeTipo(b,TS,ap){if(effK()>NREG){say(b,b,"Il mercato è chiuso fino alla prossima stagione.");return}
   if(TS.multi){say(b,b,pk(["Scambi a più squadre? Ci sto, ma il tavolo lo apri tu: <b>Mercato → Proponi uno scambio → «A 3»</b> (fino a 6 squadre). Mi trovi nel gruppo e ti dico la mia 😉","Un giro a più squadre si organizza dal Mercato: scegli «A 3», «A 4»… e mettici dentro chi vuoi. Io rispondo nel gruppo dello scambio.","Mi piace l'idea. Però qui in privato posso fare solo uno contro uno: per coinvolgere altre squadre vai in <b>Mercato → A 3/A 4/A 5/A 6</b> e apri il gruppo.","Per uno scambio a più squadre apri il tavolo dal <b>Mercato → «A 3»</b> (fino a 6). Io ti rispondo nel gruppo."],"mts",b,Date.now()%97));return}
-  if(TS.mis){const[a,z]=TS.mis,mx=Math.max(a,z);say(b,b,`${a} per ${z} non si può fare: le rose devono restare a ${NROSA}, quindi ci vuole lo stesso numero di giocatori attivi per parte (chi è fuori per speciale si aggiunge libero). ${mx<=4?`Facciamo un ${TSLAB[mx]}? Scrivimi «${mx} per ${mx}» e lo preparo.`:"Dimmi un numero pari per parte."}`);return}
+  if(TS.mis){const[a,z]=TS.mis,mx=Math.max(a,z);say(b,b,`${a} per ${z} non si può fare: le rose devono restare a ${NBAM()?"quel numero di giocatori":NROSA}, quindi ci vuole lo stesso numero di giocatori attivi per parte (chi è fuori per speciale si aggiunge libero). ${mx<=4?`Facciamo un ${TSLAB[mx]}? Scrivimi «${mx} per ${mx}» e lo preparo.`:"Dimmi un numero pari per parte."}`);return}
   const prev=(G.offerte||[]).filter(x=>x.b===b).map(x=>x.da.join()+"|"+x.ricevi.join()),excl=TS.altra||ap?prev:[];
   const sz=TS.n?[TS.n]:TS.big?[3,2,4]:[null];let o=null,nu=null;for(const n of sz){o=offertaBot(b,true,null,n?{n,excl}:{excl});if(o){nu=n;break}}
   let alt=null;if(!o&&TS.n){for(const n of [1,2,3].filter(x=>x!==TS.n)){o=offertaBot(b,true,null,{n,excl});if(o){alt=n;break}}}
@@ -5631,7 +5641,7 @@ function mtCheck(M,a){a=a||ME;const R=roseK(M.kv),k=effK();if(k>NREG)return"Il m
   for(const t of M.teams){const gv=mtGive(M,t),gt=mtGet(M,t),nm=t===a?"Tu":`I ${TM[t].nick}`;
     if(!attivi(gv).length&&!attivi(gt).length)return`${nm} non ${t===a?"sei":"sono"} dentro lo scambio: ogni squadra deve dare e ricevere almeno un giocatore attivo.`;
     if(!stessiRuoli(gt,gv))return`${nm}: ${t===a?"dai":"danno"} ${rLab(attivi(gv))} e ${t===a?"ricevi":"ricevono"} ${rLab(attivi(gt))}. Per la regola dei ruoli devono tornare gli stessi ruoli (chi è fuori per speciale non conta).`;
-    const L2=(R[t]||[]).filter(n=>!gv.includes(n)).concat(gt);if(!quoteOk2(attivi(L2),t))return`${nm}: ${t===a?"resteresti":"resterebbero"} scoperti in un ruolo.`;if(L2.length>NROSA+2)return`${nm}: troppi giocatori fuori per speciale in rosa (massimo 2).`}
+    const L2=(R[t]||[]).filter(n=>!gv.includes(n)).concat(gt);if(!quoteOk2(attivi(L2),t))return`${nm}: ${t===a?"resteresti":"resterebbero"} scoperti in un ruolo.`;if(L2.length>(NBAM()?1e9:NROSA+2))return`${nm}: troppi giocatori fuori per speciale in rosa (massimo 2).`}
   const out=mtCrOut(M);if(out>capCr(a))return`Prometti ${out} crediti in tutto, ma puoi arrivare al massimo a ${capCr(a)} (cassa + portafoglio + post-Draft).`;
   for(const t of M.teams){const v=(M.cr||{})[t]||0;if(v<0&&-v>capCr(t))return`I ${TM[t].nick} non arrivano a darti ${-v} crediti (massimo ${capCr(t)}).`}
   return""}
@@ -11124,6 +11134,7 @@ document.addEventListener("click",e=>{if(cur!=="bdream")return;const b=e.target.
   if(a==="join"){const j=BDV.join;if(!j)return;uffEntra(j,b.dataset.t);BDV.tab="home";LASTSIM=0;BDV.msg={ok:1,t:`Sei entrato nella lega <b>${H(SAVE.nome)}</b> con i ${H(TM[b.dataset.t].nick)}.`};render();scrollTo(0,0);return}
   if(!G)return;
   if(a==="cdtipo"){if(BDV.nl)BDV.nl.tipo=b.dataset.k==="cd"?"cd":b.dataset.k==="nba"?"nba":"n";return fine()}
+  if(a==="nbfq"){const C=BDV.nl;if(!C)return;C.nfq=b.dataset.k==="r"?"r":"n";return fine()}
   if(a==="nbio"){const C=BDV.nl;if(!C)return;C.nio=b.dataset.t;return fine()}
   if(a==="nbgo"){const C=BDV.nl;if(!C||!C.nio)return;nbaCrea(C);render();scrollTo(0,0);return}
   if(a==="cdio"){const C=BDV.nl;if(!C)return;C.cio=b.dataset.t;C.chum=(C.chum||[]).filter(t=>t!==C.cio);return fine()}
@@ -11197,13 +11208,15 @@ function nbaForm(C){const V=nbaDefs(),R=cnbaRose(),k=nbaK0();if(!V.T16.ATL)retur
     <div class="bdsqb"><button data-uf="nbio" data-t="${ab}">${me?"✔ Sei tu":"Gioca con loro"}</button></div></div>`};
   return`<div class="cdcta" style="margin-top:10px"><b>Copia NBA · ${H(SAVE.nome)}</b><span>Le 30 franchigie NBA, ognuna con <b>tutti</b> i giocatori che oggi giocano lì: niente free agent (chi è in più rispetto ai 10 che giocano va in tribuna). Scegli la tua: le altre 29 le guidano i bot. ${k?`Si parte dal turno ${kL(k)}, 80 crediti a testa.`:"La regular season è quasi finita: la lega si potrà creare dalla prossima stagione."}</span></div>
   <p class="note" style="margin:8px 0">Regole di questa modalità: valori 🤖 <b>Cyber</b> (non quelli classici); <b>niente ruoli</b>. In ogni turno giocano i tuoi <b>10 migliori</b>: il migliore è capitano (×1,5), dal 2° al 6° pieni, dal 7° al 10° a metà, gli altri 3 in tribuna. Scambi liberi: basta che entrino ed escano lo stesso numero di giocatori. Regular season con più partite in conference; poi playoff come in NBA: le prime 8 dell'Est e le prime 8 dell'Ovest, serie al meglio delle 3, finali di conference e Finale NBA Est contro Ovest. Da qui in poi le rose cambiano solo con le mosse di questa lega, non con gli scambi NBA veri.</p>
+  <h4 class="drplh">Frequenza degli scambi<span></span></h4><div class="drtabs cdsub bdopt"><button data-uf="nbfq" data-k="n" aria-pressed="${C.nfq!=="r"}">🔁 Normale</button><button data-uf="nbfq" data-k="r" aria-pressed="${C.nfq==="r"}">🏀 Ridotta, come in NBA</button></div>
+  <p class="note" style="margin:6px 0 10px">${C.nfq==="r"?"<b>Ridotta</b>: come in NBA. In autunno i bot scambiano poco; da gennaio sempre di più, con il picco nei 10 giorni prima della trade deadline (4 febbraio). Dopo la deadline i bot non fanno più scambi tra loro né proposte fino a fine stagione.":"<b>Normale</b>: i bot scambiano con la frequenza di sempre, tutto l'anno fino alla fine della regular season."}</p>
   ${["E","W"].map(c=>`<h4 class="drplh">${c==="E"?"Eastern Conference":"Western Conference"}<span></span></h4><div class="cdsq bdsq">${NBA_CONF[c].map(card).join("")}</div>`).join("")}
   <button class="cdbtn" data-uf="nbgo"${C.nio&&k?"":" disabled"}>${!k?"Non disponibile adesso":C.nio?`Crea la lega NBA con i ${H(V.T16[C.nio].nick)} (29 bot) ›`:"Prima scegli la tua squadra"}</button>`}
 function nbaCrea(C){const k=nbaK0();if(!k||!C.nio||!NBA_ALL.includes(C.nio))return;const T=NBA_ALL.slice().sort((x,y)=>hash(G.cfg.seed+"nb"+x)-hash(G.cfg.seed+"nb"+y)),RO=cnbaRose();
-  G.cfg.teams=T;G.cfg.io=C.nio;G.cfg.n=T.length;G.cfg.dm="nba";G.cfg.hum=[];G.cfg.k0=k;G.cfg.dd=oggiIT();G.cfg.conf={};T.forEach(t=>G.cfg.conf[t]=NBA_CONF.E.includes(t)?"E":"W");["cal","pre","sx","modo","calx"].forEach(x=>delete G.cfg[x]);
+  G.cfg.teams=T;G.cfg.io=C.nio;G.cfg.n=T.length;G.cfg.dm="nba";G.cfg.hum=[];G.cfg.k0=k;G.cfg.dd=oggiIT();G.cfg.conf={};T.forEach(t=>G.cfg.conf[t]=NBA_CONF.E.includes(t)?"E":"W");if(C.nfq==="r")G.cfg.frq="r";else delete G.cfg.frq;["cal","pre","sx","modo","calx"].forEach(x=>delete G.cfg[x]);
   setOrd();try{rebuild()}catch(e){console.error(e)}G.ds=null;G.base={};T.forEach(t=>G.base[t]=(RO[t]||[]).slice());G.mosse=[];G.cassa=T.map(t=>({t,v:CASSA0,c:"Cassa iniziale",d:oggiIT(),k,ts:Date.now()}));G.debiti=[];G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
   news(`Lega Copia NBA creata: 30 franchigie con tutti i loro giocatori, niente free agent. Si parte dal turno ${kL(k)}.`,null,"draft");prezzi.c=null;SC=null;RC={};WC={};POC=null;gSave();
-  BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega NBA creata: tu sei i <b>${H(TM[ME].name)}</b>, le altre 29 franchigie ai bot.`}}
+  BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega NBA creata: tu sei i <b>${H(TM[ME].name)}</b>, le altre 29 franchigie ai bot. Scambi: ${G.cfg.frq==="r"?"frequenza ridotta, come in NBA (deadline 4/2)":"frequenza normale"}.`}}
 function cdForm(C){C.chum=(C.chum||[]).filter(t=>t!==C.cio);let cr={};try{cr=CREDITI}catch(e){}
   return`<div class="cdcta" style="margin-top:10px"><b>Copia il Dreamers · ${H(SAVE.nome)}</b><span>Niente draft: la lega parte uguale al Dreamers di oggi, con le stesse ${DRK.length} squadre, le stesse rose, le stesse casse, lo stesso calendario e la classifica di adesso. Scegli la tua squadra; per ognuna delle altre decidi se la guida un 🤖 bot o una 👤 persona vera. Da qui in poi è una lega a parte: quello che succede qui non tocca il Dreamers vero. Valori dei giocatori: 🤖 Cyber.</span></div>
   <div class="cdsq bdsq">${DRK.map(t=>{const me=t===C.cio,hu=C.chum.includes(t);return`<div class="cdsqc${me?" me":""}" style="--tc:${TM[t].bg}"><div class="cdsqh">${lg(t)}<div><b>${TM[t].name}</b><small>${(ROSTER[t]||[]).length} giocatori · ${+cr[t]||0} crediti${me?"":hu?" · persona vera":` · bot: <i>${TM[t].gm}</i>`}</small></div></div>
