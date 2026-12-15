@@ -6774,7 +6774,7 @@ function vTrend(){const X=BDXc(),PL=[];if(X)X.L.forEach(p=>PL.push({...p}));else
   <button class="grback" data-trclose="1">‹ Indietro</button>
   <div class="grhd"><div><small>${X?`Bleepers · ${X.nome} · le squadre di questa lega`:"Ricerca per numeri · tutti i giocatori della lega"}</small><b>Calcola il trend</b></div></div>
   <div class="trctl">${perBtn("tr",TRN.da,TRN.a)}${perGranBtns("tr",GOK,by)}
-  ${sel("grp","Giocatori",X?[["","Tutti"],["sq","Squadre"],...(X.fa?[["fa","Free agent"]]:[])]:[["","Tutti"],["sq","Squadre"],["gl","G-League"],["fa","Free agent"]],TRN.grp)}
+  ${sel("grp","Giocatori",X?[["","Tutti"],["sq","Squadre"],...(X.fa?[["fa",X.faLab||"Free agent"]]:[])]:[["","Tutti"],["sq","Squadre"],["gl","G-League"],["fa","Free agent"]],TRN.grp)}
   ${sel("team","Squadra",[["","Tutte le squadre"],...(X?X.teams:Object.keys(TEAMS).map(t=>[t,TEAMS[t].nick]))],TRN.grp==="fa"?"":TRN.team,TRN.grp==="fa")}</div>
   <div class="trlab">Ruoli</div><div class="trseg trrl">${[["G","Guardie"],["F","Ali"],["C","Centri"]].map(([r,l])=>`<button class="${r}" data-trrole="${r}" aria-pressed="${TRN.ruoli.includes(r)}">${l}</button>`).join("")}</div>
   <div class="trlab">Cosa misurare</div>${seg("met",[["pdk","PDK"],["min","Minuti"],["eff","Efficienza"]])}
