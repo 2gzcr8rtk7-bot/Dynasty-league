@@ -6622,7 +6622,9 @@ function trCol(t){const c=TEAMS[t]||FAC;const l=h=>{const n=parseInt(h.slice(1),
 /* Dettaglio di un giocatore nel Calcola il trend: grafico personale per PDK, minuti ed efficienza sullo stesso periodo,
    da dove partiva (primo punto) a dove è arrivato (ultimo punto), media del periodo e trend %. */
 /* giocatore del trend: prima squadra (maglia) oppure G League (gl:1, logo G League al posto della maglia) */
-function trPl(n){const q=Object.entries(ROSTER).flatMap(([t,a])=>a.map(x=>({n:x[0],t,num:x[1],r:x[2]}))).find(x=>x.n===n);if(q)return q;const g=glPlayers().find(x=>x.n===n);if(g)return{n:g.n,t:g.t,num:"",r:g.r,gl:1};const f=typeof FA!=="undefined"?FA.find(x=>x[0]===n):null;return f?{n:f[0],t:"FA",num:f[3]||"",r:f[2],fa:1}:null}
+/* (15/12/2026) Trend e Comparatore aperti da Bleepers: giocatori e squadre di QUELLA lega (non del Dreamers). Ogni giocatore passa come "FA" per grafico e condivisione, con la squadra Bleepers in p.bd */
+let BDXK={t:0,x:null};function BDXc(){try{const on=(cur==="trend"&&TRN.from==="bdream")||(cur==="compar"&&CMR.from&&CMR.from.cur==="bdream");if(!on||!window.__bdx)return null;if(Date.now()-BDXK.t<1500&&BDXK.x)return BDXK.x;BDXK={t:Date.now(),x:window.__bdx()};return BDXK.x}catch(e){return null}}
+function trPl(n){{const X=BDXc();if(X){const q=X.L.find(x=>x.n===n);return q?{n,t:"FA",num:"",r:q.r,fa:1,bd:q.bd}:null}}const q=Object.entries(ROSTER).flatMap(([t,a])=>a.map(x=>({n:x[0],t,num:x[1],r:x[2]}))).find(x=>x.n===n);if(q)return q;const g=glPlayers().find(x=>x.n===n);if(g)return{n:g.n,t:g.t,num:"",r:g.r,gl:1};const f=typeof FA!=="undefined"?FA.find(x=>x[0]===n):null;return f?{n:f[0],t:"FA",num:f[3]||"",r:f[2],fa:1}:null}
 function trDetail(n){const C=TRN._ctx;if(!C)return"";const p=trPl(n);if(!p)return"";
   const g=grGames(n,C.SZR.length>1?"all":C.sz).filter(x=>C.SZR.includes(x.sz)&&C.inP(x.dt));const c=TEAMS[p.t]||FAC;
   const M=new Map();g.forEach(x=>{const k=trKey(x,C.by);if(!M.has(k))M.set(k,[]);M.get(k).push(x)});const K=[...M.keys()].sort();
@@ -6638,7 +6640,7 @@ function trDetail(n){const C=TRN._ctx;if(!C)return"";const p=trPl(n);if(!p)retur
     return`<div class="tdbox" style="--c:${col}"><div class="tdh"><b>${l}</b><span>media periodo ${f(k,grAvg(g,x=>x[k]))}${tr&&pts.length>=3?` · trend ${tr.pct>=0?"+":"−"}${Math.abs(Math.round(tr.pct))}%`:""}</span></div>
       <div class="tdv"><div><small>Partiva da</small><b>${f(k,a)}</b><em>${trLab(K[0],C.by).replace("|"," ")}</em></div><i>→</i><div><small>Ora</small><b>${f(k,z)}</b><em>${trLab(K[K.length-1],C.by).replace("|"," ")}</em></div><div class="tdd ${up?"up":"dn"}"><small>Differenza</small><b>${up?"+":"−"}${f(k,Math.abs(d))}</b><em>${dp==null?"":(up?"+":"−")+Math.abs(Math.round(dp))+"%"}</em></div></div>${chart(k,col)}</div>`};
   return`<div class="colsheet trsheet"><div class="ccard" style="--rc:${c.bg}"><button class="ccx" data-trdx="1" aria-label="Chiudi">×</button>
-   <div class="tdhd">${p.fa?`<span class="trlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:p.gl?glBadge(p.t,"trlg"):jersey(p.t,p.num,n)}<div><b>${n}</b><small>${p.gl?"G-":""}${c.name} · ${{G:"Guardia",F:"Ala",C:"Centro"}[p.r]} · ${g.length} partite · ${C.by==="s"?"media per stagione":C.by==="m"?"media per mese":C.by==="w"?"media per settimana":"partita per partita"}</small></div></div>
+   <div class="tdhd">${p.bd?BDXc().badge(p.bd,"trlg"):p.fa?`<span class="trlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:p.gl?glBadge(p.t,"trlg"):jersey(p.t,p.num,n)}<div><b>${n}</b><small>${p.gl?"G-":""}${"bd" in p?BDXc().nick(p.bd):c.name} · ${{G:"Guardia",F:"Ala",C:"Centro"}[p.r]} · ${g.length} partite · ${C.by==="s"?"media per stagione":C.by==="m"?"media per mese":C.by==="w"?"media per settimana":"partita per partita"}</small></div></div>
    ${mets.map(box).join("")}
    <button class="cshare" data-trshare="${n.replace(/"/g,"&quot;")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Condividi</span></button>
    <button class="cshare alt" data-grafico="${p.t}" data-grp="${n.replace(/"/g,"&quot;")}"><span>📈 Apri il grafico completo</span></button><button class="cshare alt" data-plopen="${n.replace(/"/g,"&quot;")}"><span>👤 Apri il profilo del giocatore</span></button></div></div>`}
@@ -6726,8 +6728,8 @@ function vStatNotte(){const LV=CNT||snLiveNew();if(LV&&!SN.hist)return vStatLive
 function trNba(n){const q=Object.values(ROSTER).flat().find(p=>p[0]===n);if(q)return q[3];const g=typeof GL_STATS!=="undefined"?Object.values(GL_STATS).find(x=>x.n===n):null;if(g&&g.nba)return g.nba;const f=FA.find(x=>x[0]===n);return f?f[1]:""}
 function trColN(nba,t){const k=nba&&NBA_KIT[nba];if(!k)return TEAMS[t]?trCol(t):"#93c5fd";const l=h=>{const v=parseInt(h.slice(1),16);return(0.299*(v>>16)+0.587*((v>>8)&255)+0.114*(v&255))/255};
   for(const h of[k.bg,k.p2,k.trim,k.jstroke,k.fg])if(h&&/^#[0-9a-f]{6}$/i.test(h)&&l(h)>.28)return h;return"#93c5fd"}
-function vTrend(){const PL=[];Object.entries(ROSTER).forEach(([t,a])=>a.forEach(p=>PL.push({n:p[0],t,r:p[2]})));glPlayers().forEach(p=>PL.push({n:p.n,t:p.t,r:p.r,gl:1}));
-  if(typeof FAG==="undefined")faLoadG();{const have=new Set(PL.map(x=>x.n));FA.forEach(f=>{if(!have.has(f[0]))PL.push({n:f[0],t:"FA",r:f[2],fa:1})})}
+function vTrend(){const X=BDXc(),PL=[];if(X)X.L.forEach(p=>PL.push({...p}));else{Object.entries(ROSTER).forEach(([t,a])=>a.forEach(p=>PL.push({n:p[0],t,r:p[2]})));glPlayers().forEach(p=>PL.push({n:p.n,t:p.t,r:p.r,gl:1}));
+  if(typeof FAG==="undefined")faLoadG();{const have=new Set(PL.map(x=>x.n));FA.forEach(f=>{if(!have.has(f[0]))PL.push({n:f[0],t:"FA",r:f[2],fa:1})})}}
   for(let i=PL.length-1;i>=0;i--)if(NASC(PL[i].n))PL.splice(i,1);/* (1602) */
   /* periodo a calendario: TRN.da → TRN.a (stesse regole del Grafico) */
   const ORD=PER_ORD;perNorm(TRN);const SZR=perSzr(TRN.da,TRN.a),multi=SZR.length>1,sz=multi?"all":(SZR[0]||ORD[2]),met=TRN.met,inP=perIn(TRN.da,TRN.a);
@@ -6738,7 +6740,7 @@ function vTrend(){const PL=[];Object.entries(ROSTER).forEach(([t,a])=>a.forEach(
   if(!forz){const ks=new Set();let mx=0;G.forEach(g=>{let c=0;g.forEach(x=>{if(inP(x.dt)){ks.add(trKey(x,by));c++}});if(c>mx)mx=c});if(by!=="s"&&(ks.size<2||mx<=8))by="g"}
   TRN._ctx={SZR,inP,by,sz};
   const keysAll=new Set(),R=[];
-  PL.forEach(p=>{if(TRN.team&&TRN.grp!=="fa"&&p.t!==TRN.team)return;if(TRN.grp==="sq"&&(p.gl||p.fa))return;if(TRN.grp==="gl"&&!p.gl)return;if(TRN.grp==="fa"&&!p.fa)return;if(!TRN.ruoli.includes(p.r))return;const g=G.get(p.n).filter(x=>inP(x.dt));if(g.length<+TRN.minp)return;
+  PL.forEach(p=>{if(X){if(TRN.team&&TRN.grp!=="fa"&&p.bd!==TRN.team)return;if(TRN.grp==="sq"&&!p.bd)return;if(TRN.grp==="gl")return;if(TRN.grp==="fa"&&p.bd)return}else{if(TRN.team&&TRN.grp!=="fa"&&p.t!==TRN.team)return;if(TRN.grp==="sq"&&(p.gl||p.fa))return;if(TRN.grp==="gl"&&!p.gl)return;if(TRN.grp==="fa"&&!p.fa)return}if(!TRN.ruoli.includes(p.r))return;const g=G.get(p.n).filter(x=>inP(x.dt));if(g.length<+TRN.minp)return;
     const M=new Map();g.forEach(x=>{const k=trKey(x,by);if(!M.has(k))M.set(k,[]);M.get(k).push(x)});
     const pts=[...M.entries()].map(([k,a])=>({k,v:grAvg(a,x=>x[met])})).filter(q=>q.v!=null).sort((a,b)=>a.k<b.k?-1:1);
     if(pts.length<2)return;const tr=grTrend(pts.map(q=>q.v));if(!tr)return;
@@ -6765,15 +6767,15 @@ function vTrend(){const PL=[];Object.entries(ROSTER).forEach(([t,a])=>a.forEach(
   const seg=(k,opts)=>`<div class="trseg">${opts.map(([v,l])=>`<button data-trset="${k}" data-v="${v}" aria-pressed="${TRN[k]===v}">${l}</button>`).join("")}</div>`;
   const rows=R.map((x,i)=>{const on=TRN.on.includes(x.n),st=sty[x.n];return`<div class="trrow${on?" on":""}" data-trln="${x.n.replace(/"/g,"&quot;")}" role="button" tabindex="0">
     <span class="trsw" data-trtog="1" title="Mostra/nascondi la linea"${on?` style="--c:${st.c}"`:""}>${on?`<svg viewBox="0 0 26 8" width="26" height="8"><line x1="1" y1="4" x2="25" y2="4" stroke="${st.c}" stroke-width="3" ${st.d?`stroke-dasharray="${st.d}"`:""} stroke-linecap="round"/></svg>`:""}</span>
-    ${x.fa?`<span class="trlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:x.gl?glBadge(x.t,"trlg"):badge(x.t,"trlg")}<span class="trnm"><b>${RTR(x.n)}${x.n}${typeof hmAdd==="function"?hmAdd(x.n)/* (1581) segui dalla lista Trend */:""}</b><small>${x.gl?"G-":""}${(TEAMS[x.t]||FAC).nick} · ${{G:"Guardia",F:"Ala",C:"Centro"}[x.r]} · ${x.N} partite · media ${fmt(x.m)}</small></span>
+    ${x.bd?X.badge(x.bd,"trlg"):x.fa?`<span class="trlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:x.gl?glBadge(x.t,"trlg"):badge(x.t,"trlg")}<span class="trnm"><b>${RTR(x.n)}${x.n}${typeof hmAdd==="function"?hmAdd(x.n)/* (1581) segui dalla lista Trend */:""}</b><small>${x.gl?"G-":""}${X?X.nick(x.bd):(TEAMS[x.t]||FAC).nick} · ${{G:"Guardia",F:"Ala",C:"Centro"}[x.r]} · ${x.N} partite · media ${fmt(x.m)}</small></span>
     <span class="trpc ${x.pct>=0?"up":"dn"}">${x.pct>=0?"▲ +":"▼ −"}${Math.abs(x.pct).toFixed(0)}%</span>
     <button class="trgr" data-grafico="${x.t}" data-grp="${x.n.replace(/"/g,"&quot;")}" aria-label="Grafico di ${x.n}">📈</button></div>`}).join("");
   return`<div class="grroom trroom" style="--tc:#16213f;--tf:#fff">
   <button class="grback" data-trclose="1">‹ Indietro</button>
-  <div class="grhd"><div><small>Ricerca per numeri · tutti i giocatori della lega</small><b>Calcola il trend</b></div></div>
+  <div class="grhd"><div><small>${X?`Bleepers · ${X.nome} · le squadre di questa lega`:"Ricerca per numeri · tutti i giocatori della lega"}</small><b>Calcola il trend</b></div></div>
   <div class="trctl">${perBtn("tr",TRN.da,TRN.a)}${perGranBtns("tr",GOK,by)}
-  ${sel("grp","Giocatori",[["","Tutti"],["sq","Squadre"],["gl","G-League"],["fa","Free agent"]],TRN.grp)}
-  ${sel("team","Squadra",[["","Tutte le squadre"],...Object.keys(TEAMS).map(t=>[t,TEAMS[t].nick])],TRN.grp==="fa"?"":TRN.team,TRN.grp==="fa")}</div>
+  ${sel("grp","Giocatori",X?[["","Tutti"],["sq","Squadre"],...(X.fa?[["fa","Free agent"]]:[])]:[["","Tutti"],["sq","Squadre"],["gl","G-League"],["fa","Free agent"]],TRN.grp)}
+  ${sel("team","Squadra",[["","Tutte le squadre"],...(X?X.teams:Object.keys(TEAMS).map(t=>[t,TEAMS[t].nick]))],TRN.grp==="fa"?"":TRN.team,TRN.grp==="fa")}</div>
   <div class="trlab">Ruoli</div><div class="trseg trrl">${[["G","Guardie"],["F","Ali"],["C","Centri"]].map(([r,l])=>`<button class="${r}" data-trrole="${r}" aria-pressed="${TRN.ruoli.includes(r)}">${l}</button>`).join("")}</div>
   <div class="trlab">Cosa misurare</div>${seg("met",[["pdk","PDK"],["min","Minuti"],["eff","Efficienza"]])}
   <div class="trlab">Trend cercato</div>${seg("dir",[["up","▲ In crescita"],["down","▼ In calo"]])}
@@ -10408,16 +10410,16 @@ let CMR={pa:null,pb:null,met:"pdk",q:"",slot:null,from:null};
 const CM_COL=["#38bdf8","#f472b6"];
 PER_CB.cm=(da,a)=>{CMR.da=da;CMR.a=a};
 const FAT={nick:"Free agent",name:"Free Agent"};
-function cmAll(){const L=[];Object.entries(ROSTER).forEach(([t,a])=>a.forEach(p=>L.push({n:p[0],t,r:p[2]})));try{glPlayers().forEach(p=>L.push({n:p.n,t:p.t,r:p.r,gl:1}))}catch(e){}try{const have=new Set(L.map(x=>x.n));FA.forEach(f=>{if(!have.has(f[0]))L.push({n:f[0],t:"FA",r:f[2],fa:1})})}catch(e){}return L.filter(x=>!NASC(x.n))}
+function cmAll(){{const X=BDXc();if(X)return X.L}const L=[];Object.entries(ROSTER).forEach(([t,a])=>a.forEach(p=>L.push({n:p[0],t,r:p[2]})));try{glPlayers().forEach(p=>L.push({n:p.n,t:p.t,r:p.r,gl:1}))}catch(e){}try{const have=new Set(L.map(x=>x.n));FA.forEach(f=>{if(!have.has(f[0]))L.push({n:f[0],t:"FA",r:f[2],fa:1})})}catch(e){}return L.filter(x=>!NASC(x.n))}
 function cmGames(n,SZR,inP){return n&&SZR.length?grGames(n,SZR.length>1?"all":SZR[0]).filter(x=>SZR.includes(x.sz)&&inP(x.dt)):[]}
 function cmSlot(i){const n=CMR[i?"pb":"pa"],p=n?trPl(n):null,col=CM_COL[i],sl=i?"b":"a",on=CMR.slot===sl;
   const e=s=>String(s).replace(/"/g,"&quot;");
-  return p?`<div class="cmslot" style="--c:${col}"><i class="cmdot"></i>${p.fa?`<span class="cmlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:p.gl?glBadge(p.t,"cmlg"):badge(p.t,"cmlg")}<span class="cmnm"><b>${p.n}</b><small>${p.gl?"G-":""}${(TEAMS[p.t]||FAT).nick} · ${{G:"Guardia",F:"Ala",C:"Centro"}[p.r]||""}</small></span><button class="cmx" data-cm="slot|${sl}" aria-label="Cambia">↻</button><button class="cmx" data-cm="clr|${sl}" aria-label="Togli">✕</button></div>`
+  const X=BDXc();return p?`<div class="cmslot" style="--c:${col}"><i class="cmdot"></i>${p.bd?X.badge(p.bd,"cmlg"):p.fa?`<span class="cmlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:p.gl?glBadge(p.t,"cmlg"):badge(p.t,"cmlg")}<span class="cmnm"><b>${p.n}</b><small>${p.gl?"G-":""}${X?X.nick(p.bd):(TEAMS[p.t]||FAT).nick} · ${{G:"Guardia",F:"Ala",C:"Centro"}[p.r]||""}</small></span><button class="cmx" data-cm="slot|${sl}" aria-label="Cambia">↻</button><button class="cmx" data-cm="clr|${sl}" aria-label="Togli">✕</button></div>`
    :`<button class="cmslot empty${on?" on":""}" style="--c:${col}" data-cm="slot|${sl}"><i class="cmdot"></i><span>🔍 Cerca il giocatore ${i?"B":"A"}</span></button>`}
-function cmList(){const q=vnz(CMR.q||""),other=CMR[CMR.slot==="a"?"pb":"pa"];
-  const R=cmAll().filter(p=>p.n!==other&&(!q||vnz(p.n+" "+(TEAMS[p.t]||FAT).nick+" "+(TEAMS[p.t]||FAT).name).includes(q)));
+function cmList(){const q=vnz(CMR.q||""),other=CMR[CMR.slot==="a"?"pb":"pa"],X=BDXc();
+  const R=cmAll().filter(p=>p.n!==other&&(!q||vnz(p.n+" "+(X?X.nick(p.bd):(TEAMS[p.t]||FAT).nick+" "+(TEAMS[p.t]||FAT).name)).includes(q)));
   const e=s=>String(s).replace(/"/g,"&quot;");
-  return R.slice(0,40).map(p=>`<button class="cmrow" data-cm="pick|${e(p.n)}">${p.fa||!TEAMS[p.t]?`<span class="cmlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:p.gl?glBadge(p.t,"cmlg"):badge(p.t,"cmlg")}<span class="cmnm"><b>${p.n}</b><small>${p.gl?"G-":""}${(TEAMS[p.t]||FAT).nick} · ${{G:"Guardia",F:"Ala",C:"Centro"}[p.r]||""}</small></span></button>`).join("")+(R.length>40?`<p class="note">Altri ${R.length-40} giocatori: scrivi per restringere la ricerca.</p>`:"")||`<p class="note">Nessun giocatore trovato.</p>`}
+  return R.slice(0,40).map(p=>`<button class="cmrow" data-cm="pick|${e(p.n)}">${p.bd?X.badge(p.bd,"cmlg"):p.fa||!TEAMS[p.t]?`<span class="cmlg" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FA</span>`:p.gl?glBadge(p.t,"cmlg"):badge(p.t,"cmlg")}<span class="cmnm"><b>${p.n}</b><small>${p.gl?"G-":""}${X?X.nick(p.bd):(TEAMS[p.t]||FAT).nick} · ${{G:"Guardia",F:"Ala",C:"Centro"}[p.r]||""}</small></span></button>`).join("")+(R.length>40?`<p class="note">Altri ${R.length-40} giocatori: scrivi per restringere la ricerca.</p>`:"")||`<p class="note">Nessun giocatore trovato.</p>`}
 function vCompar(){if(typeof FAG==="undefined")faLoadG();
   perNorm(CMR);const SZR=perSzr(CMR.da,CMR.a),inP=perIn(CMR.da,CMR.a),met=CMR.met,isE=met==="eff";
   const gA=cmGames(CMR.pa,SZR,inP),gB=cmGames(CMR.pb,SZR,inP),both=[...gA,...gB];
@@ -10454,11 +10456,11 @@ function vCompar(){if(typeof FAG==="undefined")faLoadG();
     tr:[0,1].map(i=>{const t=grTrend(S[i].map(q=>q.v));return t?t.pct:null})}:null;
   return`<div class="grroom trroom cmroom" style="--tc:#16213f;--tf:#fff">
   ${CMR.from?`<button class="grback" data-cm="back|x">‹ Indietro</button>`:""}
-  <div class="grhd"><div><small>Scambi · due giocatori sullo stesso grafico</small><b>Comparatore</b></div></div>
+  <div class="grhd"><div><small>${BDXc()?`Bleepers · ${BDXc().nome} · le squadre di questa lega`:"Scambi · due giocatori sullo stesso grafico"}</small><b>Comparatore</b></div></div>
   <div class="cmslots">${cmSlot(0)}${cmSlot(1)}</div>${srch}
   <div class="trctl">${perBtn("cm",CMR.da,CMR.a)}${perGranBtns("cm",GOK,by)}</div>
   <div class="trlab">Cosa confrontare</div>${seg("met",[["pdk","PDK"],["min","Minuti"],["eff","Efficienza"]])}
-  <div class="grcard grshc">${CMR.pa&&CMR.pb?shBtn("cm"):""}${leg?`<div class="cmlegs">${leg}</div>`:""}${chart}<div class="grfoot">${by==="s"?"media di ogni stagione":by==="m"?"media di ogni mese":by==="w"?"media di ogni settimana":"ogni partita"} · periodo ${perFmt(CMR.da)} → ${perFmt(CMR.a)}</div></div>
+  <div class="grcard grshc">${CMR.pa&&CMR.pb&&!BDXc()?shBtn("cm"):""}${leg?`<div class="cmlegs">${leg}</div>`:""}${chart}<div class="grfoot">${by==="s"?"media di ogni stagione":by==="m"?"media di ogni mese":by==="w"?"media di ogni settimana":"ogni partita"} · periodo ${perFmt(CMR.da)} → ${perFmt(CMR.a)}</div></div>
   ${tab}
   <p class="note">Come nel Grafico: ogni punto è la media del periodo (stagione, mese, settimana o singola partita). Il trend è la retta che passa meglio tra i punti, in % sulla media. Il tasto «Confronta» nel profilo di un giocatore lo mette già al primo posto.</p></div>`}
 document.getElementById("main").addEventListener("click",e=>{if(cur!=="compar")return;const b=e.target.closest("[data-cm]");if(!b)return;e.preventDefault();const[k,v]=b.dataset.cm.split("|");const y=scrollY;
