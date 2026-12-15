@@ -3635,7 +3635,7 @@ function scambioBot(a,b,foc,inc,O){O=O||{};/* inc = giocatore che a vuole per fo
 
 /* (9/12/2026) TUTTO IL MERCATO (Francesco): ogni giorno ogni bot fa la trattativa vera con TUTTE le altre squadre (78 coppie, circa mezzo secondo).
    Ne escono gli scambi in cui tutti e due ci trovano un motivo pratico (piano, ruolo, gusti) restando entro ±5% di valore; si ordinano dal più interessante */
-function mercatoTutto(skip){const out=[];for(let i=0;i<BOT.length;i++)for(let j=i+1;j<BOT.length;j++){const a=BOT[i],b=BOT[j];if(skip&&(skip.has(a)||skip.has(b)))continue;const s=scambioBot(a,b);if(s)out.push({a,b,s})}return out.sort((p,q)=>q.s.s-p.s.s)}
+function mercatoTutto(skip){const out=[],np=BOT.length*(BOT.length-1)/2,pq=np>120?60/np:1,dd=oggiUS();/* (15/12/2026) leghe oltre 16 squadre (copia NBA, 406 coppie): ogni giorno se ne guardano circa 60 a caso (gli scambi del giorno tra bot sono comunque al massimo 2), se no il telefono si blocca */for(let i=0;i<BOT.length;i++)for(let j=i+1;j<BOT.length;j++){const a=BOT[i],b=BOT[j];if(skip&&(skip.has(a)||skip.has(b)))continue;if(pq<1&&rng("mt",a,b,dd)>pq)continue;const s=scambioBot(a,b);if(s)out.push({a,b,s})}return out.sort((p,q)=>q.s.s-p.s.s)}
 /* ============ FINE STAGIONE: premi in cassa e sala trofei (dinastia) ============ */
 function fineStagione(){const P=po();if(!P.done||!G||G.chiusi[G.cfg.season])return;const st=classifica(),ord=ORD.slice().sort((a,b)=>P.place[a]-P.place[b]);
   G.chiusi[G.cfg.season]=true;G.storia.push({anno:G.cfg.anno,season:G.cfg.season,ordine:ord,rs:st[0].t,rsOrd:st.map(x=>x.t)});
@@ -11191,11 +11191,11 @@ let NBV=null;function nbaDefs(){if(NBV)return NBV;const TT=(typeof TV!=="undefin
 /* valore di scambio (come nel valore rosa): valore Dreamers × coefficiente giovani */
 let NBCY={k:null,v:{}};
 /* valore Cyber che i giocatori avrebbero in una lega copia NBA (calcolato a parte e poi rimesso tutto com'era) */
-function nbaCyV(){const key=(TV.upd||"")+"|"+oggiUS()+"|"+LIST.length;if(NBCY.k===key)return NBCY.v;if(NBAM()){const v={};LIST.forEach(o=>v[o.n]=o.D);return NBCY={k:key,v}.v}
-  const bk=LIST.map(o=>[o,o.D,o.cyP,o.cyA,o.cyRem,o.cyPdk,o.cyS,o.cyRaw]),dm=G.cfg.dm,n0=N,rep=CYREP,v={};try{G.cfg.dm="nba";N=30;cyApply();LIST.forEach(o=>v[o.n]=o.D)}catch(e){console.error(e)}finally{G.cfg.dm=dm;N=n0;CYREP=rep;CYZC={};bk.forEach(([o,D,a,b,c,d,e2,f])=>Object.assign(o,{D,cyP:a,cyA:b,cyRem:c,cyPdk:d,cyS:e2,cyRaw:f}))}if(dm===undefined)delete G.cfg.dm;return NBCY={k:key,v}.v}
+function nbaCyV(){const key=(TV.upd||"")+"|"+oggiUS()+"|"+LIST.length;if(NBCY.k===key)return NBCY.v;if(NBAM()){const v={};LIST.forEach(o=>v[o.n]=o.D);NBCY={k:key,v};return v}
+  const bk=LIST.map(o=>[o,o.D,o.cyP,o.cyA,o.cyRem,o.cyPdk,o.cyS,o.cyRaw]),dm=G.cfg.dm,n0=N,rep=CYREP,v={};try{G.cfg.dm="nba";N=30;cyApply();LIST.forEach(o=>v[o.n]=o.D)}catch(e){console.error(e)}finally{G.cfg.dm=dm;N=n0;CYREP=rep;CYZC={};bk.forEach(([o,D,a,b,c,d,e2,f])=>Object.assign(o,{D,cyP:a,cyA:b,cyRem:c,cyPdk:d,cyS:e2,cyRaw:f}))}if(dm===undefined)delete G.cfg.dm;NBCY={k:key,v};return v}
 const nbaV=n=>{const v=nbaCyV()[n];return v!=null?v:0};
 /* (15/12/2026, Francesco) niente free agent: ogni franchigia prende TUTTI i giocatori che oggi giocano lì (chi è in più va in tribuna) */
-function cnbaRose(){const R={};NBA_ALL.forEach(ab=>{R[ab]=LIST.filter(o=>o.nba===ab&&!o.fuori).sort((a,b)=>nbaV(b.n)-nbaV(a.n)||(b.avg||0)-(a.avg||0)).map(o=>o.n)});return R}
+let CNR={k:null,v:null};function cnbaRose(){const ck=NBCY.k+"|"+LIST.length;nbaCyV();if(CNR.k===NBCY.k+"|"+LIST.length&&CNR.v)return CNR.v;const R={};CNR={k:NBCY.k+"|"+LIST.length,v:R};NBA_ALL.forEach(ab=>{R[ab]=LIST.filter(o=>o.nba===ab&&!o.fuori).sort((a,b)=>nbaV(b.n)-nbaV(a.n)||(b.avg||0)-(a.avg||0)).map(o=>o.n)});return R}
 /* chi arriva in NBA dopo (firme nuove) o era libero nelle leghe create prima: va nella sua franchigia vera. Le aste aperte si annullano */
 function nbaSync(){try{if(!NBAM()||!G||!G.base||!LIST.length)return;const R=roseNow(),own=new Set(ORD.flatMap(t=>R[t]||[]));let n=0;
   LIST.forEach(o=>{if(o.fuori||own.has(o.n)||!ORD.includes(o.nba)||!G.base[o.nba])return;G.base[o.nba].push(o.n);own.add(o.n);n++});
