@@ -455,6 +455,12 @@ function shade0(h,q){const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(25
 const D0="#0b1220";
 /* o(...) = gruppo con il contorno scuro spesso (effetto adesivo NBA) */
 const OL=(w,s)=>`<g stroke="${D0}" stroke-width="${w||6}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke">${s}</g>`;
+/* aiuti per il disegno dei King Crabs */
+const KCP=(f,d,x)=>`<path fill="${f}" d="${d}"${x||""}/>`,KCL=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const KCLIMB=(c,w,d)=>KCL(D0,w+6,d)+KCL(c,w,d);
+const KCBALL=(x,y,r,rot,sq)=>{const ry=r*(sq||1);return OL(5,`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="#f97316"/>`)+`<g transform="rotate(${rot||0} ${x} ${y})"><path d="M${x-r*.9} ${y+ry*.2}A${r} ${ry} 0 0 0 ${x+r*.6} ${y+ry*.8}" fill="#c2410c" opacity=".55"/>${KCL(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-ry}V${y+ry}M${x-r*.7} ${y-ry*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+ry*.7}M${x+r*.7} ${y-ry*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+ry*.7}`)}</g><circle cx="${x-r*.35}" cy="${y-ry*.4}" r="${r*.22}" fill="#fff" opacity=".35"/>`};
+const KCMIR=d=>d.replace(/([MLQCTA ,]|^)(-?\d+\.?\d*)( |,)(-?\d+\.?\d*)/g,(m,a,x,s,y)=>a+(200-x)+s+y);
+const KCW0="#f8fafc";
 const ART={
 ROB:(P,T,W,K)=>{const m=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`; const sy=q=>"M"+q.concat(q.slice(1,-1).reverse().map(([x,y])=>[200-x,y])).map(a=>a.join(" ")).join("L")+"Z"; const pa=(f,d,x)=>`<path fill="${f}" d="${d}"${x?" "+x:""}/>`; const ln=(c,w,d,o)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o?` opacity="${o}"`:""}/>`; const halo=(T,s,w)=>`<g stroke="${T}" stroke-width="${w||13}" stroke-linejoin="round">${s}</g>`+OL(7,s); const bb=(x,y,r)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="#f97316"/>`)+`<path d="M${x+r*.25} ${y-r*.97}A${r} ${r} 0 0 1 ${x-r*.7} ${y+r*.72}A${r*.92} ${r*.92} 0 0 0 ${x+r*.25} ${y-r*.97}Z" fill="#c2410c" opacity=".55"/>` +ln(D0,r*.13,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`) +`<ellipse cx="${x-r*.38}" cy="${y-r*.45}" rx="${r*.26}" ry="${r*.14}" transform="rotate(-35 ${x-r*.38} ${y-r*.45})" fill="#fff" opacity=".55"/>`; const eyeR=(dx,dy,s,ir)=>`<g transform="translate(${100+dx} ${75+dy}) scale(${s}) translate(-100 -75)"><path d="M101 76L141 54L141 70L114 86Z" fill="${D0}"/><path d="M113 85L138 71L133 85L119 89Z" fill="${ir}"/><circle cx="126" cy="82" r="3.2" fill="${D0}"/><circle cx="124.6" cy="80.6" r="1.1" fill="#fff"/></g>`; const snarl=(cy,w,h,dk,tg,W)=>m(`<path d="M100 ${cy}L${100+w} ${cy-h*.12}C${100+w*1.12} ${cy+h*.45} ${100+w*.6} ${cy+h} 100 ${cy+h}Z" fill="${dk||"#5b0f0f"}" stroke="${D0}" stroke-width="2.6" stroke-linejoin="round"/> <path d="M100 ${cy+h*.62}C${100+w*.45} ${cy+h*.55} ${100+w*.6} ${cy+h*.8} ${100+w*.42} ${cy+h*.92}L100 ${cy+h}Z" fill="${tg||"#f87171"}"/> <path d="M${100+w*.45} ${cy-h*.06}L${100+w*.95} ${cy-h*.12}L${100+w*.78} ${cy+h*.55}Z M${100+w*.06} ${cy+h*.99}L${100+w*.5} ${cy+h*.9}L${100+w*.3} ${cy+h*.5}Z" fill="${W||"#fff"}" stroke="${D0}" stroke-width="1.5" stroke-linejoin="round"/> <path d="M${100+w*.12} ${cy-h*.01}L${100+w*.4} ${cy-h*.05}L${100+w*.26} ${cy+h*.22}Z" fill="${W||"#fff"}" stroke="${D0}" stroke-width="1.2" stroke-linejoin="round"/>`); const fang=(d)=>pa("#fff",d,`stroke="${D0}" stroke-width="1.4" stroke-linejoin="round"`);
 const s="#94a3b8",sd="#64748b",sl="#cbd5e1",dk="#334155";
@@ -2216,22 +2222,45 @@ return g0+tree(42,34,150,38,4,{trim:T})+`<path d="M8 128C30 118 52 124 70 110" f
  +L(bd,2.5,"M58 96Q64 90 70 96M66 112Q72 106 78 112")
  +OL(6,p(W,"M8 150Q20 128 34 140Q42 120 58 136Q70 124 80 140L82 160L8 160Z")+p(bel,"M120 150Q134 128 150 140Q160 122 176 136Q188 132 194 150L194 160L118 160Z"))
  +p("#7dd3fc","M8 152Q40 144 82 152L82 160L8 160ZM118 152Q156 144 194 152L194 160L118 160Z")},
-KCR:(P,T,W,K)=>{const p=(f,d,x)=>`<path fill="${f}" d="${d}"${x||""}/>`,L=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;const ball=(x,y,r,rot)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="#f97316"/>`)+`<g transform="rotate(${rot||0} ${x} ${y})"><path d="M${x-r*.9} ${y+r*.2}A${r} ${r} 0 0 0 ${x+r*.6} ${y+r*.8}" fill="#c2410c" opacity=".55"/>${L(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`)}</g><circle cx="${x-r*.35}" cy="${y-r*.4}" r="${r*.22}" fill="#fff" opacity=".35"/>`;const limb=(c,w,d)=>L(D0,w+6,d)+L(c,w,d);const c="#dc2626",cd="#991b1b",cl="#f87171",sp="#fecaca";
- const legs=[["M54 116L28 122L14 148"],["M58 126L36 140L28 162"],["M66 134L52 152L50 168"],["M146 116L172 122L186 148"],["M142 126L164 140L172 162"],["M134 134L148 152L150 168"]];
- return legs.map(l=>limb(cd,9,l[0])).join("")+L(cl,2.5,"M36 120L22 140M150 120L178 140".replace(/./g,m=>m))
- +limb(c,13,"M60 92L34 78L30 58")+limb(c,13,"M140 92L166 78L170 60")
- +OL(6,p(c,"M14 62Q2 36 16 18Q28 6 44 14L36 30L50 30Q54 50 40 62Q26 70 14 62Z"))+p(cl,"M18 22Q28 12 40 16L34 28Q22 24 18 22Z")+p(cd,"M16 58Q30 64 42 56Q36 66 24 66Z")
- +ball(172,34,15,10)
- +OL(6,p(c,"M150 64Q148 40 160 24L168 28Q160 42 164 52Q176 54 186 46L190 54Q182 70 164 72Z")+p(c,"M182 30Q190 16 178 8Q170 4 162 10L170 18Q178 18 180 26Z"))
- +OL(7,p(c,"M46 112Q42 74 72 62Q100 52 128 62Q158 74 154 112Q142 138 100 142Q58 138 46 112Z"))
- +p(cd,"M46 112Q58 136 100 142Q142 138 154 112Q140 128 100 130Q60 128 46 112Z")+p(cl,"M62 74Q100 56 138 74Q120 66 100 66Q80 66 62 74Z")
- +OL(3,p(sp,"M60 76L56 66L66 72ZM78 66L78 56L86 64ZM100 62L100 52L106 62ZM122 66L122 56L114 64ZM140 76L144 66L134 72ZM50 96L42 92L50 88ZM150 96L158 92L150 88Z"))
- +`<g fill="${cd}"><circle cx="72" cy="96" r="3"/><circle cx="128" cy="96" r="3"/><circle cx="86" cy="80" r="2.5"/><circle cx="114" cy="80" r="2.5"/><circle cx="64" cy="114" r="2.5"/><circle cx="136" cy="114" r="2.5"/></g>`
- +limb(c,6,"M90 66L82 44")+limb(c,6,"M110 66L118 44")
- +OL(4,`<circle cx="81" cy="38" r="10" fill="${W}"/><circle cx="119" cy="38" r="10" fill="${W}"/>`)+`<circle cx="84" cy="40" r="5" fill="${K}"/><circle cx="116" cy="40" r="5" fill="${K}"/><circle cx="86" cy="38" r="1.5" fill="#fff"/><circle cx="118" cy="38" r="1.5" fill="#fff"/>`
- +OL(3,p(cd,"M68 28L94 36L92 42L70 34ZM132 28L106 36L108 42L130 34Z"))
- +OL(4,p("#450a0a","M74 100Q100 90 126 100Q120 122 100 124Q80 122 74 100Z"))+p("#ef4444","M86 116Q100 110 114 116Q108 122 100 122Q92 122 86 116Z")
- +OL(2,p(W,"M78 100L84 110L88 97ZM92 95L96 106L100 94ZM100 94L104 106L108 95ZM112 97L116 110L122 100Z"))},
+/* (15/12/2026, Francesco) King Crabs: il granchio appeso al ferro dopo la schiacciata */KCR:(P,T,W,K)=>{const c="#dc2626",cd="#8f1414",cl="#f87171",sp="#fde2d2",dk="#450a0a";
+ const G=`<defs><linearGradient id="kcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f05252"/><stop offset=".55" stop-color="#d42020"/><stop offset="1" stop-color="#8f1414"/></linearGradient><linearGradient id="kcc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset=".5" stop-color="#dc2626"/><stop offset="1" stop-color="#991b1b"/></linearGradient><linearGradient id="kcr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></linearGradient></defs>`;
+ let s=G;
+ /* tabellone */
+ s+=OL(5,`<rect x="50" y="2" width="100" height="30" rx="3" fill="#f8fafc"/>`)+`<rect x="84" y="9" width="32" height="20" fill="none" stroke="#dc2626" stroke-width="3"/><rect x="54" y="5" width="92" height="4" rx="2" fill="#fff" opacity=".7"/>`;
+ /* retina */
+ const net="M50 40L62 78M66 40L72 80M83 40L86 82M100 40V82M117 40L114 82M134 40L128 80M150 40L138 78M50 40L72 80M66 40L86 82M83 40L100 82M100 40L114 82M117 40L128 80M134 40L138 78M150 40L128 80M134 40L114 82M117 40L100 82M100 40L86 82M83 40L72 80M66 40L62 78";
+ s+=KCL(D0,3.4,net)+KCL("#f1f5f9",1.8,net);
+ s+=KCBALL(100,56,15,24);
+ /* ferro */
+ s+=OL(5,`<rect x="26" y="33" width="148" height="10" rx="5" fill="url(#kcr)"/>`)+`<rect x="30" y="35" width="140" height="2.6" rx="1.3" fill="#ffedd5" opacity=".9"/>`;
+ s+=KCL("#fde68a",2.6,"M14 30L22 34M12 42H21M16 52L23 47M186 30L178 34M188 42H179M184 52L177 47");
+ /* zampe con articolazioni e spine */
+ const legs=["M60 122L32 128L18 152","M64 134L40 150L32 170","M74 142L60 160L60 172"];
+ s+=legs.map(d=>KCLIMB(cd,9,d)+KCLIMB(cd,9,KCMIR(d))).join("");
+ const lsp="M44 125L42 118M30 128L25 122M24 140L17 137M50 143L47 136M38 151L32 147M34 162L27 160M66 152L61 148";
+ s+=KCL(sp,2.2,lsp)+KCL(sp,2.2,KCMIR(lsp));
+ s+=`<g fill="${dk}">`+["32,128","40,150","60,160"].map(q=>{const [x,y]=q.split(",");return`<circle cx="${x}" cy="${y}" r="2.4"/><circle cx="${200-x}" cy="${y}" r="2.4"/>`}).join("")+`</g>`;
+ /* braccia */
+ s+=KCLIMB(c,13,"M66 104L44 84L38 64")+KCLIMB(c,13,KCMIR("M66 104L44 84L38 64"));
+ s+=KCL(cl,3,"M60 98L46 85M140 98L154 85")+`<g fill="${sp}" stroke="${D0}" stroke-width="1.6"><path d="M52 90L46 88L51 84Z"/><path d="M148 90L154 88L149 84Z"/></g>`;
+ /* chele: palmo, dito sotto il ferro, dito sopra il ferro che lo stringe */
+ const palm="M22 66Q14 52 24 42Q32 34 44 38Q54 42 54 54Q54 66 42 72Q30 74 22 66Z",low="M48 50Q58 52 64 46L70 50Q66 62 50 62Z",up="M36 42Q38 22 56 22Q70 24 70 38L62 42Q62 32 54 31Q46 32 46 42Z";
+ s+=OL(6,KCP("url(#kcc)",low)+KCP("url(#kcc)",KCMIR(low))+KCP("url(#kcc)",palm)+KCP("url(#kcc)",KCMIR(palm))+KCP("url(#kcc)",up)+KCP("url(#kcc)",KCMIR(up)));
+ s+=KCP(cl,"M26 50Q28 42 36 40Q30 46 30 54Z")+KCP(cl,KCMIR("M26 50Q28 42 36 40Q30 46 30 54Z"))+KCP(cl,"M44 28Q50 24 58 25Q50 28 46 33Z")+KCP(cl,KCMIR("M44 28Q50 24 58 25Q50 28 46 33Z"));
+ s+=OL(2.5,`<g fill="${sp}"><path d="M20 58L13 57L18 52Z"/><path d="M180 58L187 57L182 52Z"/><path d="M28 70L24 76L32 73Z"/><path d="M172 70L176 76L168 73Z"/></g>`);
+ /* corazza */
+ s+=OL(7,KCP("url(#kcb)","M100 84Q136 82 150 104Q158 126 142 142Q124 156 100 156Q76 156 58 142Q42 126 50 104Q64 82 100 84Z"));
+ s+=KCP(cl,"M64 100Q80 88 100 88Q120 88 136 100Q118 94 100 94Q82 94 64 100Z")+KCP("#fff","M70 98Q78 92 88 91Q80 95 74 101Z"," opacity=\".45\"");
+ s+=KCL(cd,2,"M100 96V104M86 98L88 104M114 98L112 104")+`<g fill="${cd}" opacity=".85"><circle cx="66" cy="120" r="3"/><circle cx="134" cy="120" r="3"/><circle cx="76" cy="136" r="2.4"/><circle cx="124" cy="136" r="2.4"/><circle cx="60" cy="108" r="2"/><circle cx="140" cy="108" r="2"/></g>`;
+ s+=OL(3,KCP(sp,"M60 96L54 88L64 92ZM140 96L146 88L136 92ZM78 88L76 80L84 86ZM122 88L124 80L116 86ZM50 118L42 116L49 111ZM150 118L158 116L151 111ZM58 136L52 142L62 141ZM142 136L148 142L138 141Z"));
+ /* occhi */
+ s+=KCLIMB(c,6,"M88 94L78 80")+KCLIMB(c,6,"M112 94L122 80");
+ s+=OL(4,`<circle cx="73" cy="76" r="10.5" fill="${W}"/><circle cx="127" cy="76" r="10.5" fill="${W}"/>`)+`<circle cx="77" cy="74" r="5.2" fill="${K}"/><circle cx="123" cy="74" r="5.2" fill="${K}"/><circle cx="79" cy="72" r="1.7" fill="#fff"/><circle cx="125" cy="72" r="1.7" fill="#fff"/>`;
+ s+=OL(3,KCP(cd,"M58 58L88 66L86 71L60 64ZM142 58L112 66L114 71L140 64Z"));
+ /* bocca che urla */
+ s+=OL(4,KCP(dk,"M78 112Q100 104 122 112Q120 138 100 142Q80 138 78 112Z"))+KCP("#ef4444","M86 132Q100 124 114 132Q108 140 100 140Q92 140 86 132Z");
+ s+=OL(2,KCP(KCW0,"M81 112L86 121L90 109ZM94 107L97 116L100 106ZM100 106L103 116L106 107ZM110 109L114 121L119 112ZM88 138L92 131L95 140ZM105 140L108 131L112 138Z"));
+ return s},
 SEL:(P,T,W,K)=>{const p=(f,d,x)=>`<path fill="${f}" d="${d}"${x||""}/>`,L=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;const ball=(x,y,r,rot)=>OL(5,`<circle cx="${x}" cy="${y}" r="${r}" fill="#f97316"/>`)+`<g transform="rotate(${rot||0} ${x} ${y})"><path d="M${x-r*.9} ${y+r*.2}A${r} ${r} 0 0 0 ${x+r*.6} ${y+r*.8}" fill="#c2410c" opacity=".55"/>${L(D0,2.2,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.7} ${y-r*.7}Q${x-r*.25} ${y} ${x-r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}Q${x+r*.25} ${y} ${x+r*.7} ${y+r*.7}`)}</g><circle cx="${x-r*.35}" cy="${y-r*.4}" r="${r*.22}" fill="#fff" opacity=".35"/>`;const limb=(c,w,d)=>L(D0,w+6,d)+L(c,w,d);const s="#9aa9bd",sd="#5f6f86",sl="#e5ebf3",sx="#3c4a60";
  return OL(7,p(sd,"M18 160L26 132Q44 112 76 118L126 118Q160 122 176 160Z"))
  +OL(7,p(s,"M44 150Q30 116 46 88Q62 60 98 56Q124 54 140 66L160 56Q176 50 182 62Q186 76 170 88Q172 104 158 116Q146 128 128 130L116 150Z"))
@@ -2569,7 +2598,7 @@ return OL(7,p(g,"M128 70Q160 70 170 100Q176 124 160 140L140 130Q150 112 140 96Q1
  +OL(5,p(sk,"M150 92Q146 78 152 72Q160 70 164 76L176 72Q184 78 182 92Z"))+p(skd,"M150 92L182 92L182 86L152 84Z")
  +L(gl,3,"M138 42L130 38M190 36L196 30M190 70L196 76M140 70L134 74")+OL(1.5,p(gl,"M188 46L190 51L195 53L190 55L188 60L186 55L181 53L186 51Z"))}});
 /* 4 STILI di logo: 1 pallone col nastro · 2 scudo · 3 sigillo rotondo con la scritta in cerchio · 4 mascotte su stella con la scritta grande */
-const LSTY={};const ADY={OWL:12,GAT:6};const LDRT={};let LSTYD=19;
+const LSTY={KCR:16};const ADY={OWL:12,GAT:6};const LDRT={};let LSTYD=19;
 const EST={ROB:2001,HOT:1916,CML:1958,BVR:1977,BFR:1985,DIC:1996,WLF:1973,IGU:1990,ROO:1968,SKU:1982,CAC:1979,HIP:1966,BAL:1972,GIL:1989,CRA:1994,PIG:1977,SUR:1984,SPU:1991,PYT:2002,MTH:1966,CHU:1995,LOB:1979,PRO:1959,ARM:1993,IRO:1948,VOO:1999,OUT:1971,LUM:1958,TWI:2003,RAC:1986,MAN:1997,MOO:1962,JAV:2005,BEA:1953,TIG:1978,BDG:1947,RAM:1984,PEL:1992,WIZ:1962,KNI:1951,HOR:1987,KAN:2000,COY:1974,COU:1991,TOR:1969,ORC:1967,COM:1966,BAR:1946,JAC:2004,FIR:1968,BIS:1949,GAT:1988,MUS:1972,SHA:1995,OWL:1961,RAT:2008,COR:1963,ROA:1976,POL:1989,CUD:1998,RHI:1970,DRA:1971,KRA:2021,SCO:1996,PAN:2001,CON:1980,FLA:1988,YET:1959,TIT:1957,INV:1947,GHO:1999,WHA:1981,SEL:1959,KCR:1996};
 function logoSvg(t,sty){const x=T16[t];sty=sty||LSTY[t]||LSTYD;const dk=shade0(x.bg,.55),P=x.bg,T=x.trim,W="#f8fafc",K="#0b1220",nick=x.nick.toUpperCase(),city=x.city.toUpperCase(),nfs=nick.length>9?20:nick.length>7?23:26;
   const lp=shade0(P,-.18),A=(ART[t]||ART.ORC)(P,T,W,K),TL=nick.length>8?' textLength="124" lengthAdjust="spacingAndGlyphs"':"";
