@@ -315,7 +315,7 @@ function bv(b,n){const o=PL[n];if(!o)return 0;if(CYB())return tpt(o.D)*cyF(b,n);
    è la scala dei crediti (la somma dei punti dei giocatori in rosa resta come col Dreamers, così 1 credito vale come sempre).
    Il turno vale la migliore di 2 partite (premia chi ha picchi), il rimpiazzo è per ruolo (4 guardie, 4 ali, 2 centri titolari).
    Ogni bot poi pesa adesso/futuro secondo il suo progetto (cyF): chi gioca per il titolo vuole la stagione in corso, chi ricostruisce gli anni dopo. */
-const CYB=()=>{try{return!!(G&&G.cfg&&G.cfg.modo==="cy")}catch(e){return false}};
+const CYB=()=>{try{return!!(G&&G.cfg&&(G.cfg.modo==="cy"||G.cfg.dm==="nba"||G.cfg.dm==="cd"))/* (15/12/2026, Francesco) Copia NBA e Copia Dreamers: sempre valori Cyber */}catch(e){return false}};
 const CYG=a=>a<=19?1.14:a<=20?1.11:a<=21?1.08:a<=22?1.06:a<=23?1.04:a<=24?1.025:a<=26?1.01:a<=28?1:a<=29?.975:a<=30?.955:a<=31?.935:a<=32?.91:.87;
 /* media PDK che giustifica un valore Dreamers a quell'età (inversa della formula dei valori Bleepers) */
 function cyImp(D,age){if(!(D>0))return 0;const c=6.4227-.0412*(age-25)-Math.log(D),a=.3492,b=1.6645,ds=b*b-4*a*c;
@@ -338,7 +338,8 @@ function cyApply(){CYZC={};const L=LIST.filter(o=>!o.fuori);if(!L.length)return;
     const AV=P.map((_,y)=>{let a=y===0?(1-out0)*dur:Math.min(.9,.84+.06*dur)-(y===1?int*1.2:y===2?int*.6:0);if(y>0&&age+y>31)a*=1-.025*(age+y-31);return Math.max(0,a)});
     o.cyP=P;o.cyA=AV;o.cyRem=rem;o.cyPdk=p0}
   /* rimpiazzo PER RUOLO: in campo 4 guardie, 4 ali, 2 centri a squadra. Il rimpiazzo è il primo che resta fuori dai titolari di tutta la lega (+ mezza panchina) */
-  const n0=Math.max(8,N||8),REP={};for(const r of["G","F","C"]){const A=L.filter(o=>o.r===r).map(o=>o.cyP[0]).sort((a,b)=>b-a);REP[r]=A[Math.min(A.length-1,Math.round(n0*(QUOTE[r]+.5)))]||16}CYREP=REP;
+  const n0=Math.max(8,N||8),REP={};for(const r of["G","F","C"]){const A=L.filter(o=>o.r===r).map(o=>o.cyP[0]).sort((a,b)=>b-a);REP[r]=A[Math.min(A.length-1,Math.round(n0*(QUOTE[r]+.5)))]||16}
+  /* copia NBA: niente ruoli, il rimpiazzo è uno solo (il primo fuori dai 10 titolari di tutte le squadre, + mezza panchina) */if(NBAM()){const A=L.map(o=>o.cyP[0]).sort((a,b)=>b-a),v=A[Math.min(A.length-1,Math.round(n0*10.5))]||16;REP.G=REP.F=REP.C=v}CYREP=REP;
   /* quanto serve a vincere: produzione sopra il rimpiazzo del suo ruolo, più che proporzionale (il capitano vale ×1,5 e le stelle decidono i turni) */
   const W=(x,r)=>Math.pow(Math.max(0,x-REP[r]),1.3)+.2*Math.max(0,x-REP[r]*.8);
   for(const o of L){o.cyS=o.cyP.map((p,y)=>W(p,o.r)*o.cyA[y]);o.cyRaw=o.cyS.reduce((a,v,y)=>a+v*(y===0?o.cyRem:1)*Math.pow(CYD,y),0)}
@@ -11142,7 +11143,7 @@ try{for(const t in DRH){const h=DRH[t];if(DRV.T16[t]){const O={VOICE,CVTIC,CVBAC
 const drGG=t=>{try{return GM_GUSTI[t]||null}catch(e){return null}};
 const drObj=t=>{try{return(GM_DICH[t]&&GM_DICH[t].obj)||GM_OBJ[t]||null}catch(e){return null}};
 const drDich=t=>{try{return GM_DICH[t]||null}catch(e){return null}};
-const drV=n=>PL[n]?PL[n].D0||0:0,drA=n=>PL[n]?PL[n].age||26:26;
+const drV=n=>PL[n]?(CYB()?PL[n].D:PL[n].D0)||0:0,drA=n=>PL[n]?PL[n].age||26:26;
 function drEval(b,dai,ricevi,cr,bb){/* dai = giocatori che il bot riceve, ricevi = quelli che cede, cr = crediti che incassa */
   const M=drGG(b),D=drDich(b),CR=CRP(),vr=dai.reduce((a,n)=>a+drV(n),0)+Math.max(0,cr)*CR,vg=ricevi.reduce((a,n)=>a+drV(n),0)+Math.max(0,-cr)*CR;
   const ag=L=>{const s=L.reduce((a,n)=>a+drV(n),0)||1;return L.reduce((a,n)=>a+drV(n)*drA(n),0)/s};
@@ -11177,24 +11178,28 @@ let NBV=null;function nbaDefs(){if(NBV)return NBV;const TT=(typeof TV!=="undefin
     V.T16[ab]=y;V.KIT[ab]={C:{bg:"#f8fafc",fg:bg,trim},T:{bg,fg:lumH(bg)>.68?"#0b1220":"#ffffff",trim}};V.LURL[ab]=V.LURS[ab]="loghi/nba/"+d[1]+".svg";for(const k in O)if(O[k]&&O[k][h]!==undefined)V[k][ab]=O[k][h]});
   return NBV=V}
 /* valore di scambio (come nel valore rosa): valore Dreamers × coefficiente giovani */
-const nbaV=n=>{const o=PL[n];return o?(o.D0||0)*(o.gv||1):0};
+let NBCY={k:null,v:{}};
+/* valore Cyber che i giocatori avrebbero in una lega copia NBA (calcolato a parte e poi rimesso tutto com'era) */
+function nbaCyV(){const key=(TV.upd||"")+"|"+oggiUS()+"|"+LIST.length;if(NBCY.k===key)return NBCY.v;if(NBAM()){const v={};LIST.forEach(o=>v[o.n]=o.D);return NBCY={k:key,v}.v}
+  const bk=LIST.map(o=>[o,o.D,o.cyP,o.cyA,o.cyRem,o.cyPdk,o.cyS,o.cyRaw]),dm=G.cfg.dm,n0=N,rep=CYREP,v={};try{G.cfg.dm="nba";N=30;cyApply();LIST.forEach(o=>v[o.n]=o.D)}catch(e){console.error(e)}finally{G.cfg.dm=dm;N=n0;CYREP=rep;CYZC={};bk.forEach(([o,D,a,b,c,d,e2,f])=>Object.assign(o,{D,cyP:a,cyA:b,cyRem:c,cyPdk:d,cyS:e2,cyRaw:f}))}if(dm===undefined)delete G.cfg.dm;return NBCY={k:key,v}.v}
+const nbaV=n=>{const v=nbaCyV()[n];return v!=null?v:0};
 function cnbaRose(){const R={},all=Object.values(PL);NBA_ALL.forEach(ab=>{R[ab]=all.filter(o=>o.nba===ab).sort((a,b)=>nbaV(b.n)-nbaV(a.n)||(b.avg||0)-(a.avg||0)).slice(0,NROSA).map(o=>o.n)});return R}
 /* si parte dal primo turno che non è ancora cominciato (servono almeno 4 turni di regular season) */
 function nbaK0(){const o=oggiUS();for(let k=1;k<=NT-12;k++)if(TURNI[k-1]&&TURNI[k-1][0]>o)return k<=NT-12-3?k:null;return null}
 function nbaForm(C){const V=nbaDefs(),R=cnbaRose(),k=nbaK0();if(!V.T16.ATL)return`<p class="note">Dati NBA non ancora caricati: riprova tra un attimo.</p>`;
   const card=ab=>{const x=V.T16[ab],me=ab===C.nio,L=R[ab]||[],tot=L.reduce((a,n)=>a+nbaV(n),0);return`<div class="cdsqc${me?" me":""}" style="--tc:${x.bg}"><div class="cdsqh"><span class="drlg" style="--tc:${x.bg}"><span class="badge logo" role="img" aria-label="${H(x.nick)}" style="background-image:url(&quot;${V.LURL[ab]}&quot;)"></span></span><div><b>${H(x.nick)} <small style="opacity:.6;font-weight:600">${H(x.city)}</small></b><small>${L.slice(0,3).map(n=>H(n)).join(", ")}${L.length>3?"…":""} · valore ${Math.round(tot/100)/10}k${me?"":` · bot: <i>${H(x.gm||"")}</i>`}</small></div></div>
     <div class="bdsqb"><button data-uf="nbio" data-t="${ab}">${me?"✔ Sei tu":"Gioca con loro"}</button></div></div>`};
-  return`<div class="cdcta" style="margin-top:10px"><b>Copia NBA · ${H(SAVE.nome)}</b><span>Le 30 franchigie NBA, ognuna coi suoi 13 giocatori di valore più alto tra quelli che oggi giocano lì. Scegli la tua: le altre 29 le guidano i bot. ${k?`Si parte dal turno ${kL(k)}, 80 crediti a testa.`:"La regular season è quasi finita: la lega si potrà creare dalla prossima stagione."}</span></div>
-  <p class="note" style="margin:8px 0">Regole di questa modalità: <b>niente ruoli</b>. In ogni turno giocano i tuoi <b>10 migliori</b>: il migliore è capitano (×1,5), dal 2° al 6° pieni, dal 7° al 10° a metà, gli altri 3 in tribuna. Scambi liberi: basta che entrino ed escano lo stesso numero di giocatori. Regular season con più partite in conference; poi playoff come in NBA: le prime 8 dell'Est e le prime 8 dell'Ovest, serie al meglio delle 3, finali di conference e Finale NBA Est contro Ovest. Da qui in poi le rose cambiano solo con le mosse di questa lega, non con gli scambi NBA veri.</p>
+  return`<div class="cdcta" style="margin-top:10px"><b>Copia NBA · ${H(SAVE.nome)}</b><span>Le 30 franchigie NBA, ognuna coi suoi 13 giocatori di valore 🤖 Cyber più alto tra quelli che oggi giocano lì. Scegli la tua: le altre 29 le guidano i bot. ${k?`Si parte dal turno ${kL(k)}, 80 crediti a testa.`:"La regular season è quasi finita: la lega si potrà creare dalla prossima stagione."}</span></div>
+  <p class="note" style="margin:8px 0">Regole di questa modalità: valori 🤖 <b>Cyber</b> (non quelli classici); <b>niente ruoli</b>. In ogni turno giocano i tuoi <b>10 migliori</b>: il migliore è capitano (×1,5), dal 2° al 6° pieni, dal 7° al 10° a metà, gli altri 3 in tribuna. Scambi liberi: basta che entrino ed escano lo stesso numero di giocatori. Regular season con più partite in conference; poi playoff come in NBA: le prime 8 dell'Est e le prime 8 dell'Ovest, serie al meglio delle 3, finali di conference e Finale NBA Est contro Ovest. Da qui in poi le rose cambiano solo con le mosse di questa lega, non con gli scambi NBA veri.</p>
   ${["E","W"].map(c=>`<h4 class="drplh">${c==="E"?"Eastern Conference":"Western Conference"}<span></span></h4><div class="cdsq bdsq">${NBA_CONF[c].map(card).join("")}</div>`).join("")}
   <button class="cdbtn" data-uf="nbgo"${C.nio&&k?"":" disabled"}>${!k?"Non disponibile adesso":C.nio?`Crea la lega NBA con i ${H(V.T16[C.nio].nick)} (29 bot) ›`:"Prima scegli la tua squadra"}</button>`}
 function nbaCrea(C){const k=nbaK0();if(!k||!C.nio||!NBA_ALL.includes(C.nio))return;const T=NBA_ALL.slice().sort((x,y)=>hash(G.cfg.seed+"nb"+x)-hash(G.cfg.seed+"nb"+y)),RO=cnbaRose();
   G.cfg.teams=T;G.cfg.io=C.nio;G.cfg.n=T.length;G.cfg.dm="nba";G.cfg.hum=[];G.cfg.k0=k;G.cfg.dd=oggiIT();G.cfg.conf={};T.forEach(t=>G.cfg.conf[t]=NBA_CONF.E.includes(t)?"E":"W");["cal","pre","sx","modo","calx"].forEach(x=>delete G.cfg[x]);
-  setOrd();G.ds=null;G.base={};T.forEach(t=>G.base[t]=(RO[t]||[]).slice());G.mosse=[];G.cassa=T.map(t=>({t,v:CASSA0,c:"Cassa iniziale",d:oggiIT(),k,ts:Date.now()}));G.debiti=[];G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
+  setOrd();try{rebuild()}catch(e){console.error(e)}G.ds=null;G.base={};T.forEach(t=>G.base[t]=(RO[t]||[]).slice());G.mosse=[];G.cassa=T.map(t=>({t,v:CASSA0,c:"Cassa iniziale",d:oggiIT(),k,ts:Date.now()}));G.debiti=[];G.aste=[];G.offerte=[];G.sim={last:oggiIT()};
   news(`Lega Copia NBA creata: 30 franchigie con i loro 13 giocatori migliori. Si parte dal turno ${kL(k)}.`,null,"draft");prezzi.c=null;SC=null;RC={};WC={};POC=null;gSave();
   BDV.nl=null;BDV.tab="home";BDV.tr={b:BOT[0],dai:[],ricevi:[]};LASTSIM=0;BDV.msg={ok:1,t:`Lega NBA creata: tu sei i <b>${H(TM[ME].name)}</b>, le altre 29 franchigie ai bot.`}}
 function cdForm(C){C.chum=(C.chum||[]).filter(t=>t!==C.cio);let cr={};try{cr=CREDITI}catch(e){}
-  return`<div class="cdcta" style="margin-top:10px"><b>Copia il Dreamers · ${H(SAVE.nome)}</b><span>Niente draft: la lega parte uguale al Dreamers di oggi, con le stesse ${DRK.length} squadre, le stesse rose, le stesse casse, lo stesso calendario e la classifica di adesso. Scegli la tua squadra; per ognuna delle altre decidi se la guida un 🤖 bot o una 👤 persona vera. Da qui in poi è una lega a parte: quello che succede qui non tocca il Dreamers vero.</span></div>
+  return`<div class="cdcta" style="margin-top:10px"><b>Copia il Dreamers · ${H(SAVE.nome)}</b><span>Niente draft: la lega parte uguale al Dreamers di oggi, con le stesse ${DRK.length} squadre, le stesse rose, le stesse casse, lo stesso calendario e la classifica di adesso. Scegli la tua squadra; per ognuna delle altre decidi se la guida un 🤖 bot o una 👤 persona vera. Da qui in poi è una lega a parte: quello che succede qui non tocca il Dreamers vero. Valori dei giocatori: 🤖 Cyber.</span></div>
   <div class="cdsq bdsq">${DRK.map(t=>{const me=t===C.cio,hu=C.chum.includes(t);return`<div class="cdsqc${me?" me":""}" style="--tc:${TM[t].bg}"><div class="cdsqh">${lg(t)}<div><b>${TM[t].name}</b><small>${(ROSTER[t]||[]).length} giocatori · ${+cr[t]||0} crediti${me?"":hu?" · persona vera":` · bot: <i>${TM[t].gm}</i>`}</small></div></div>
     <div class="bdsqb"><button data-uf="cdio" data-t="${t}">${me?"✔ Sei tu":"Gioca con loro"}</button>${me?"":`<button class="alt${hu?" hum":""}" data-uf="cdh" data-t="${t}">${hu?"👤 Persona vera":"🤖 Bot"}</button>`}</div></div>`}).join("")}</div>
   <button class="cdbtn" data-uf="cdgo"${C.cio?"":" disabled"}>${C.cio?`Crea la lega copiata dal Dreamers (${DRK.length-1-C.chum.length} bot, ${1+C.chum.length} ${C.chum.length?"persone vere":"persona vera"}) ›`:"Prima scegli la tua squadra"}</button>`}
@@ -11202,7 +11207,7 @@ function cdCrea(C){const T=DRK.slice();let k=1;for(;k<DR_REG;k++){if(!drWeek(k).
   G.cfg.teams=T;G.cfg.io=C.cio;G.cfg.n=T.length;G.cfg.dm="cd";G.cfg.hum=(C.chum||[]).filter(t=>t!==C.cio&&T.includes(t));G.cfg.k0=k;G.cfg.dd=oggiIT();
   G.cfg.pre={};drStand().forEach(s=>G.cfg.pre[s.t]={w:s.w,l:s.l,pf:s.pf,pa:s.pa,n:s.n});
   G.cfg.cal={};for(let j=k;j<=DR_REG;j++)G.cfg.cal[j]=DR_SCHED[j-1].map(p=>p.slice());
-  setOrd();G.ds=null;G.base={};T.forEach(t=>G.base[t]=(ROSTER[t]||[]).map(p=>p[0]).filter(n=>PL[n]));
+  setOrd();try{rebuild()}catch(e){console.error(e)}G.ds=null;G.base={};T.forEach(t=>G.base[t]=(ROSTER[t]||[]).map(p=>p[0]).filter(n=>PL[n]));
   /* trade speciali ancora in corso nel Dreamers vero: chi è entrato va tolto dalla base e rientra con la speciale; chi è uscito resta suo ma non gioca fino alla scadenza */
   G.mosse=[];try{let S=[];try{S=SPECIALI}catch(e){}S.forEach((s,i)=>{const kk=Math.max(1,s.inizio-OFF),fn=s.scad-OFF;if(fn<k||!T.includes(s.t))return;const B=G.base[s.t];if(!B.includes(s.entra))return;
     B.splice(B.indexOf(s.entra),1);G.mosse.push({id:"mdr"+i,tipo:"sp",t:s.t,in:s.entra,out:s.esce,sp:s.tipo,k:kk,fine:fn,ts:Date.UTC(2026,9,1)+i,dr:1})})}catch(e){}
