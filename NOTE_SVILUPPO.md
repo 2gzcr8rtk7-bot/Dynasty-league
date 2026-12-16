@@ -4429,3 +4429,8 @@ STORIA DEI PREMI (da note e NV_LOG): (311, 27/10) regular+playoff per posizione 
 - v1289: (1680) DR_BONUS: punti extra di squadra per turno (fuori dai giocatori), sommati in drTeam.score. Turno 12 (k=10): Ducks +7.
 - v1292: (1692-1694) PRESTAZIONI: avvio da ~36 s a ~2 s. fixNotte confronta i nomi in modo veloce (tvNm solo per i nomi con accenti) e applica le correzioni una sola volta per render (FIX_FRESH); drNotti ricostruisce le notti una sola volta per render invece di ~78 (DRNOTTI_C). Correzioni, bonus e dati invariati. Regressione introdotta dal confronto nomi con tvNm (1679).
 - v1293: (1695) PRESTAZIONI: cache per vnz (normalizzazione nomi usata nei calcoli dei valori). Avvio sceso a ~1 s di calcolo (~1,5 s totali). Stessa normalizzazione, solo calcolata una volta per nome. Dati, valori, correzioni e bonus invariati.
+
+## v1854 · Fine speciali Ingram/Rollins e tagli (16/12/2026)
+- Ducks: finita la speciale tengono Kyshawn George e tagliano Brandon Ingram (free agent). Peacocks: finita la speciale Rollins torna in rosa, tagliato Jalen Green (free agent). Valgono dal turno 15 (16/12), nessun costo in cassa.
+- ROSTER/EFF senza Ingram e Green; FA con le loro medie 24/25, 25/26, 26/27; AVVISI speciali di Ingram e Rollins tolti; infortunio Ingram t:"FA"; TRADES riga «Fine trade speciali e tagli».
+- FUORI_DAL_TURNO (index.html e tools/dreamers.mjs) Ingram 15, Jalen Green 15; DR_EX Ingram ["DUC",14], Jalen Green ["PEA",14]: i punteggi dei turni 1-14 e la classifica restano identici (verificato, 0 differenze su 112 punteggi).
