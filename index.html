@@ -9455,9 +9455,9 @@ const DR_TH=["Galassia","App","Neon","Parquet","Carta","Tabellone","App colori",
 function drScore(v){return v==null?"—":pdkF(v)}
 /* ===== DREAMERS · DUELLO (sfida aperta): giocatori uno contro uno per posto, con maglia, PDK colorato, moltiplicatore
    e le partite della settimana (7 caselle lun→dom: giocata = PDK colorato, da giocare = avversario tratteggiato). ===== */
-function drSettimana(n,W){const p=Object.values(ROSTER).flat().find(x=>x[0]===n),nba=p?p[3]:"",N=drNotti(),out=[];
+function drSettimana(n,W){const p=Object.values(ROSTER).flat().find(x=>x[0]===n),fa=p?null:(typeof FA!=="undefined"?FA:[]).find(x=>x[0]===n),nba=p?p[3]:fa?fa[1]:"",N=drNotti(),out=[];/* (17/12) ex giocatori tagliati: squadra NBA dai free agent */
   for(let i=0;i<(W.len||7);i++){const d=drAdd(W.start,i),g=(typeof TV!=="undefined"&&TV.days[d]||[]).find(x=>x[0]===nba||x[1]===nba);
-    if(!g){out.push(null);continue}const casa=g[1]===nba,opp=casa?g[0]:g[1],v=N[d]&&N[d][n];
+    if(!g){const v0=N[d]&&N[d][n];out.push(typeof v0==="number"?{d,opp:"",v:v0,fin:true}:null);continue}const casa=g[1]===nba,opp=casa?g[0]:g[1],v=N[d]&&N[d][n];
     out.push({d,opp:(casa?"":"@")+opp,v:typeof v==="number"?v:null,fin:g[5]==="F"||v!=null,lv:g[5]==="L",key:g[7]})}
   return out}
 function drProiez(k,t,W){/* chi non ha ancora giocato ma ha partite in settimana vale il suo valore atteso della Previsione (avversari, difesa, trend, più partite = bonus); se manca, il PDK medio (pdkMix). Così «proiez.» e «Previsione · turno» della scheda squadra sono lo stesso numero. */
@@ -9470,7 +9470,7 @@ function drDuel(k,a,b,W,P){const A=drTeam(k,a,W),B=drTeam(k,b,W),f1=v=>v==null?"
   const pa=W.closed?null:drProiez(k,a,W),pb=W.closed?null:drProiez(k,b,W);
   let pw=50;if(W.closed){pw=A.score>B.score?100:A.score<B.score?0:50}else if(pa!=null&&pb!=null){const left=Math.max(.15,1-W.nights/(W.len||7));pw=Math.round(100/(1+Math.exp(-(pa-pb)/(40*left+8))))}
   const card=(x,t,slot)=>{if(!x)return`<div class="du du-vuoto"><span>Posto vuoto</span><b>${W.closed&&slot!=="trib"&&slot!=="wait"?"0,0":""}</b></div>`;
-    const r=(ROSTER[t]||[]).find(y=>y[0]===x.n)||Object.values(ROSTER).flat().find(y=>y[0]===x.n)||[x.n,"","",""],S=drSettimana(x.n,W),gi=S.filter(Boolean),fatte=gi.filter(y=>y.fin).length;
+    const r=(ROSTER[t]||[]).find(y=>y[0]===x.n)||Object.values(ROSTER).flat().find(y=>y[0]===x.n)||(f=>f?[x.n,f[3],f[2],f[1]]:null)((typeof FA!=="undefined"?FA:[]).find(y=>y[0]===x.n))||[x.n,"","",""]/* (17/12) ex giocatori tagliati (es. Jalen Green): ruolo e squadra NBA dai free agent */,S=drSettimana(x.n,W),gi=S.filter(Boolean),fatte=gi.filter(y=>y.fin).length;
     const ml=x.cal&&slot!=="cap"?"media stagione":slot==="cap"?"×1,5":slot==="half"?"×½":slot==="full"?"×1":slot==="trib"?"tribuna":W.closed?"non ha giocato":"attesa";
     const pt=x.f!=null&&(slot==="cap"||slot==="half")?` = ${f1(x.f)}`:"";
     const GG=["DOM","LUN","MAR","MER","GIO","VEN","SAB"],wk=S.map((y,i)=>{if(!y)return"";const gg=(window.DXNOTTI!==false&&dxNotte(y.d,W))||GG[new Date(y.d+"T00:00:00Z").getUTCDay()];
@@ -17497,5 +17497,31 @@ const st=document.createElement("style");st.textContent=`.cdw{padding:2px 12px 4
 .cdrow .ok{color:#22c55e}.cdrow .ko{color:#f87171}.cdrow.me{box-shadow:inset 0 0 0 1.5px rgba(163,230,53,.55)}
 .cdnone{text-align:center;color:var(--muted);padding:14px}`;document.head.appendChild(st);
 })();</script>
+<style>/* (17/12/2026) SCONTRI DIRETTI COMPATTI (Dreamers, G-Dreamers, Bleepers, ovunque ci sono le card .du): card alte circa la metà, ruolo come striscia colorata a sinistra, PDK in pillola in alto a destra, partite del turno in una riga sotto il nome; tolti fascia del ruolo, lucchetto e «x/y partite giocate». Ispirato alla grafica dell app di un amico di Francesco. */
+body .du{min-height:0!important;height:auto!important;gap:5px!important;grid-template-rows:auto auto!important;align-content:start!important;padding:8px 8px 8px 12px!important;border-radius:12px!important;box-shadow:inset 4px 0 0 var(--rc,#8b5cf6)!important}
+body .du.cap{box-shadow:inset 4px 0 0 var(--rc,#8b5cf6),0 0 0 1px rgba(245,180,0,.35)!important}
+body .du[class*="ru-"]:not(.ru-x){padding-top:8px!important}
+body .du[class*="ru-"]:not(.ru-x)::before{display:none!important}
+body .du .duh{grid-template-columns:36px minmax(0,1fr)!important;gap:7px!important;align-items:start!important;height:auto!important}
+body .du .duj{width:36px!important;height:40px!important;margin-top:0!important}
+body .du .duj svg,body .du .duj img{width:36px!important;height:40px!important;margin:0!important}
+body .du .dur{min-width:0}
+body .du .dun b{font-size:14px;line-height:1.15!important;padding-right:44px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+body .du .dun small{font-size:11px!important;display:block;margin-top:1px}
+body .du .dus{position:absolute!important;top:7px;right:7px;height:auto!important;gap:0!important}
+body .du .dus .fin-b{display:none!important}
+body .du .dus .pdkx{font-size:14px!important;min-width:42px!important;height:26px!important;padding:0 5px!important;border-radius:9px!important;display:flex!important;align-items:center;justify-content:center}
+body .du .dus .pdkx i{display:none!important}
+body .du .duwk{display:flex!important;flex-wrap:wrap;gap:3px!important;min-height:0!important;margin:1px 0 0!important}
+body .du .duw{display:inline-flex!important;align-items:center;gap:3px;height:21px!important;padding:0 4px;border-radius:6px!important}
+body .du .duw i{font-size:9px!important;letter-spacing:0!important}
+body .du .duw b{font-size:11.5px!important;line-height:1!important}
+body .du .duw.none{display:none!important}
+body .du .duf{display:none!important}
+body .du .duo{position:absolute!important;top:auto!important;bottom:-2px;left:-1px;right:auto!important;transform:none!important;width:auto!important;padding:1px 4px!important;font-size:8.5px!important}
+body .du .duh:has(.duo) .dun b{padding-right:44px!important}
+body .durow{margin-bottom:5px!important;align-items:stretch!important}
+body .dusec{margin:8px 0 5px!important}
+</style>
 </body>
 </html>

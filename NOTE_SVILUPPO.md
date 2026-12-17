@@ -4434,3 +4434,7 @@ STORIA DEI PREMI (da note e NV_LOG): (311, 27/10) regular+playoff per posizione 
 - Ducks: finita la speciale tengono Kyshawn George e tagliano Brandon Ingram (free agent). Peacocks: finita la speciale Rollins torna in rosa, tagliato Jalen Green (free agent). Valgono dal turno 15 (16/12), nessun costo in cassa.
 - ROSTER/EFF senza Ingram e Green; FA con le loro medie 24/25, 25/26, 26/27; AVVISI speciali di Ingram e Rollins tolti; infortunio Ingram t:"FA"; TRADES riga «Fine trade speciali e tagli».
 - FUORI_DAL_TURNO (index.html e tools/dreamers.mjs) Ingram 15, Jalen Green 15; DR_EX Ingram ["DUC",14], Jalen Green ["PEA",14]: i punteggi dei turni 1-14 e la classifica restano identici (verificato, 0 differenze su 112 punteggi).
+
+## v1855 · Scontri diretti compatti in tutta l'app (17/12/2026)
+- Nuovo blocco CSS in fondo a index.html (vale per tutte le card `.du`: Dreamers, G-Dreamers, Bleepers, cdream): card alte circa la metà, ruolo = striscia colorata a sinistra (box-shadow inset con --rc), PDK in pillola piccola in alto a destra, partite del turno in una riga sotto il nome; tolti fascia del ruolo, lucchetto, «x/y partite giocate». Nomi: font 14px senza !important, così duFit li rimpicciolisce se lunghi.
+- drDuel/drSettimana: chi è stato tagliato (es. Jalen Green nei turni passati) prende ruolo e squadra NBA da FA; se la partita non si trova ma c'è il PDK della notte, la casella compare lo stesso.
