@@ -2752,10 +2752,10 @@ function squadra(k,t,W){W=W||week(k);const R=roseAt(k);const F0=R&&R[t]?R[t].fil
   if(!nbm)for(const r of["C","F","G"]){if(A.some(x=>x.r===r))continue;const up=B.find(x=>x.r===r);if(!up)continue;const cnt=x=>A.filter(y=>y.r===x.r).length,down=[...A].reverse().find(x=>cnt(x)>1);if(!down)continue;A=A.filter(x=>x!==down).concat(up).sort(ord);B=B.filter(x=>x!==up).concat(down).sort(ord)}
   const top=[...A,...B],inT=new Set(top),trib=pool.filter(x=>!inT.has(x)&&x.e!=null),wait=pool.filter(x=>!inT.has(x)&&x.e==null);
   top.forEach((x,i)=>{x.m=i===0?1.5:i>=6?.5:1;x.cap=i===0;x.half=x.m===.5;x.f=x.e!=null?x.e*x.m:(W.closed?0:null)});
-  const played=top.filter(x=>x.e!=null).length,score=played||W.closed?top.reduce((a,x)=>a+(x.f||0),0):null;
-  return{t,slots:top,top,trib,wait,score,played}}
+  const played=top.filter(x=>x.e!=null).length,bon=(G&&G.bon&&G.bon[k]&&+G.bon[k][t])||0,score=played||W.closed?top.reduce((a,x)=>a+(x.f||0),0)+bon:null;/* (18/12/2026) G.bon[turno][squadra] = punti extra decisi dal commissario (+/-), sommati al punteggio del turno */
+  return{t,slots:top,top,trib,wait,score,played,bonus:bon}}
 /* proiezione: chi deve ancora giocare vale il suo valore Dreamers */
-function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=prevLB(t,k)}catch(e){}if(P){/* (11/12/2026) mai sotto il punteggio già fatto nel turno */let cur=null;try{cur=W&&W.started?squadra(k,t,W).score:null}catch(e){}return cur!=null&&cur>P.score?cur:P.score}}const A={...W.acc};R[t].forEach(n=>{const s=sett(n,W);if(!s.some(x=>x&&!x.fin&&x.st!=="P"))return;if(injOut2(n))return;const v=val(n);if(A[n]){if(v>(A[n].b??0))A[n]={...A[n],b:v}}else A[n]={s:v,g:1,b:v}});return squadra(k,t,{...W,acc:A,closed:true}).score}
+function proiez(k,t,W){const R=roseAt(k);if(!R)return null;{let P=null;try{P=prevLB(t,k)}catch(e){}if(P){/* (11/12/2026) mai sotto il punteggio già fatto nel turno */let cur=null;try{cur=W&&W.started?squadra(k,t,W).score:null}catch(e){}const pb=P.score+((G&&G.bon&&G.bon[k]&&+G.bon[k][t])||0);return cur!=null&&cur>pb?cur:pb}}const A={...W.acc};R[t].forEach(n=>{const s=sett(n,W);if(!s.some(x=>x&&!x.fin&&x.st!=="P"))return;if(injOut2(n))return;const v=val(n);if(A[n]){if(v>(A[n].b??0))A[n]={...A[n],b:v}}else A[n]={s:v,g:1,b:v}});return squadra(k,t,{...W,acc:A,closed:true}).score}
 
 /* ============ CALENDARIO: girone all'italiana (metodo del cerchio) dal primo turno della partita alla fine della regular season ============ */
 let SC=null;
