@@ -10992,7 +10992,7 @@ function uffTxt(m){const L=[`BLEEPERS · DA UFFICIALIZZARE`,`Lega: ${SAVE?SAVE.n
 const uffMsg=()=>({ok:1,t:"📝 Segnato come <b>da ufficializzare</b>: copia il prompt da Trade live e mandalo a Claude. Finché non viene pubblicato per tutti, nell'app non cambia nulla."});
 /* mossa di una persona vera: resta in attesa, non tocca rose e crediti */
 function uffPend(op){op.ts=Date.now();op.k=effK();op.id="p"+op.ts.toString(36)+Math.floor(hash(JSON.stringify(op))*1296).toString(36);op.chi=ME;G.prompts=G.prompts||[];G.prompts.push({id:op.id,ts:op.ts,op,txt:uffTxt(op),ok:0});gSave();return op}
-function uffStato(){return{v:1,rev:G.rev||0,nome:SAVE?SAVE.nome:"",cfg:Object.assign({},G.cfg,{umani:[ME,...HUM].filter(Boolean)}),base:G.base,cassa:G.cassa,mosse:G.mosse,aste:G.aste||[],sim:G.sim,news:(G.news||[]).slice(-120),storia:G.storia||[],chiusi:G.chiusi||{},debiti:G.debiti||[],lot:G.lot||{},slotR:G.slotR||{},rookP:G.rookP||{},uff:(G.uffL||[]).slice(-200)}}
+function uffStato(){return{v:1,rev:G.rev||0,nome:SAVE?SAVE.nome:"",cfg:Object.assign({},G.cfg,{umani:[ME,...HUM].filter(Boolean)}),base:G.base,cassa:G.cassa,mosse:G.mosse,aste:G.aste||[],sim:G.sim,news:(G.news||[]).slice(-120),storia:G.storia||[],chiusi:G.chiusi||{},debiti:G.debiti||[],lot:G.lot||{},slotR:G.slotR||{},rookP:G.rookP||{},bon:G.bon||{},uff:(G.uffL||[]).slice(-200)}}
 function uffLega(){const o=uffStato();return`BLEEPERS · PUBBLICA QUESTA LEGA PER TUTTI\nLega: ${o.nome} · codice ${G.cfg.seed} · ${N} squadre · versione ${o.rev}\nPersone vere: ${[ME,...HUM].map(t=>TM[t].name).join(", ")}\nBot: ${BOT.map(t=>TM[t].name).join(", ")}\nStato al ${uffOra(Date.now())} (ora italiana)\nDati: ${JSON.stringify(o)}${uffAttesa().length?`\n\n`+uffAttesa().map(p=>p.txt).join(`\n\n`):""}`}
 /* (9/12/2026) le mosse delle persone vere ancora in attesa viaggiano DENTRO il prompt della lega: un solo copia-incolla basta (prima restavano fuori e lo scambio non si ufficializzava) */
 const uffAttesa=()=>(G&&G.prompts||[]).filter(p=>!p.ok&&p.txt)
@@ -11002,7 +11002,7 @@ function uffTutti(){const L=uffAttesa().slice().sort((a,b)=>a.ts-b.ts);if(!L.len
 const uffScan=()=>STDL()&&G.base?(G.prompts=G.prompts||[]):[];
 /* carica la lega ufficiale pubblicata: sostituisce rose, casse, mosse e aste; restano mie la squadra che guido e le chat */
 function uffCarica(j){const io=G.cfg.io,um=(j.cfg.umani||[]);G.cfg=Object.assign({},j.cfg,{io,hum:um.filter(t=>t!==io)});delete G.cfg.umani;
-  for(const k of["base","cassa","mosse","aste","sim","news","storia","chiusi","debiti","lot","slotR","rookP"])if(j[k]!=null)G[k]=j[k];G.rev=j.rev||0;G.uffL=j.uff||[];G.pub=1;
+  for(const k of["base","cassa","mosse","aste","sim","news","storia","chiusi","debiti","lot","slotR","rookP","bon"])if(j[k]!=null)G[k]=j[k];G.rev=j.rev||0;/* (19/12/2026) bon = punti bonus/malus del commissario per turno, uguali per tutti */G.uffL=j.uff||[];G.pub=1;
   const U={};G.uffL.forEach(u=>U[u.id]=u);(G.prompts||[]).forEach(p=>{const u=U[p.id];if(u){p.ok=u.ok?2:3;p.motivo=u.motivo||""}});
   setOrd();RC={};WC={};POC=null;SC=null;gSave()}
 let UFFT=0;
