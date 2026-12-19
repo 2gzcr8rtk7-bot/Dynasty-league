@@ -7514,7 +7514,7 @@ function ltAvanti(S){let g=0;while(!S.done&&g++<500){
 const ltSnap=S=>{const{hist,...z}=S,j=JSON.stringify(z),H0=S.hist||[];if(H0[H0.length-1]!==j)S.hist=H0.concat([j]).slice(-80)};
 function ltUndo(S){const H0=S.hist||[];if(!H0.length)return false;const z=JSON.parse(H0.pop());for(const k of Object.keys(S))if(k!=="hist")delete S[k];Object.assign(S,z,{hist:H0});for(const k in LTU)delete LTU[k];return true}
 /* conferma dell'ufficiale: crediti, svincoli, rookie; poi la nuova stagione della lega Bleepers */
-const ltInviata=()=>((G&&G.prompts)||[]).some(p=>p.op&&p.op.tipo==="lot"&&p.op.season===G.cfg.season&&p.ok!==3);
+const ltInviata=()=>((G&&G.prompts)||[]).some(p=>p.op&&p.op.tipo==="lot"&&p.op.season===G.cfg.season&&p.ok!==3&&p.ok!==4);
 const ltUffOk=()=>ltFinita()&&!(G.lot&&G.lot[G.cfg.season])&&!ltInviata();
 function ltConferma(S){if(S.prova||S.fatto||!S.done)return;
 ltChiudi(S);S.hist=[];try{nuovaStagione()}catch(e){console.error(e)}gSave()}
@@ -11001,9 +11001,10 @@ function uffTutti(){const L=uffAttesa().slice().sort((a,b)=>a.ts-b.ts);if(!L.len
   return[`BLEEPERS · DA UFFICIALIZZARE · ${L.length} MOSSE INSIEME`,`Lega: ${SAVE?SAVE.nome:""} · codice ${G.cfg.seed} · versione ${G.rev||0}`].concat(L.map((p,i)=>`\n— MOSSA ${i+1} di ${L.length} —\n`+p.txt.split("\n").slice(2).join("\n"))).join("\n")}
 const uffScan=()=>STDL()&&G.base?(G.prompts=G.prompts||[]):[];
 /* carica la lega ufficiale pubblicata: sostituisce rose, casse, mosse e aste; restano mie la squadra che guido e le chat */
+/* (19/12/2026, Francesco) le operazioni fatte a mano dal commissario (annullamenti, correzioni) non si vedono MAI in app: ok=4 = nascosta */const uffMan=u=>!!(u&&(u.man||/Francesco|commissario|a mano/i.test(u.motivo||"")));
 function uffCarica(j){const io=G.cfg.io,um=(j.cfg.umani||[]);G.cfg=Object.assign({},j.cfg,{io,hum:um.filter(t=>t!==io)});delete G.cfg.umani;
   for(const k of["base","cassa","mosse","aste","sim","news","storia","chiusi","debiti","lot","slotR","rookP","bon"])if(j[k]!=null)G[k]=j[k];G.rev=j.rev||0;/* (19/12/2026) bon = punti bonus/malus del commissario per turno, uguali per tutti */G.uffL=j.uff||[];G.pub=1;
-  const U={};G.uffL.forEach(u=>U[u.id]=u);(G.prompts||[]).forEach(p=>{const u=U[p.id];if(u){p.ok=u.ok?2:3;p.motivo=u.motivo||""}});
+  const U={};G.uffL.forEach(u=>U[u.id]=u);(G.prompts||[]).forEach(p=>{const u=U[p.id];if(u){const m=uffMan(u);p.ok=m?4:u.ok?2:3;p.motivo=m?"":u.motivo||""}});
   setOrd();RC={};WC={};POC=null;SC=null;gSave()}
 let UFFT=0;
 function uffSync(force){if(window.BD_NOSIM||!G||!G.base||!SAVE||!(STDL()||G.pub))return;if(!force&&Date.now()-UFFT<60000)return;UFFT=Date.now();const sid=SAVE.id;
@@ -11034,7 +11035,7 @@ function uffRun(ops){G.uffL=G.uffL||[];const out=[];(ops||[]).slice().sort((a,b)
 /* ---- scheda in Trade live ---- */
 /* (9/12/2026, Francesco) la scheda dei prompt compare SOLO se c'è qualcosa da ufficializzare; altrimenti in fondo restano due tasti piccoli (lega intera / aggiorna) */
 function uffBar(){if(!STDL()||!G.base||uffScan().some(p=>!p.ok))return"";return`<div class="bdufbar"><small>Lega con più persone vere${G.pub?` · pubblicata v${G.rev||0}`:" · non ancora pubblicata"} · codice <b>${G.cfg.seed}</b></small><div class="cdrow2"><button class="cdbtn alt" data-uf="lega">📦 Prompt della lega</button><button class="cdbtn alt" data-uf="sync">🔄 Aggiorna dalla lega ufficiale</button></div></div>`}
-function uffCard(){if(!STDL()||!G.base)return"";const P=uffScan(),da=P.filter(p=>!p.ok),fatti=P.filter(p=>p.ok).slice(-4).reverse();if(!da.length)return"";
+function uffCard(){if(!STDL()||!G.base)return"";const P=uffScan(),da=P.filter(p=>!p.ok),fatti=P.filter(p=>p.ok&&p.ok!==4).slice(-4).reverse();if(!da.length)return"";
   return`<div class="bduff"><h4 class="drplh" style="margin-top:0">Da ufficializzare · ${da.length}<span>${G.pub?`lega pubblicata · v${G.rev||0}`:"lega non ancora pubblicata"}</span></h4>
   ${da.length?`<div class="bdufp"><pre>${H(uffTutti().split("\n").filter(r=>!r.startsWith("Dati:")).join("\n"))}</pre><div class="cdrow2"><button class="cdbtn" data-uf="copyall">📋 Copia il prompt${da.length>1?` (${da.length} mosse)`:""}${G.pub?"":" + lega intera"}</button></div>
   ${da.length>1?`<p class="note" style="margin:8px 0 4px">Un solo prompt con tutte le mosse: se ne fai un'altra si aggiunge qui. Se l'avevi già mandato, rimanda questo: le mosse già ufficiali vengono saltate.</p>`:""}
