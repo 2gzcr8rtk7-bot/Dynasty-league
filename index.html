@@ -5197,6 +5197,15 @@ document.addEventListener("change",e=>{if(cur!=="pictrade")return;const b=e.targ
 document.addEventListener("input",e=>{if(cur!=="pictrade")return;const b=e.target;if(b.dataset&&b.dataset.ta==="ex")TA.ex[+b.dataset.s]=b.value});
 /* link «?scambio=…»: apre Pic-Trade già compilata */
 try{const q=new URLSearchParams(location.search).get("scambio");if(q){const o=JSON.parse(decodeURIComponent(escape(atob(q))));if(o&&o.t&&o.pl){TA=Object.assign(TA,o);window.__taOpen=1}}}catch(e){}
+let TFQ="",TFI=0;
+const tfNorm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+const tfHit=(tq,q)=>{const w=tfNorm(q).split(" ").filter(Boolean);return w.length>0&&w.every(x=>tq.includes(x))};
+function tfApply(go){const R=[...document.querySelectorAll(".ttab .tr3[data-tq]")],q=TFQ;let H2=[];R.forEach(r=>{const h=!!q&&tfHit(r.dataset.tq,q);r.classList.toggle("tfind",h);r.classList.remove("tfcur");if(h)H2.push(r)});
+  const n=document.getElementById("tfn");if(!H2.length){if(n)n.textContent=q&&tfNorm(q)?"nessuno":"";return}TFI=((TFI%H2.length)+H2.length)%H2.length;const r=H2[TFI];r.classList.add("tfcur");if(n)n.textContent=`${TFI+1} di ${H2.length}`;
+  if(go){const y=r.getBoundingClientRect().top+scrollY-Math.max(90,(innerHeight-r.offsetHeight)/2.6);scrollTo({top:y,behavior:"smooth"})}}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="tfq"){TFQ=e.target.value;TFI=0;tfApply(true)}});
+document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="tfq"&&e.key==="Enter"){e.preventDefault();TFI++;tfApply(true);e.target.blur()}});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tf]");if(!b)return;e.preventDefault();TFI+=+b.dataset.tf;tfApply(true)});
 function vTradeAll(){
   const sur=n=>{const p=n.replace(/\s+(Jr\.?|II|III|IV)$/i,"").split(" ");return p.length>1?p.slice(1).join(" "):p[0]};
   const rec=(l,neg)=>l.map(n=>NUM[n]!==undefined?`<span>${sur(n)}${starH(n)}</span>`:`<span class="tcr2">${/credit/i.test(n)?(/^debito/i.test(n)?"":neg?"−":"+")+n.replace(/\s*crediti.*$/i," cr"):n.replace(/^Diritti su /,"").replace(/Slot ala per 10 giornate/,"Slot ala 10g")}</span>`).join("");
@@ -5204,8 +5213,12 @@ function vTradeAll(){
   const arw=d=>d==="in"?`<i class="tar in" title="Entra"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M15 6H3M7 1.5 2.2 6 7 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`:d==="out"?`<i class="tar out" title="Esce"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 6h12M9 1.5 13.8 6 9 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`:"";
   const cell=(x,neg)=>x?`<div class="tc">${wedge(x[0])}<div class="tct"><small>${TEAMS[x[0]].nick}${x[2]?" · "+x[2]:""}</small><div class="trc tdir">${arw(dir(x[2]))}<div>${rec(x[1],neg&&x[2]==="acquista")}</div></div></div></div>`:`<div class="tc"></div>`;
   const rows=TRADES.map((x,i)=>{const tipo=/asta/i.test(x.titolo)?"Asta":/speciale/i.test(x.titolo)?"Speciale":/g league/i.test(x.titolo)?"G League":"Scambio";
-    return `<div class="tr3"><div class="tty3"><span>${tipo}${x.data?" "+x.data.slice(0,5):""}</span></div>${x.lati.length>2?`<div class="tr4">${x.lati.map(l=>cell(l,false)).join("")}</div>`:cell(x.lati[0],tipo==="Asta")+cell(x.lati[1],tipo==="Asta")}<div class="trshc">${histTradeOk(x)?`<button class="bshare" data-share="ht" data-hti="${i}" aria-label="Condividi scambio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:(si=>si>=0?`<button class="bshare" data-share="sp" data-spi="${si}" aria-label="Condividi trade speciale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:"")(/speciale/i.test(x.titolo)?SPECIALI.findIndex(sp=>x.lati.some(l=>l[1].includes(sp.entra))):-1)}</div></div>`}).join("");
-  return `${H("Trade Alert",`<em>Operazioni chiuse</em>`)}<div class="tbl-wrap ttab">${rows}</div>`;
+    const tq=tfNorm([x.titolo||"",...x.lati.map(l=>[l[1].join(" "),l[2]||""].join(" "))].join(" "));
+    return `<div class="tr3${TFQ&&tfHit(tq,TFQ)?" tfind":""}" data-tq="${esc2(tq)}"><div class="tty3"><span>${tipo}${x.data?" "+x.data.slice(0,5):""}</span></div>${x.lati.length>2?`<div class="tr4">${x.lati.map(l=>cell(l,false)).join("")}</div>`:cell(x.lati[0],tipo==="Asta")+cell(x.lati[1],tipo==="Asta")}<div class="trshc">${histTradeOk(x)?`<button class="bshare" data-share="ht" data-hti="${i}" aria-label="Condividi scambio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:(si=>si>=0?`<button class="bshare" data-share="sp" data-spi="${si}" aria-label="Condividi trade speciale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:"")(/speciale/i.test(x.titolo)?SPECIALI.findIndex(sp=>x.lati.some(l=>l[1].includes(sp.entra))):-1)}</div></div>`}).join("");
+  /* (19/12/2026, Francesco) CERCA GIOCATORE: scrivi un nome e vai subito agli scambi che lo coinvolgono, incorniciati */
+  const nh=TFQ?TRADES.filter(x=>tfHit(tfNorm([x.titolo||"",...x.lati.map(l=>[l[1].join(" "),l[2]||""].join(" "))].join(" ")),TFQ)).length:0;
+  const fbar=`<div class="tfbar"><label class="tfin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="tfq" type="search" placeholder="Cerca un giocatore…" autocomplete="off" value="${esc2(TFQ)}"></label><div class="tfnav"><span id="tfn">${TFQ?(nh?`1 di ${nh}`:"nessuno"):""}</span><button type="button" data-tf="-1" aria-label="Precedente">▲</button><button type="button" data-tf="1" aria-label="Successivo">▼</button></div></div>`;
+  return `${H("Trade Alert",`<em>Operazioni chiuse</em>`)}${fbar}<div class="tbl-wrap ttab">${rows}</div>`;
 }
 
 /* ===== Calcolatore trade =====
@@ -17522,6 +17535,18 @@ body .du .duo{position:absolute!important;top:auto!important;bottom:-2px;left:-1
 body .du .duh:has(.duo) .dun b{padding-right:0!important}
 body .durow{margin-bottom:5px!important;align-items:stretch!important}
 body .dusec{margin:8px 0 5px!important}
+</style>
+<style>/* (19/12/2026) Trade Alert: cerca giocatore */
+body .tfbar{display:flex;align-items:center;gap:8px;padding:2px 16px 10px!important;box-sizing:border-box}
+.tfin{flex:1;display:flex;align-items:center;gap:8px;min-width:0;background:rgba(127,127,127,.13);border:1px solid rgba(127,127,127,.38);border-radius:12px;padding:0 12px;height:42px;color:inherit}
+.tfin svg{width:18px;height:18px;opacity:.7;flex:none}
+.tfin input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:16px}
+.tfnav{display:flex;align-items:center;gap:4px;flex:none}
+.tfnav span{font-size:12px;opacity:.75;min-width:44px;text-align:right;white-space:nowrap}
+.tfnav button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(127,127,127,.38);background:rgba(127,127,127,.13);color:inherit;font-size:12px}
+.ttab .tr3.tfind{position:relative}
+.ttab .tr3.tfind::after{content:"";position:absolute;inset:0;border:2px solid rgba(250,204,21,.6);border-radius:4px;pointer-events:none;z-index:3}
+.ttab .tr3.tfcur::after{border:3px solid #facc15;box-shadow:0 0 16px rgba(250,204,21,.55),inset 0 0 12px rgba(250,204,21,.25)}
 </style>
 </body>
 </html>
