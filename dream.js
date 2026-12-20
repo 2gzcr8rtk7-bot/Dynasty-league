@@ -20,7 +20,7 @@ function loadThree(){return new Promise((res,rej)=>{if(window.THREE)return res(w
 const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
 const fmt=v=>v==null?"—":(typeof pdkF==="function"?pdkF(v):String(Math.round(v*10)/10).replace(".",","));
-const PK={r:["#ef4444","#fff"],y:["#f5b400","#111"],g:["#22c55e","#06240f"],v:["#8b5cf6","#fff"],na:["#334155","#cbd5e1"]};
+const PK={r:["#ef4444","#fff"],y:["#d89a00","#fff"],g:["#22c55e","#06240f"],v:["#8b5cf6","#fff"],na:["#334155","#cbd5e1"]};
 
 /* ---------------- AUDIO (Web Audio, tutto sintetizzato) ---------------- */
 function audioInit(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;const ac=new A(),master=ac.createGain();master.gain.value=1;master.connect(ac.destination);

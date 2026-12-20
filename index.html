@@ -7641,7 +7641,7 @@ function shLogo(t){const s=document.createElement("span");s.className="badge log
 function shRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function shFit(c,t,w){if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"}
 const SH_F=(w,s,it)=>`${it?"italic ":""}${w} ${s}px "Barlow Condensed","Arial Narrow",Arial,sans-serif`,SH_B=(w,s)=>`${w} ${s}px Barlow,Arial,sans-serif`;
-const SH_PK={r:["#ef4444","#fff"],y:["#f5b400","#111"],g:["#22c55e","#06240f"],v:["#8b5cf6","#fff"],na:["#334155","#cbd5e1"]};
+const SH_PK={r:["#ef4444","#fff"],y:["#d89a00","#fff"],g:["#22c55e","#06240f"],v:["#8b5cf6","#fff"],na:["#334155","#cbd5e1"]};
 function shPill(c,v,x,y,w,h,fs,txt){const[bg,fg]=SH_PK[pdkLvl(v)];shRR(c,x,y,w,h,h*.28);c.fillStyle=bg;c.fill();c.fillStyle=fg;c.font=SH_F(800,fs||h*.62,1);c.textAlign="center";c.textBaseline="middle";c.fillText(txt??(v==null?"—":String(Math.round(v*100)/100).replace(".",",")),x+w/2,y+h/2+1)}
 /* (151) logo Dreamers (come il tasto viola con la stella della Home) per le immagini condivise */
 function shDrLogo(c,x,y,L){/* (1091) logo nei colori dello stile (come nell app): Carbone e oro = oro, Cyber = azzurro, gli altri viola; colori scritti senza passare dalla rimappatura del tema */
@@ -8592,7 +8592,7 @@ async function shareRoster(t,btn){
       const e=pdkMed(p[0]);X.textAlign="right";
       if(e==null){X.fillStyle="#8e98b8";X.font=F(800,40);X.fillText("—",x+cw-18,y+52)}
       else{/* pillola PDK come nell'app: viola da 40, verde 30-40, giallo 20-30, rosso sotto 20 */
-        const lv=pdkLvl(e),bgc={v:"#8b5cf6",g:"#22c55e",y:"#f5b400",r:"#ef4444"}[lv],fg=(lv==="v"||lv==="r")?"#fff":"#0b0b0b",txt=pdkF(e);X.font=F(900,38);const pw=Math.max(96,X.measureText(txt).width+34),ph=54,px=x+cw-14-pw,py=y+12;
+        const lv=pdkLvl(e),bgc={v:"#8b5cf6",g:"#22c55e",y:"#d89a00",r:"#ef4444"}[lv],fg=(lv==="v"||lv==="r"||lv==="y")?"#fff":"#0b0b0b",txt=pdkF(e);X.font=F(900,38);const pw=Math.max(96,X.measureText(txt).width+34),ph=54,px=x+cw-14-pw,py=y+12;
         X.fillStyle=bgc;shRR(X,px,py,pw,ph,12);X.fill();X.save();shRR(X,px,py,pw,ph,12);X.clip();X.fillStyle="rgba(0,0,0,.18)";X.fillRect(px,py+ph-5,pw,5);X.restore();
         X.fillStyle=fg;X.textAlign="center";X.fillText(txt,px+pw/2,py+ph/2+13)}})});
   X.textAlign="center";X.fillStyle="#5d678a";X.font=F(700,28);X.fillText("PDK medio stagionale · DREAMERS · "+EFF.agg,W/2,Hh-45);
@@ -16894,7 +16894,7 @@ async function campoDraw(cv,k,a,b,dream){
     if(im){x.drawImage(im,px-jw/2,py-jh/2,jw,jh);}/* niente ombra canvas: la maglia ha gia la sua ombreggiatura, come ovunque nell'app */
     else{const C=TEAMS[team];x.fillStyle=C.bg;shRR(x,px-jw/2,py-jh/2,jw,jh,8);x.fill();x.fillStyle=C.fg;x.font=SH_F(800,jw*.46,1);x.textAlign='center';x.textBaseline='middle';x.fillText(String(pl.num||''),px,py);}
     return jh;}
-  function pcdCol(lvl){return{v:['#a78bfa','#7c3aed','#fff'],g:['#4ade80','#16a34a','#fff'],y:['#fcd34d','#f5b400','#111'],r:['#f87171','#dc2626','#fff'],na:['#2b313d','#20252f','#9aa3b2']}[lvl]||['#2b313d','#20252f','#9aa3b2'];}
+  function pcdCol(lvl){return{v:['#a78bfa','#7c3aed','#fff'],g:['#4ade80','#16a34a','#fff'],y:['#e6ad1f','#d89a00','#fff'],r:['#f87171','#dc2626','#fff'],na:['#2b313d','#20252f','#9aa3b2']}[lvl]||['#2b313d','#20252f','#9aa3b2'];}
   const roleLvl=e=>typeof pdkLvl==='function'?pdkLvl(e):(e==null?'na':e>=40?'v':e>=30?'g':e>=20?'y':'r');
   function lockIco(cxp,cyp,s,col){x.save();x.strokeStyle=col;x.lineWidth=Math.max(1.3,s*.16);x.beginPath();x.arc(cxp,cyp-s*.14,s*.26,Math.PI*1.08,Math.PI*1.92);x.stroke();x.fillStyle=col;shRR(x,cxp-s*.34,cyp-s*.02,s*.68,s*.5,s*.14);x.fill();x.restore();}
   /* etichetta ruolo-squadra (capitano ×1,5 / 6° uomo pieno / riserva ½) sopra la capsula */
@@ -17549,6 +17549,13 @@ body .tfbar{display:flex;align-items:center;gap:8px;padding:2px 16px 10px!import
 .ttab .tr3.tfind{position:relative}
 .ttab .tr3.tfind::after{content:"";position:absolute;inset:0;border:2px solid rgba(250,204,21,.6);border-radius:4px;pointer-events:none;z-index:3}
 .ttab .tr3.tfcur::after{border:3px solid #facc15;box-shadow:0 0 16px rgba(250,204,21,.55),inset 0 0 12px rgba(250,204,21,.25)}
+</style>
+<style>/* (20/12/2026, Francesco) CAPSULE PDK GIALLE più scure (giallo scuro #d89a00) con scritta bianca, in tutta l'app */
+body .pdkx.y,body .duw.dug.y,body .capgl span.y,body .capgl .y,body .tvbox td.pdkl.py .pdkb,body .snp.py,body .gv.y,body .cev.y{background:#d89a00!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body .duw.dug.y b{color:#fff!important;-webkit-text-fill-color:#fff!important}body .duw.dug.y i{color:rgba(255,255,255,.8)!important}
+body .ev.y i{background:#d89a00!important}
+body .pfv.y,body .hmv.pv .pdkx.y{--lv:#d89a00!important}
+body .pcd.y{background:linear-gradient(180deg,#e6ad1f,#d89a00)!important;color:#fff!important}body .pcd.y b,body .pcd.y small{color:#fff!important;-webkit-text-fill-color:#fff!important}
 </style>
 </body>
 </html>
