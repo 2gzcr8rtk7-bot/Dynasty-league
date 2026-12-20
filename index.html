@@ -10926,13 +10926,13 @@ addEventListener("popstate",()=>{if(navBack()){try{history.pushState({dl:1},"")}
   addEventListener("touchend",end);addEventListener("touchcancel",end)})();
 /* (1174) swipe orizzontale sul giocatore (maglia + targhetta + cartellino): cambia pagina del cartellino */
 (()=>{let sx=0,sy=0,P=null,lock=false,skip=0;
-  addEventListener("touchstart",e=>{P=null;lock=false;if(cur!=="campo"||e.touches.length!==1)return;const b=e.target.closest("[data-pl],.dpc");const c=b&&b.querySelector(".pcs");if(!c)return;P=c;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  addEventListener("touchstart",e=>{P=null;lock=false;if((cur!=="campo"&&cur!=="bdream")||e.touches.length!==1)return;const b=e.target.closest("[data-pl],.dpc,.cpl");/* (21/12) anche il campo Bleepers */const c=b&&b.querySelector(".pcs");if(!c)return;P=c;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
   addEventListener("touchmove",e=>{if(!P)return;const mx=e.touches[0].clientX-sx,my=e.touches[0].clientY-sy;if(!lock){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){P=null;return}if(Math.abs(mx)<10)return;lock=true}if(e.cancelable)e.preventDefault()},{passive:false});
   addEventListener("touchend",e=>{if(!P||!lock){P=null;return}const dx=e.changedTouches[0].clientX-sx,c=P;P=null;lock=false;if(Math.abs(dx)<28)return;skip=Date.now();
     const L=[...c.children],i=L.findIndex(x=>!x.classList.contains("off")),j=Math.max(0,Math.min(L.length-1,i+(dx<0?1:-1)));if(j===i)return;
-    L[i].classList.add("off");L[j].classList.remove("off");{const pj=c.closest("[data-pl],.dpc");const q=pj&&pj.querySelector(".pj");if(q){q.style.setProperty("--pjr",dx<0?"-28deg":"28deg");q.classList.remove("pjsw");void q.offsetWidth;q.classList.add("pjsw")}}L[j].classList.remove("inl","inr");void L[j].offsetWidth;L[j].classList.add(dx<0?"inl":"inr");DRPI[c.dataset.pn]=j;c.dataset.ci=j;pfFit();
+    L[i].classList.add("off");L[j].classList.remove("off");{const pj=c.closest("[data-pl],.dpc,.cpl");const q=pj&&pj.querySelector(".pj");if(q){q.style.setProperty("--pjr",dx<0?"-28deg":"28deg");q.classList.remove("pjsw");void q.offsetWidth;q.classList.add("pjsw")}}L[j].classList.remove("inl","inr");void L[j].offsetWidth;L[j].classList.add(dx<0?"inl":"inr");DRPI[c.dataset.pn]=j;c.dataset.ci=j;pfFit();
     const gi=+L[j].dataset.gi,d=c.parentElement.querySelector(".gd");if(d)[...d.children].forEach((x,k)=>x.classList.toggle("cur",k===gi))});
-  addEventListener("click",e=>{if(Date.now()-skip<400&&e.target.closest(".pcs,[data-pl],.dpc")){e.stopPropagation();e.preventDefault()}},true)})();
+  addEventListener("click",e=>{if(Date.now()-skip<400&&e.target.closest(".pcs,[data-pl],.dpc,.cpl")){e.stopPropagation();e.preventDefault()}},true)})();
 /* Campo di una squadra: swipe orizzontale sul contenuto = franchigia precedente/successiva, nell'ordine della Home (Object.keys(TEAMS)). La pagina segue il dito; al rilascio esce di lato ed entra la nuova squadra dal lato opposto. Il bordo schermo (40px) resta al gesto "indietro". */
 (()=>{let sx=0,sy=0,t0=0,on=false,lock=false,dx=0,busy=false,raf=0;const M=()=>document.getElementById("main");
   const paint=()=>{raf=0;const m=M();if(!m)return;m.style.transform=`translate3d(${dx}px,0,0)`;m.style.opacity=String(1-Math.min(.55,Math.abs(dx)/innerWidth*.9))};
