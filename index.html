@@ -17565,5 +17565,10 @@ html[data-thx="duemila"]:not(.notte) body:not(#z1):not(#z2):not(#z3){background:
 html[data-thx="duemila"]:not(.notte) body main.wrap:not(#z1):not(#z2){background:radial-gradient(at 20% 0%,rgba(124,58,237,.55),transparent 55%),radial-gradient(at 90% 10%,rgba(59,130,246,.35),transparent 50%),linear-gradient(rgb(21,16,43),rgb(10,7,19) 75%)!important}
 </style><style>/* (23/12/2026) Francesco: bordino sotto il banner squadra dei Ducks verde lime invece che nero */
 .teamhead:has(.hlogo[data-t="DUC"]):not(#z1):not(#z2){border-bottom-color:#a3e635!important}
-</style></body>
+</style><script>/* (23/12/2026) Francesco: a volte la Home compariva senza il tabellone degli scontri diretti (e senza la scheda HOME accesa) finché non si ridisegnava la pagina (es. tasto notte). Controllo automatico: se siamo in Home e il tabellone manca ma ci dovrebbe essere, la Home si ridisegna da sola. Il motivo viene annotato in localStorage dl_hsf_diag per capire la causa. */
+(function(){let busy=0;const diag=m=>{try{localStorage.setItem("dl_hsf_diag",new Date().toISOString()+" "+m)}catch(e){}};
+const H0=window.homeSfide;if(typeof H0==="function")window.homeSfide=function(){try{const r=H0.apply(this,arguments);if(!r){try{const st=drStand(),P=drPO(st),k=drCurWeek(P);diag("vuoto k="+k+" end="+P.end+" pairs="+((drPairs(k,st,P)||[]).length))}catch(e){diag("vuoto err "+e.message)}}return r}catch(e){diag("err "+e.message);return""}};
+function chk(){if(busy||document.hidden)return;try{if(typeof cur==="undefined"||cur!=="home")return;const m=document.getElementById("main");if(!m||!m.querySelector(".hn6"))return;const tab=document.querySelector('nav button[data-v="home"]'),tabOk=!tab||tab.getAttribute("aria-selected")==="true";if(m.querySelector(".hsxg")&&tabOk)return;if(!m.querySelector(".hsxg")&&!(window.homeSfide&&homeSfide()))return;diag("ridisegno: tabellone="+!!m.querySelector(".hsxg")+" tab="+tabOk);busy=1;const y=scrollY;render();scrollTo(0,y)}catch(e){diag("chk "+e.message)}finally{busy=0}}
+setTimeout(chk,1500);setTimeout(chk,5000);setInterval(chk,20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(chk,700)});window.addEventListener("pageshow",()=>setTimeout(chk,700));})();</script>
+</body>
 </html>
