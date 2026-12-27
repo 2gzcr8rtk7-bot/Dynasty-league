@@ -10335,9 +10335,9 @@ async function tvEspn(dd){const r=await fTO("https://site.api.espn.com/apis/site
     if(G[5]==="F"&&!TVL.st[G[7]]&&TV.box[G[7]])continue;if(ty.state==="pre"||!ty.state)continue;
     const fin=ty.state==="post"||!!ty.completed,per=st.period||0;G[2]=+Ac.score||0;G[3]=+Hc.score||0;G[4]=per>4?1:0;G[5]=fin?"F":"L";G[7]=key;
     TVL.st[key]=fin?"Finale"+(per>4?" · OT":""):(ty.shortDetail||"Live").replace(/ - /g," ");
-    if(fin&&TV.box[key]&&(!TV.box[key].live||TV.box[key].fin))continue;
+    if(fin&&TV.box[key]&&(!TV.box[key].live||TV.box[key].fin)&&!(TV.box[key].live&&TV.box[key].fin&&Date.now()-(TV.box[key].at||0)>6e5))continue;/* (27/12/2026) ESPN corregge le statistiche anche dopo la fine: i tabellini dal vivo delle partite finite si riscaricano ogni 10 minuti finché non arriva quello ufficiale del report */
     PP.push((async()=>{try{const b=await fTO(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}&t=`+Date.now());if(b.ok){const B=await b.json(),P=(B.boxscore&&B.boxscore.players)||[],pa=P.find(x=>esAb(x.team.abbreviation)===a),ph=P.find(x=>esAb(x.team.abbreviation)===hm);
-      if(pa&&ph){const aw=fin&&G[2]>G[3],hw=fin&&G[3]>G[2];TV.box[key]={a:esSide(pa,aw),h:esSide(ph,hw),live:1,fin:fin?1:0,src:"ESPN",oc:fin?[]:esOnCourt(B,[pa,ph])}}}}catch(e){}})())}
+      if(pa&&ph){const aw=fin&&G[2]>G[3],hw=fin&&G[3]>G[2];TV.box[key]={a:esSide(pa,aw),h:esSide(ph,hw),live:1,fin:fin?1:0,src:"ESPN",at:Date.now(),oc:fin?[]:esOnCourt(B,[pa,ph])}}}}catch(e){}})())}
   await Promise.all(PP);tvCacheSave();if(typeof tvRecalcRec==="function")tvRecalcRec();TVL.last=new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"});TVL.src="ESPN";return true}
 /* (642) CACHE LOCALE della notte: gli ultimi dati ESPN (partite e tabellini di oggi, ieri e l'altro ieri USA) si salvano sul telefono a ogni scaricamento e si ripristinano all'apertura dell'app, prima del primo disegno: la Home mostra subito box score e PDK invece di restare sulle medie finché ESPN non risponde. Una partita salvata come "live" da più di 4 ore è certamente finita: si ripristina come Finale e ESPN la corregge appena risponde. */
 const TVC_K="dl_tvc2";try{localStorage.removeItem("dl_tvc1")}catch(e){}/* (1134) memoria nuova: quella vecchia poteva contenere una correzione già applicata */
